@@ -1,0 +1,14 @@
+# Builds artifacts\RaceForge-Setup-<version>.exe from a published app folder.
+# Publish first (see docs\release.md), or pass -PublishDir for another folder.
+param(
+    [string]$PublishDir = (Join-Path $PSScriptRoot "..\artifacts\win-x64")
+)
+$ErrorActionPreference = "Stop"
+$csproj = Join-Path $PSScriptRoot "..\src\RaceForge.Studio\RaceForge.Studio.csproj"
+$version = ([xml](Get-Content $csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+if (-not (Test-Path (Join-Path $PublishDir "RaceForge.Studio.exe"))) { throw "No RaceForge.Studio.exe in $PublishDir. Publish first." }
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw "Inno Setup 6 is not installed: winget install JRSoftware.InnoSetup" }
+& $iscc "/DAppVersion=$version" "/DPublishDir=$((Resolve-Path $PublishDir).Path)" (Join-Path $PSScriptRoot "RaceForge.iss")
+if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }

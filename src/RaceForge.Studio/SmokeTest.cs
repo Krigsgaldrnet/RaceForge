@@ -3118,7 +3118,20 @@ public static class SmokeTest
             Fail("asset directory was not saved");
             return false;
         }
-        var scan = session.LocalAssets.Scan(session.Settings.Current.AssetDirectory);
+        // The installer's WoW folder replaces the saved one once, keeps the other settings, and its file goes away.
+        var handOff = Path.Combine(AppPaths.Root, "installer-wow-folder.txt");
+        var savedClient = session.Settings.Current.WowClientPath;
+        File.WriteAllText(handOff, "﻿" + root + "\r\n");
+        session.Settings.TakeInstallerChoice();
+        session.Settings.Load();
+        if (session.Settings.Current.WowClientPath != root || session.Settings.Current.AssetDirectory != folder || File.Exists(handOff))
+        {
+            Fail("the WoW folder chosen in the installer was not taken into the settings");
+            return false;
+        }
+        session.Settings.Current.WowClientPath = savedClient;
+        session.Settings.Save(session.Settings.Current);
+        var scan =session.LocalAssets.Scan(session.Settings.Current.AssetDirectory);
         if (!scan.Ok || !scan.Message.Contains("Indexed 3", StringComparison.Ordinal) || !scan.Message.Contains("Skipped 1", StringComparison.Ordinal))
         {
             Fail(scan.Message);

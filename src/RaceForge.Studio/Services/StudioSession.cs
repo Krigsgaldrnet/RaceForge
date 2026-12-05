@@ -49,6 +49,7 @@ public sealed class StudioSession
         Directory.CreateDirectory(AppPaths.Root);
         Log.Info("RaceForge Studio starting.");
         Settings.Load();
+        Settings.TakeInstallerChoice();
         Database.Initialize();
         Log.Info($"Log file: {AppPaths.LogFile}");
     }

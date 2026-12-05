@@ -15,6 +15,9 @@ public sealed class SettingsService
 
     public AppSettings Current { get; private set; } = new();
 
+    /// <summary>The settings file exists but could not be read; it is left alone, not overwritten.</summary>
+    private bool _loadFailed;
+
     public void Load()
     {
         Directory.CreateDirectory(AppPaths.Root);
@@ -34,7 +37,35 @@ public sealed class SettingsService
         catch (Exception ex)
         {
             Current = new AppSettings();
+            _loadFailed = true;
             _log.Error($"Settings file could not be read ({AppPaths.SettingsFile}): {ex.Message}. In-memory settings were reset. The file was not overwritten.");
+            return;
+        }
+    }
+
+    /// <summary>
+    /// The WoW folder picked in the installer (installer\RaceForge.iss writes it), taken into the settings once and
+    /// the hand-off file deleted. A folder picked there is the user's latest choice, so it replaces the saved one.
+    /// </summary>
+    public void TakeInstallerChoice()
+    {
+        var file = Path.Combine(AppPaths.Root, "installer-wow-folder.txt");
+        if (!File.Exists(file) || _loadFailed)
+            return;
+        try
+        {
+            var folder = File.ReadAllText(file).Trim();
+            if (folder.Length > 0 && Directory.Exists(folder))
+            {
+                Current.WowClientPath = folder;
+                Save(Current);
+                _log.Info($"WoW folder from the installer: {folder}.");
+            }
+            File.Delete(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Error($"The WoW folder chosen in the installer could not be read ({file}): {ex.Message}");
         }
     }
 
