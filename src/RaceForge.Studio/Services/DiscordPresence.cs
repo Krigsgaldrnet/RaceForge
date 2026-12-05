@@ -17,7 +17,7 @@ public static class DiscordPresence
     /// The Discord application whose name and art the profile shows. Created at https://discord.com/developers/applications;
     /// its Rich Presence art needs an image named <see cref="LargeImage"/>. Empty turns the feature off.
     /// </summary>
-    public const string ApplicationId = "";
+    public const string ApplicationId = "1578878018330300710";
     public const string LargeImage = "raceforge";
     public const string CoffeeUrl = "https://buymeacoffee.com/ilusixne";
     public const string DiscordUrl = "https://discord.gg/CkV2EYxfMj";
