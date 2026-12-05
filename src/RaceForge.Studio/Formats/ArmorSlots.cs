@@ -51,7 +51,8 @@ public sealed record ArmorSlot(string Id, string Label)
     public override string ToString() => Label;
 }
 
-public sealed record ArmorSlotState(Vector3 Position, Vector3 RotationDegrees, Vector3 Scale, string? ModelPath)
+/// <param name="StaysStill">False (the default): the piece rides on the bone under it when the body moves. True: it stays where it was placed.</param>
+public sealed record ArmorSlotState(Vector3 Position, Vector3 RotationDegrees, Vector3 Scale, string? ModelPath, bool StaysStill = false)
 {
     public static ArmorSlotState Empty { get; } = new(Vector3.Zero, Vector3.Zero, Vector3.One, null);
 
@@ -243,7 +244,7 @@ public sealed class ArmorSlotHistory
         if (!TryVector(dto.Scale, "scale", Vector3.One, out var scale, out error))
             return false;
         var path = string.IsNullOrWhiteSpace(dto.ModelPath) ? null : dto.ModelPath;
-        state = new ArmorSlotState(position, rotation, scale, path);
+        state = new ArmorSlotState(position, rotation, scale, path, dto.StaysStill == true);
         return true;
     }
 
@@ -271,7 +272,8 @@ public sealed class ArmorSlotHistory
         Position = [state.Position.X, state.Position.Y, state.Position.Z],
         RotationDegrees = [state.RotationDegrees.X, state.RotationDegrees.Y, state.RotationDegrees.Z],
         Scale = [state.Scale.X, state.Scale.Y, state.Scale.Z],
-        ModelPath = state.ModelPath
+        ModelPath = state.ModelPath,
+        StaysStill = state.StaysStill ? true : null
     };
 }
 
@@ -287,4 +289,5 @@ public sealed class ArmorSlotDto
     public float[]? RotationDegrees { get; set; }
     public float[]? Scale { get; set; }
     public string? ModelPath { get; set; }
+    public bool? StaysStill { get; set; }
 }

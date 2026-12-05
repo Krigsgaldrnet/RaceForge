@@ -12,6 +12,7 @@ namespace RaceForge.Studio.Services;
 public static class ItemTextures
 {
     private static readonly object Gate = new();
+    private static readonly object BuildGate = new(); // held while the tables are read, so readers on the UI thread never wait on Gate for seconds
     private static Dictionary<string, List<ModelName>>? _byModel;
 
     private static Task? _building;
@@ -67,10 +68,11 @@ public static class ItemTextures
 
     private static Dictionary<string, List<ModelName>> Build(StudioSession session)
     {
-        lock (Gate)
+        lock (BuildGate)
         {
-            if (_byModel is not null)
-                return _byModel;
+            lock (Gate)
+                if (_byModel is not null)
+                    return _byModel;
             var map = new Dictionary<string, List<ModelName>>(StringComparer.OrdinalIgnoreCase);
             var listfile = WoWListfile.Find();
             if (listfile is null || !session.Casc.CanExtract)
@@ -79,7 +81,10 @@ public static class ItemTextures
             var models = Table(session, listfile, "modelfiledata");
             var textures = Table(session, listfile, "texturefiledata");
             if (display is null || models is null || textures is null)
-                return _byModel = map;
+            {
+                lock (Gate)
+                    return _byModel = map;
+            }
 
             var modelFiles = new Dictionary<uint, List<uint>>(); // ModelResourcesID -> model file ids
             foreach (var row in models)
@@ -172,8 +177,11 @@ public static class ItemTextures
                     .Select(variation => variation.Select(tex => new ModelName(tex, tex == 0 ? "" : names.GetValueOrDefault(tex) ?? $"creature/{tex}.blp")).ToArray())
                     .ToList();
             }
-            _creatureSkins = skins;
-            return _byModel = map;
+            lock (Gate)
+            {
+                _creatureSkins = skins;
+                return _byModel = map;
+            }
         }
     }
 

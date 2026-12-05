@@ -130,3 +130,7 @@ Help in the Inspector has a How it works page for every feature and a Keybinds p
   sequences baked at 15 fps as joint TRS (local = pivot·world × inverse(parent's)). Checked by rebuilding a walk frame.
 - Game body armor (chest, legs, boots, bracers, gloves) only shows on drawn armor; picking one never covers body regions by itself. On creatures the texture is refitted to the drawn plate after each stroke, keeping Size, Move and Rotate.
 - Piece textures: the item tables first, then textures named like the model, and only then the model's own TXID files (mostly armorreflect/visor maps). The picker re-picks the texture each click, so an older wrong guess beside the model is replaced.
+- Del in the view removes the selected asset (Assets/Animation tab) or takes the selected slot piece off (Armor tab).
+- Slot pieces follow the body by default (ArmorSlotState.StaysStill false): RigidFollow takes three vertices held by the bone under the slot position and carries the piece from their rest frame to their drawn frame, so it works for poses, file sequences and made frames alike.
+- Drawn armor pieces can be hidden one by one (DrawnArmor.Hidden, screen only). The drawn-armor composite keeps the armor texture's alpha inside its regions, so see-through parts of a game texture show the skin under the plate.
+- CASC open and the item texture tables no longer hold their locks while they read, which froze the UI for seconds when a project or model was opened.

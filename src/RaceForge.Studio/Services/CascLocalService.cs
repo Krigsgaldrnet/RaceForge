@@ -53,61 +53,75 @@ public sealed class CascLocalService : IDisposable
     public CascOpenResult Open(string? installPath)
     {
         lock (_gate)
-        {
             Close();
-            if (string.IsNullOrWhiteSpace(installPath))
-                return new CascOpenResult(false, NoPathMessage, []);
-            if (!Directory.Exists(installPath) || !File.Exists(Path.Combine(installPath, ".build.info")))
-                return new CascOpenResult(false, NoDataMessage, []);
+        if (string.IsNullOrWhiteSpace(installPath))
+            return new CascOpenResult(false, NoPathMessage, []);
+        if (!Directory.Exists(installPath) || !File.Exists(Path.Combine(installPath, ".build.info")))
+            return new CascOpenResult(false, NoDataMessage, []);
 
-            CascStorage storage;
-            try
-            {
-                storage = CascStorage.OpenLocal(installPath);
-            }
-            catch (Exception ex)
-            {
-                return new CascOpenResult(false, $"This path has no CASC data that could be opened. Nothing is listed. {ex.Message}", []);
-            }
+        // The open and the walk over millions of paths take seconds: they run without the lock, so the UI asking
+        // CanExtract meanwhile is answered at once (no) instead of freezing until the walk ends.
+        CascStorage storage;
+        try
+        {
+            storage = CascStorage.OpenLocal(installPath);
+        }
+        catch (Exception ex)
+        {
+            return new CascOpenResult(false, $"This path has no CASC data that could be opened. Nothing is listed. {ex.Message}", []);
+        }
 
+        var dataDir = Path.Combine(installPath, "Data", "data");
+        if (storage.Config.VfsRoot is null)
+        {
+            Publish(storage, dataDir, [], []);
+            var version = storage.Build.Version;
+            var root = storage.Config.RootContentKey.ToString();
+            var hasRoot = root.Any(ch => ch != '0');
+            var message = hasRoot
+                ? $"Opened {installPath}. Version {version}. The build config has a classic root and no TVFS file tree. This reader does not read that root, so no file names or FileDataIDs are listed."
+                : $"Opened {installPath}. Version {version}. The build config has no TVFS file tree. Nothing is listed.";
+            return new CascOpenResult(true, message, []);
+        }
+
+        List<string> names;
+        try
+        {
+            names = storage.DiagnosticPaths(_ => true).ToList();
+        }
+        catch (Exception ex)
+        {
+            Publish(storage, dataDir, [], []);
+            return new CascOpenResult(true, $"Opened {installPath}. The TVFS file tree could not be enumerated. Nothing is listed. {ex.Message}", []);
+        }
+
+        var files = new List<CascFileEntry>(names.Count);
+        var byName = new Dictionary<string, CascFileEntry>(StringComparer.OrdinalIgnoreCase);
+        var byId = new Dictionary<string, CascFileEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in names)
+        {
+            if (string.IsNullOrWhiteSpace(name) || !storage.TryResolvePath(name, out var key))
+                continue;
+            var entry = new CascFileEntry(name, key.ToString());
+            files.Add(entry);
+            byName[name] = entry;
+            byId[entry.Id] = entry;
+        }
+        Publish(storage, dataDir, byName, byId);
+        return new CascOpenResult(
+            true,
+            $"Opened {installPath}. Version {storage.Build.Version}. Enumerated {files.Count} TVFS path(s).",
+            files);
+    }
+
+    private void Publish(CascStorage storage, string dataDir, Dictionary<string, CascFileEntry> byName, Dictionary<string, CascFileEntry> byId)
+    {
+        lock (_gate)
+        {
             _storage = storage;
-            _dataDir = Path.Combine(installPath, "Data", "data");
-            if (storage.Config.VfsRoot is null)
-            {
-                var version = storage.Build.Version;
-                var root = storage.Config.RootContentKey.ToString();
-                var hasRoot = root.Any(ch => ch != '0');
-                var message = hasRoot
-                    ? $"Opened {installPath}. Version {version}. The build config has a classic root and no TVFS file tree. This reader does not read that root, so no file names or FileDataIDs are listed."
-                    : $"Opened {installPath}. Version {version}. The build config has no TVFS file tree. Nothing is listed.";
-                return new CascOpenResult(true, message, []);
-            }
-
-            List<string> names;
-            try
-            {
-                names = storage.DiagnosticPaths(_ => true).ToList();
-            }
-            catch (Exception ex)
-            {
-                return new CascOpenResult(true, $"Opened {installPath}. The TVFS file tree could not be enumerated. Nothing is listed. {ex.Message}", []);
-            }
-
-            var files = new List<CascFileEntry>(names.Count);
-            foreach (var name in names)
-            {
-                if (string.IsNullOrWhiteSpace(name) || !storage.TryResolvePath(name, out var key))
-                    continue;
-                var entry = new CascFileEntry(name, key.ToString());
-                files.Add(entry);
-                _byName[name] = entry;
-                _byId[entry.Id] = entry;
-            }
-
-            return new CascOpenResult(
-                true,
-                $"Opened {installPath}. Version {storage.Build.Version}. Enumerated {files.Count} TVFS path(s).",
-                files);
+            _dataDir = dataDir;
+            _byName = byName;
+            _byId = byId;
         }
     }
 
@@ -118,17 +132,23 @@ public sealed class CascLocalService : IDisposable
             if (_storage is null)
                 return (false, "Open the install first. No models were listed.", []);
             _rootBytes = root;
-            RootReady?.Invoke();
-            var wanted = new HashSet<uint>();
-            var paths = new Dictionary<uint, string>();
-            foreach (var model in models)
-            {
-                wanted.Add(model.Id);
-                paths.TryAdd(model.Id, model.Path);
-            }
-            var read = WoWRoot.Read(root, wanted);
-            if (!read.Ok && read.ContentKeys.Count == 0)
-                return (false, read.Message, []);
+        }
+        RootReady?.Invoke();
+        // Reading the root is the slow part and touches no shared state, so it runs without the lock.
+        var wanted = new HashSet<uint>();
+        var paths = new Dictionary<uint, string>();
+        foreach (var model in models)
+        {
+            wanted.Add(model.Id);
+            paths.TryAdd(model.Id, model.Path);
+        }
+        var read = WoWRoot.Read(root, wanted);
+        if (!read.Ok && read.ContentKeys.Count == 0)
+            return (false, read.Message, []);
+        lock (_gate)
+        {
+            if (_storage is null)
+                return (false, "Open the install first. No models were listed.", []);
             var found = new List<CascFileEntry>();
             foreach (var pair in read.ContentKeys)
             {

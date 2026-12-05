@@ -2415,7 +2415,8 @@ public sealed partial class ViewportViewModel : Document
             {
                 if (!ShowArmor || !_slotMeshes.TryGetValue(slot.Id, out var mesh))
                     continue;
-                draws.Add(new SlotDraw(slot.Id, mesh, ArmorSlotDraw.Matrix(character, _armor.Get(slot.Id)), PieceTexture(mesh.SourcePath)));
+                var state = _armor.Get(slot.Id);
+                draws.Add(new SlotDraw(slot.Id, mesh, state.ToEdit().DrawMatrix() * SlotFollow(slot.Id, state) * character.DrawMatrix(), PieceTexture(mesh.SourcePath)));
             }
             AddAssetDraws(draws, character);
             // Reading Extras rebuilds the plates for this pose first, textured ones included.
@@ -3326,6 +3327,7 @@ public sealed partial class ViewportViewModel : Document
 
     private void RefreshSlotFields()
     {
+        OnPropertyChanged(nameof(SlotFollowsBody));
         var state = _armor?.Get(_selectedSlot.Id) ?? ArmorSlotState.Empty;
         SlotPositionXText = Format(state.Position.X);
         SlotPositionYText = Format(state.Position.Y);

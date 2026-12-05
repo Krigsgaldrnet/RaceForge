@@ -108,6 +108,13 @@ public partial class ViewportView : UserControl
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Delete && _model.DeleteGizmoTarget())
+        {
+            _movingAxis = -1;
+            PushGizmo();
+            e.Handled = true;
+            return;
+        }
         if (control && _model.EditSkeleton && (e.Key == Key.Z || e.Key == Key.Y))
         {
             _model.SkeletonUndo(e.Key == Key.Y || e.KeyModifiers.HasFlag(KeyModifiers.Shift));

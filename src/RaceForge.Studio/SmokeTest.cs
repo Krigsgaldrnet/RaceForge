@@ -1787,6 +1787,20 @@ public static class SmokeTest
             Fail("T-pose bone angles do not rebuild the turn");
             return false;
         }
+        // A piece riding on three skin vertices moves exactly as they do.
+        float[] restSkin = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+        var carry = Matrix4x4.CreateRotationZ(0.7f) * Matrix4x4.CreateRotationX(0.3f) * Matrix4x4.CreateTranslation(2, -1, 0.5f);
+        var drawnSkin = new float[9];
+        for (var v = 0; v < 3; v++)
+        {
+            var moved = Vector3.Transform(new Vector3(restSkin[v * 3], restSkin[v * 3 + 1], restSkin[v * 3 + 2]), carry);
+            (drawnSkin[v * 3], drawnSkin[v * 3 + 1], drawnSkin[v * 3 + 2]) = (moved.X, moved.Y, moved.Z);
+        }
+        if (Vector3.Distance(Vector3.Transform(probe, RigidFollow.Follow(restSkin, drawnSkin, [0, 1, 2])), Vector3.Transform(probe, carry)) > 1e-4f)
+        {
+            Fail("a piece following the body does not move with its vertices");
+            return false;
+        }
         // Salsa20 keystream for key 00..0f and nonce 01 02 03 04 00 00 00 00, from wow.export's salsa20.js.
         var salsaKey = Convert.FromHexString("000102030405060708090a0b0c0d0e0f");
         var stream = Salsa20.Xor(salsaKey, [1, 2, 3, 4, 0, 0, 0, 0], new byte[80]);

@@ -141,7 +141,7 @@ public static class ArmorTextures
             rgba[i * 4 + 3] = 255;
         }
         foreach (var (section, image) in parts)
-            Paste(rgba, width, image, Sections[section], 0.5f, 0, 0);
+            Paste(rgba, width, image, Sections[section], 0.5f, 0, 0, keepHoles: true);
         return new DecodedTexture(width, height, rgba);
     }
 
@@ -181,7 +181,11 @@ public static class ArmorTextures
         return new DecodedTexture(width, height, rgba);
     }
 
-    private static void Paste(byte[] rgba, int width, DecodedTexture image, (int X, int Y, int W, int H) rect, float scale, int offsetX, int offsetY)
+    /// <param name="keepHoles">
+    /// Copy the piece's own alpha too, so the see-through parts of an armor texture (gaps meant to show skin) stay
+    /// see-through on a drawn plate; the colour under them is still the plate colour, for anything that ignores alpha.
+    /// </param>
+    private static void Paste(byte[] rgba, int width, DecodedTexture image, (int X, int Y, int W, int H) rect, float scale, int offsetX, int offsetY, bool keepHoles = false)
     {
         var left = (int)(rect.X * scale) - offsetX;
         var topY = (int)(rect.Y * scale) - offsetY;
@@ -203,6 +207,8 @@ public static class ArmorTextures
                 var a = image.Rgba[from + 3] / 255f;
                 for (var c = 0; c < 3; c++)
                     rgba[to + c] = (byte)(image.Rgba[from + c] * a + rgba[to + c] * (1 - a));
+                if (keepHoles)
+                    rgba[to + 3] = image.Rgba[from + 3];
             }
         }
     }

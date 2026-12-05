@@ -402,6 +402,7 @@
                 </ToggleButton>
                 <Button Content="Use the model's attach point" Classes="quiet small" Command="{Binding UseModelAttachCommand}" ToolTip.Tip="If this model file stores the game's attach point for this piece, such as Helm or a sheath, put the piece exactly there" />
               </WrapPanel>
+              <CheckBox Content="Follows the body when it moves" IsChecked="{Binding SlotFollowsBody}" ToolTip.Tip="On: the piece rides on the bone under it (a helm on the head, a shoulder on the shoulder), turning with it during animations and poses. Off: it stays where it was placed." />
               <Button Content="Auto attach every piece" Classes="accent" Command="{Binding AutoAttachCommand}" ToolTip.Tip="Reads this body: the model's own attach points first, then the Head, Shoulder, and Waist bones, then the body's shape. Puts the helm, shoulders, back, belt, weapons, and sheaths there" />
               <Grid ColumnDefinitions="*,6,Auto">
                 <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding TestShapeChoices}" SelectedItem="{Binding SelectedTestShape}" ToolTip.Tip="A stand-in shape for checking the placement" />
@@ -488,6 +489,14 @@
                 <Button Content="Clear drawn armor" Classes="quiet small" Command="{Binding ClearDrawnArmorCommand}" ToolTip.Tip="Remove all drawn plate from this piece. Undo brings it back" />
               </WrapPanel>
               <TextBlock Classes="status" Text="{Binding DrawnArmorSummary}" TextWrapping="Wrap" />
+              <TextBlock Classes="section" Text="DRAWN PIECES ON SCREEN" IsVisible="{Binding !!DrawnPieces.Count}" />
+              <ItemsControl ItemsSource="{Binding DrawnPieces}" ToolTip.Tip="Untick a piece to hide it while you work on what is under it, such as a shirt under a chest. Hidden pieces are still saved and exported.">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DrawnPieceRow">
+                    <CheckBox Content="{Binding Label}" IsChecked="{Binding Shown}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
               <TextBlock Classes="hint" Text="A piece can have drawn plate and a 3D model at once, the way a belt has a strap and a buckle. Load one below or pick one from the game." />
               <WrapPanel Classes="flow">
                 <Button Content="Place a starting box" Classes="quiet small" Command="{Binding DrawBoxCommand}" ToolTip.Tip="Optional. Drops a plain cube for this piece as a starting shape" />

@@ -111,7 +111,22 @@ public sealed partial class ViewportViewModel
         OnPropertyChanged(nameof(ArmorSmooth));
         OnPropertyChanged(nameof(ArmorSmoothLabel));
         OnPropertyChanged(nameof(DrawnArmorSummary));
+        OnPropertyChanged(nameof(DrawnPieces));
     }
+
+    /// <summary>One row per drawn piece, with a box to show or hide it on screen.</summary>
+    public IReadOnlyList<DrawnPieceRow> DrawnPieces =>
+        _drawnArmor.Values.Where(armor => armor.Triangles.Count > 0)
+            .OrderBy(armor => ArmorSlot.All.ToList().FindIndex(slot => slot.Id == armor.Slot))
+            .Select(armor => new DrawnPieceRow(ArmorSlot.All.FirstOrDefault(slot => slot.Id == armor.Slot)?.Label ?? armor.Slot, !armor.Hidden, shown =>
+            {
+                armor.Hidden = !shown;
+                StoreArmor(armor);
+                _extraDirty = true;
+                SceneChanged?.Invoke();
+                PaintChanged?.Invoke();
+            }))
+            .ToList();
 
     private string ArmorSnapshot() => JsonSerializer.Serialize(_drawnArmor.Values.ToList());
 
@@ -218,6 +233,7 @@ public sealed partial class ViewportViewModel
         if (!_armorChanged)
             return;
         _armorChanged = false;
+        OnPropertyChanged(nameof(DrawnPieces));
         if (CurrentArmor() is { } armor)
         {
             // On a creature the game texture is stretched over what is drawn, so it follows the plate as it grows; the Size, Move and Rotate settings stay.
@@ -279,7 +295,7 @@ public sealed partial class ViewportViewModel
             return;
         var positions = _drawPositions ?? _mesh.Positions;
         var normals = _drawNormals ?? _mesh.Normals;
-        foreach (var armor in _drawnArmor.Values)
+        foreach (var armor in _drawnArmor.Values.Where(item => !item.Hidden))
         {
             // A plate wearing game textures is drawn as its own textured mesh.
             if (armor.TextureFiles.Count > 0 && AddTexturedShell(armor, positions, normals))
@@ -322,4 +338,22 @@ public sealed partial class ViewportViewModel
         SlotStatus = $"Placed {spots.Count} pieces: {fromFile} on the model's own attach points, {fromBones} on key bones, {fromShape} read from the body's shape.{mine} Fine-tune any of them with Placement below.";
     }
 
+}
+
+/// <summary>A drawn armor piece in the show/hide list.</summary>
+public sealed class DrawnPieceRow(string label, bool shown, Action<bool> changed)
+{
+    private bool _shown = shown;
+    public string Label { get; } = label;
+    public bool Shown
+    {
+        get => _shown;
+        set
+        {
+            if (_shown == value)
+                return;
+            _shown = value;
+            changed(value);
+        }
+    }
 }

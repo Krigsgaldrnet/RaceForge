@@ -36,6 +36,8 @@ public sealed class DrawnArmor
     public float TexShiftV { get; set; }
     /// <summary>How far the textures are turned on the plate, in degrees, around the middle of the drawn area.</summary>
     public float TexTurn { get; set; }
+    /// <summary>Hidden on screen only, to work on what is under it (a shirt under a chest); it is still saved and exported.</summary>
+    public bool Hidden { get; set; }
 }
 
 public static class ArmorShell

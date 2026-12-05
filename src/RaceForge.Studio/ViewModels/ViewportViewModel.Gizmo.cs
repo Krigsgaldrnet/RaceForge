@@ -35,7 +35,39 @@ public sealed partial class ViewportViewModel
     private Vector3 PiecePoint(string slot)
     {
         var mesh = _slotMeshes[slot];
-        return _armor!.Get(slot).ToEdit().TransformPoint((mesh.BoundsMin + mesh.BoundsMax) * 0.5f);
+        var state = _armor!.Get(slot);
+        return Vector3.Transform((mesh.BoundsMin + mesh.BoundsMax) * 0.5f, state.ToEdit().DrawMatrix() * SlotFollow(slot, state));
+    }
+
+    private ModelMesh? _followMesh;
+    private readonly Dictionary<string, (Vector3 Spot, int[]? Triple)> _followTriples = new(StringComparer.Ordinal);
+
+    /// <summary>How the body's pose on screen carries a piece placed at rest; identity when it stays still or the body is at rest.</summary>
+    private Matrix4x4 SlotFollow(string slot, ArmorSlotState state)
+    {
+        if (state.StaysStill || _mesh is null || _drawPositions is null || ReferenceEquals(_drawPositions, _mesh.Positions) || _drawPositions.Length != _mesh.Positions.Length)
+            return Matrix4x4.Identity;
+        if (!ReferenceEquals(_followMesh, _mesh))
+        {
+            _followMesh = _mesh;
+            _followTriples.Clear();
+        }
+        if (!_followTriples.TryGetValue(slot, out var known) || known.Spot != state.Position)
+            _followTriples[slot] = known = (state.Position, RigidFollow.Triple(_mesh, state.Position));
+        return known.Triple is null ? Matrix4x4.Identity : RigidFollow.Follow(_mesh.Positions, _drawPositions, known.Triple);
+    }
+
+    /// <summary>The selected piece rides on the bone under it as the body moves (the default), or stays where it was placed.</summary>
+    public bool SlotFollowsBody
+    {
+        get => !(_armor?.Get(_selectedSlot.Id).StaysStill ?? false);
+        set
+        {
+            if (_armor is null || _armor.Blocked || value == SlotFollowsBody)
+                return;
+            _armor.Commit(_selectedSlot.Id, _armor.Get(_selectedSlot.Id) with { StaysStill = !value });
+            SlotStatus = value ? $"{_selectedSlot.Label} now follows the body when it moves." : $"{_selectedSlot.Label} now stays where it was placed when the body moves.";
+        }
     }
 
     private bool SelectedPieceShown => _armor is { Blocked: false } && ShowArmor && _slotMeshes.ContainsKey(_selectedSlot.Id);
@@ -63,6 +95,24 @@ public sealed partial class ViewportViewModel
         SelectedArmorSlot = slot;
         SlotStatus = $"{slot.Label} is selected. Drag an arrow to slide it along X, Y, or Z, or a ring to turn it.";
         SceneChanged?.Invoke();
+    }
+
+    /// <summary>Del in the view: takes off the selected asset, or the selected armor piece on the Armor tab. False when nothing with handles is selected.</summary>
+    public bool DeleteGizmoTarget()
+    {
+        if (AssetGizmoCenter is null)
+            return false;
+        EndAssetMove();
+        if (OnArmorTab)
+        {
+            var label = _selectedSlot.Label;
+            ClearSlotModel();
+            SlotStatus = $"Took the piece off {label}. Undo puts it back.";
+        }
+        else
+            RemoveAsset();
+        SceneChanged?.Invoke();
+        return true;
     }
 
     public void BeginAssetMove()
