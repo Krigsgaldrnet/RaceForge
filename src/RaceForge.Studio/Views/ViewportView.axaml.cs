@@ -11,6 +11,11 @@ public partial class ViewportView : UserControl
 {
     private ViewportViewModel? _model;
     private bool _stroking;
+
+    // Right drag left/right while a brush (or the image stamp) is on resizes it; Alt + left drag still turns the view.
+    private bool _sizing;
+    private Avalonia.Point _sizeFrom;
+    private double _sizeStart;
     private bool _movingJoint;
     private int _movingAxis = -1;
     private int _hotAxis = -1;
@@ -268,6 +273,17 @@ public partial class ViewportView : UserControl
                 return;
             }
         }
+        if (_model is not null && point.Properties.IsRightButtonPressed && (_model.ToolShowsBrush || _model.ToolStampImage)
+            && !e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            _sizing = true;
+            _sizeFrom = e.GetPosition(Surface);
+            _sizeStart = _model.ToolStampImage ? _model.StampSize : _model.BrushSize;
+            if (sender is IInputElement grab)
+                e.Pointer.Capture(grab);
+            e.Handled = true;
+            return;
+        }
         if (sender is IInputElement drag)
             Surface.BeginDrag(e, drag, _model is not null && _model.ToolWantsPointer);
     }
@@ -310,6 +326,20 @@ public partial class ViewportView : UserControl
             e.Handled = true;
             return;
         }
+        if (_sizing && _model is not null)
+        {
+            // Scales with the distance moved, so small brushes change finely and big ones fast: about 140 px right doubles it.
+            var grow = Math.Exp((e.GetPosition(Surface).X - _sizeFrom.X) / 200.0);
+            if (_model.ToolStampImage)
+                _model.StampSize = Math.Round(_sizeStart * grow);
+            else
+                _model.BrushSize = Math.Round(_sizeStart * grow, 2);
+            // Keep the ring where the drag started, so its size can be judged against the body.
+            var hit = Surface.TryHit(_sizeFrom, out var at, out var normal);
+            _model.PointerHover(hit, at, normal);
+            e.Handled = true;
+            return;
+        }
         if (_stroking)
         {
             ApplyStroke(e.GetPosition(Surface), e.KeyModifiers.HasFlag(KeyModifiers.Shift));
@@ -339,6 +369,13 @@ public partial class ViewportView : UserControl
             _movingJoint = false;
             e.Pointer.Capture(null);
             _model?.EndSkeletonDrag();
+            e.Handled = true;
+            return;
+        }
+        if (_sizing)
+        {
+            _sizing = false;
+            e.Pointer.Capture(null);
             e.Handled = true;
             return;
         }

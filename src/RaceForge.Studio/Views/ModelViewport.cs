@@ -608,7 +608,7 @@ public sealed partial class ModelViewport : OpenGlControlBase
         gl.UseProgram(_program);
     }
 
-    /// <param name="rightTurns">While a brush owns the left button, the right button turns the view and the middle one slides it.</param>
+    /// <param name="rightTurns">While a tool owns the left button, the right button turns the view and the middle one slides it (brushes take the right button first, for their size).</param>
     public void BeginDrag(PointerPressedEventArgs e, IInputElement capture, bool rightTurns = false)
     {
         var point = e.GetCurrentPoint(this);

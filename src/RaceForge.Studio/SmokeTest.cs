@@ -1815,6 +1815,13 @@ public static class SmokeTest
             Fail("the update check did not read a GitHub release right");
             return false;
         }
+        // A number typed beside a slider: units and either decimal mark are fine, text without a number changes nothing.
+        if (Views.SliderValueBox.Parse("12%") != 12 || Views.SliderValueBox.Parse(" -45° ") != -45 || Views.SliderValueBox.Parse("0,5") != 0.5
+            || Views.SliderValueBox.Parse("2.25") != 2.25 || Views.SliderValueBox.Parse("big") is not null)
+        {
+            Fail("a typed slider value was read wrong");
+            return false;
+        }
         // Discord drops the whole status if a button breaks its rules: at most 2, labels up to 32 characters, https links.
         using (var activity = System.Text.Json.JsonDocument.Parse(DiscordPresence.ActivityJson(42, 1)))
         {

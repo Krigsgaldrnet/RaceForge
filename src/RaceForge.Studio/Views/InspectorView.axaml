@@ -225,17 +225,17 @@
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How wide the brush is, relative to the model. The [ and ] keys change it in the 3D view">
                 <TextBlock Text="Size" />
                 <Slider Grid.Column="1" Minimum="0.1" Maximum="60" SmallChange="0.1" LargeChange="0.5" Value="{Binding BrushSize}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding BrushSizeLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding BrushSizeLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How much one stroke covers. Lower lets the skin show through">
                 <TextBlock Text="Opacity" />
                 <Slider Grid.Column="1" Minimum="1" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding BrushOpacity}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding BrushOpacityLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding BrushOpacityLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="100 is a crisp edge. Lower fades the edge out, like an airbrush">
                 <TextBlock Text="Hard edge" />
                 <Slider Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding BrushHardness}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding BrushHardnessLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding BrushHardnessLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*">
                 <TextBlock Text="Finish" />
@@ -244,7 +244,7 @@
               <Grid Classes="slide" ColumnDefinitions="96,*,74" IsEnabled="{Binding FinishHasStrength}" ToolTip.Tip="How metallic, or how bright the glow is">
                 <TextBlock Text="Intensity" />
                 <Slider Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding FinishStrength}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding FinishStrengthLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding FinishStrengthLabel}" />
               </Grid>
               <TextBlock Classes="hint" Text="{Binding FinishHint}" />
               <CheckBox Content="Mirror left and right" IsChecked="{Binding MirrorPaint}" ToolTip.Tip="Every stroke is repeated on the other side of the body" />
@@ -264,12 +264,12 @@
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How wide the image is on the model">
                 <TextBlock Text="Size" />
                 <Slider Grid.Column="1" Minimum="1" Maximum="80" SmallChange="1" LargeChange="5" Value="{Binding StampSize}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding StampSizeLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding StampSizeLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Turn the image on the skin">
                 <TextBlock Text="Rotate" />
                 <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="15" Value="{Binding StampTurn}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding StampTurnLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding StampTurnLabel}" />
               </Grid>
               <TextBlock Classes="hint" Text="The brush's Opacity fades the image; its finish (matte, metallic, glowing) applies too." />
             </StackPanel>
@@ -328,22 +328,22 @@
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How much of the line tapers into the point">
                 <TextBlock Text="Point length" />
                 <Slider Grid.Column="1" Minimum="5" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding TipLength}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding TipLengthLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding TipLengthLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How far the line floats off the surface, as a share of its thickness">
                 <TextBlock Text="Lift" />
                 <Slider Grid.Column="1" Minimum="0" Maximum="300" SmallChange="1" LargeChange="1" Value="{Binding LineLift}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding LineLiftLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding LineLiftLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Sides around the line. 3 is a triangle blade, 4 a square bar, more is round">
                 <TextBlock Text="Roundness" />
                 <Slider Grid.Column="1" Minimum="3" Maximum="24" SmallChange="1" LargeChange="1" Value="{Binding LineSides}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding LineSidesLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding LineSidesLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How long a new spike is, relative to the model">
                 <TextBlock Text="Spike length" />
                 <Slider Grid.Column="1" Minimum="1" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding SpikeLength}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding SpikeLengthLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SpikeLengthLabel}" />
               </Grid>
               <ListBox AutoScrollToSelectedItem="False" ItemsSource="{Binding Strokes}" SelectedItem="{Binding SelectedStroke}" MinHeight="40" MaxHeight="130" ToolTip.Tip="Every 3D line and spike on this model" />
               <WrapPanel Classes="flow">
@@ -472,39 +472,39 @@
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Brush size. Same as the Paint tab's Size. [ and ] change it">
                 <TextBlock Text="Brush" />
                 <Slider Grid.Column="1" Minimum="0.1" Maximum="60" SmallChange="0.1" LargeChange="0.5" Value="{Binding BrushSize}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding BrushSizeLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding BrushSizeLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How far the plate stands off the skin">
                 <TextBlock Text="Thickness" />
                 <Slider Grid.Column="1" Minimum="0.1" Maximum="8" SmallChange="0.1" LargeChange="0.5" Value="{Binding ArmorThickness}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorThicknessLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding ArmorThicknessLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Rounds the plate's surface. Raise it if the plate looks blocky; 0 keeps the body's own facets">
                 <TextBlock Text="Smooth" />
                 <Slider Grid.Column="1" Minimum="0" Maximum="6" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding ArmorSmooth}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorSmoothLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding ArmorSmoothLabel}" />
               </Grid>
               <StackPanel Spacing="6" IsVisible="{Binding HasArmorTexture}">
                 <TextBlock Classes="section" Text="GAME ARMOR TEXTURE ON THIS PIECE" />
                 <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Make the armor texture bigger or smaller on the plate">
                   <TextBlock Text="Size" />
                   <Slider Grid.Column="1" Minimum="10" Maximum="400" SmallChange="1" LargeChange="10" Value="{Binding ArmorTexSize}" />
-                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorTexSizeLabel}" TextAlignment="Right" />
+                  <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding ArmorTexSizeLabel}" />
                 </Grid>
                 <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Slide the armor texture sideways on the plate">
                   <TextBlock Text="Move sideways" />
                   <Slider Grid.Column="1" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="5" Value="{Binding ArmorTexShiftX}" />
-                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorTexShiftXLabel}" TextAlignment="Right" />
+                  <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding ArmorTexShiftXLabel}" />
                 </Grid>
                 <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Slide the armor texture up or down on the plate">
                   <TextBlock Text="Move up/down" />
                   <Slider Grid.Column="1" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="5" Value="{Binding ArmorTexShiftY}" />
-                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorTexShiftYLabel}" TextAlignment="Right" />
+                  <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding ArmorTexShiftYLabel}" />
                 </Grid>
                 <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Turn the armor texture on the plate">
                   <TextBlock Text="Rotate" />
                   <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="15" Value="{Binding ArmorTexTurn}" />
-                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorTexTurnLabel}" TextAlignment="Right" />
+                  <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding ArmorTexTurnLabel}" />
                 </Grid>
                 <WrapPanel Classes="flow">
                   <Button Content="Fit to drawn armor" Classes="quiet small" Command="{Binding FitArmorTextureCommand}" ToolTip.Tip="Stretch the armor texture so it covers all of this piece's drawn plate" />
@@ -701,27 +701,27 @@
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How big the asset is, compared with the whole body">
                 <TextBlock Text="Size" />
                 <Slider Grid.Column="1" Minimum="1" Maximum="120" SmallChange="0.5" LargeChange="0.5" Value="{Binding AssetSize}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetSizeLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding AssetSizeLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Push it out of the surface, or sink it in">
                 <TextBlock Text="Lift" />
                 <Slider Grid.Column="1" Minimum="-15" Maximum="15" SmallChange="0.25" LargeChange="0.25" Value="{Binding AssetLift}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetLiftLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding AssetLiftLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Tilt it around its own X axis, in degrees">
                 <TextBlock Text="Turn X" />
                 <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="1" Value="{Binding AssetTurnX}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetTurnXLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding AssetTurnXLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Tilt it around its own Y axis, in degrees">
                 <TextBlock Text="Turn Y" />
                 <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="1" Value="{Binding AssetTurnY}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetTurnYLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding AssetTurnYLabel}" />
               </Grid>
               <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Spin it around the direction it points, in degrees">
                 <TextBlock Text="Spin" />
                 <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="1" Value="{Binding AssetTurnZ}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetTurnZLabel}" TextAlignment="Right" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding AssetTurnZLabel}" />
               </Grid>
               <CheckBox Content="Point away from the surface" IsChecked="{Binding AssetAlign}" ToolTip.Tip="On: the asset's up direction follows the surface where you clicked. Off: it keeps the model's own up direction" />
               <CheckBox Content="Visible" IsChecked="{Binding AssetVisible}" ToolTip.Tip="Hide it without removing it" />
