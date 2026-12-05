@@ -3231,6 +3231,12 @@ public sealed partial class ViewportViewModel : Document
             _drawNormals = null;
             return;
         }
+        // While a file sequence is on screen, edits play on top of it instead of snapping back to the still pose.
+        if (SequenceShown && SequencePose(_shownMs) is { } animated)
+        {
+            ShowTrackedPose(animated);
+            return;
+        }
         var skinned = SkeletonPose.Skin(_mesh, _adjustments);
         var body = CustomAnimation.TransformBody(skinned.Positions, skinned.Normals, _liftZ, _turnDegrees);
         _drawPositions = body.Positions;

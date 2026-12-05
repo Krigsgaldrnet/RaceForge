@@ -147,12 +147,7 @@ public static class SkeletonPose
         var world = new Matrix4x4[mesh.Bones.Count];
         if (mesh.Bones.Count == 0)
             return world;
-        var byIndex = new BoneAdjustment?[mesh.Bones.Count];
-        foreach (var adjustment in adjustments)
-        {
-            if (adjustment.Index >= 0 && adjustment.Index < mesh.Bones.Count)
-                byIndex[adjustment.Index] = adjustment;
-        }
+        var byIndex = ByIndex(mesh, adjustments);
         var state = new int[mesh.Bones.Count];
         for (var i = 0; i < mesh.Bones.Count; i++)
             Build(mesh, byIndex, world, state, i);
@@ -185,19 +180,34 @@ public static class SkeletonPose
 
     private static Matrix4x4 Local(ModelBone bone, BoneAdjustment? adjustment)
     {
-        var translation = Vector3.Zero;
-        var rotation = Matrix4x4.Identity;
-        if (adjustment is not null)
-        {
-            translation = new Vector3(adjustment.TranslationX, adjustment.TranslationY, adjustment.TranslationZ);
-            rotation = Matrix4x4.CreateRotationZ(Radians(adjustment.RotationZ))
-                * Matrix4x4.CreateRotationY(Radians(adjustment.RotationY))
-                * Matrix4x4.CreateRotationX(Radians(adjustment.RotationX));
-        }
         // Turn around the bone's pivot, then shift it by its translation.
         return Matrix4x4.CreateTranslation(-bone.Pivot)
-            * rotation
-            * Matrix4x4.CreateTranslation(bone.Pivot + translation);
+            * Turn(adjustment)
+            * Matrix4x4.CreateTranslation(bone.Pivot + Shift(adjustment));
+    }
+
+    /// <summary>An edit's turn (Z, then Y, then X, row vectors), identity for none.</summary>
+    public static Matrix4x4 Turn(BoneAdjustment? adjustment) => adjustment is null
+        ? Matrix4x4.Identity
+        : Matrix4x4.CreateRotationZ(Radians(adjustment.RotationZ))
+            * Matrix4x4.CreateRotationY(Radians(adjustment.RotationY))
+            * Matrix4x4.CreateRotationX(Radians(adjustment.RotationX));
+
+    /// <summary>An edit's move of the joint, in its parent's space.</summary>
+    public static Vector3 Shift(BoneAdjustment? adjustment) => adjustment is null
+        ? Vector3.Zero
+        : new Vector3(adjustment.TranslationX, adjustment.TranslationY, adjustment.TranslationZ);
+
+    /// <summary>A bone's edits by index, null where it has none.</summary>
+    public static BoneAdjustment?[] ByIndex(ModelMesh mesh, IReadOnlyList<BoneAdjustment>? adjustments)
+    {
+        var byIndex = new BoneAdjustment?[mesh.Bones.Count];
+        foreach (var adjustment in adjustments ?? [])
+        {
+            if (adjustment.Index >= 0 && adjustment.Index < mesh.Bones.Count)
+                byIndex[adjustment.Index] = adjustment;
+        }
+        return byIndex;
     }
 
     private static float Radians(float degrees) => degrees * (MathF.PI / 180f);

@@ -151,12 +151,14 @@ public static class BoneTrackPlayback
         return new PlaybackDecision(true, resolved, $"{sequence.MenuLabel} can play. The mesh will follow the bone tracks stored in the file.{extra}");
     }
 
-    public static TrackedPose? At(ModelMesh mesh, int sequenceIndex, uint timeMs)
+    /// <param name="edits">The user's skeleton edits (Skeleton tab), laid on top of the file's tracks: a turn is added
+    /// to the bone's own turn and a move shifts the joint, so the animation plays on the edited skeleton.</param>
+    public static TrackedPose? At(ModelMesh mesh, int sequenceIndex, uint timeMs, IReadOnlyList<BoneAdjustment>? edits = null)
     {
         var decision = Decide(mesh, sequenceIndex);
         if (!decision.Ready)
             return null;
-        var worlds = Worlds(mesh, decision.SequenceIndex, timeMs);
+        var worlds = Worlds(mesh, decision.SequenceIndex, timeMs, edits);
         var positions = new float[mesh.Positions.Length];
         var normals = new float[mesh.Normals.Length];
         var count = mesh.VertexCount;
@@ -197,26 +199,27 @@ public static class BoneTrackPlayback
     }
 
     /// <summary>Each bone's rest-to-pose matrix at a time of a sequence, or null when that sequence cannot play.</summary>
-    public static Matrix4x4[]? WorldsAt(ModelMesh mesh, int sequenceIndex, uint timeMs)
+    public static Matrix4x4[]? WorldsAt(ModelMesh mesh, int sequenceIndex, uint timeMs, IReadOnlyList<BoneAdjustment>? edits = null)
     {
         var decision = Decide(mesh, sequenceIndex);
-        return decision.Ready ? Worlds(mesh, decision.SequenceIndex, timeMs) : null;
+        return decision.Ready ? Worlds(mesh, decision.SequenceIndex, timeMs, edits) : null;
     }
 
-    private static Matrix4x4[] Worlds(ModelMesh mesh, int sequence, uint timeMs)
+    private static Matrix4x4[] Worlds(ModelMesh mesh, int sequence, uint timeMs, IReadOnlyList<BoneAdjustment>? edits)
     {
         var worlds = new Matrix4x4[mesh.Bones.Count];
         var state = new int[mesh.Bones.Count];
+        var byIndex = SkeletonPose.ByIndex(mesh, edits);
         for (var i = 0; i < mesh.Bones.Count; i++)
-            Build(mesh, sequence, timeMs, worlds, state, i);
+            Build(mesh, sequence, timeMs, byIndex, worlds, state, i);
         return worlds;
     }
 
-    private static void Build(ModelMesh mesh, int sequence, uint timeMs, Matrix4x4[] worlds, int[] state, int index)
+    private static void Build(ModelMesh mesh, int sequence, uint timeMs, BoneAdjustment?[] edits, Matrix4x4[] worlds, int[] state, int index)
     {
         if (state[index] == 2)
             return;
-        var local = Local(mesh, sequence, timeMs, index);
+        var local = Local(mesh, sequence, timeMs, index, edits[index]);
         if (state[index] == 1)
         {
             worlds[index] = local;
@@ -227,7 +230,7 @@ public static class BoneTrackPlayback
         var parent = mesh.Bones[index].ParentIndex;
         if (parent >= 0 && parent < mesh.Bones.Count && parent != index)
         {
-            Build(mesh, sequence, timeMs, worlds, state, parent);
+            Build(mesh, sequence, timeMs, edits, worlds, state, parent);
             worlds[index] = local * worlds[parent];
         }
         else
@@ -235,13 +238,13 @@ public static class BoneTrackPlayback
         state[index] = 2;
     }
 
-    private static Matrix4x4 Local(ModelMesh mesh, int sequence, uint timeMs, int index)
+    private static Matrix4x4 Local(ModelMesh mesh, int sequence, uint timeMs, int index, BoneAdjustment? edit = null)
     {
         var set = mesh.BoneTracks[index];
         var hasTranslation = SampleVec(set.Translation, sequence, timeMs, mesh.GlobalSequenceMs, out var translation);
         var hasRotation = SampleQuat(set.Rotation, sequence, timeMs, mesh.GlobalSequenceMs, out var rotation);
         var hasScale = SampleVec(set.Scale, sequence, timeMs, mesh.GlobalSequenceMs, out var scale);
-        if (!hasTranslation && !hasRotation && !hasScale)
+        if (!hasTranslation && !hasRotation && !hasScale && edit is null)
             return Matrix4x4.Identity;
         if (!hasTranslation)
             translation = Vector3.Zero;
@@ -250,10 +253,13 @@ public static class BoneTrackPlayback
         if (!hasScale)
             scale = Vector3.One;
         var pivot = mesh.Bones[index].Pivot;
+        // The edit turns the bone first (as if its rest pose were turned), then the track's turn follows; the edit's
+        // move shifts the joint in the parent's space. With no tracks this is exactly SkeletonPose's still pose.
         return Matrix4x4.CreateTranslation(-pivot)
+            * SkeletonPose.Turn(edit)
             * Matrix4x4.CreateScale(scale)
             * Matrix4x4.CreateFromQuaternion(rotation)
-            * Matrix4x4.CreateTranslation(translation)
+            * Matrix4x4.CreateTranslation(translation + SkeletonPose.Shift(edit))
             * Matrix4x4.CreateTranslation(pivot);
     }
 

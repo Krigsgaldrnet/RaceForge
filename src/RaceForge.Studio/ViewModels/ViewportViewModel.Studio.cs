@@ -169,6 +169,19 @@ public sealed partial class ViewportViewModel
     private bool _sequencePlaying;
     private bool _sequencePaused;
     private uint _pausedAtMs;
+
+    /// <summary>The time of the file sequence on screen, so a skeleton edit can redraw that same moment.</summary>
+    private uint _shownMs;
+
+    /// <summary>A file sequence is on screen (playing, paused, or stopped on its last pose).</summary>
+    private bool SequenceShown => (_sequencePlaying || _sequencePaused) && _mesh is not null;
+
+    /// <summary>The file sequence at <paramref name="timeMs"/>, with the skeleton edits laid over it.</summary>
+    private TrackedPose? SequencePose(uint timeMs)
+    {
+        _shownMs = timeMs;
+        return _mesh is null ? null : BoneTrackPlayback.At(_mesh, _sequenceIndex, timeMs, _adjustments);
+    }
     private bool _loopSequence = true;
     private double _playbackSpeed = 1;
     private string _playbackSpeedLabel = "1x";
@@ -354,6 +367,8 @@ public sealed partial class ViewportViewModel
     public IRelayCommand ShowAllPartsCommand => _showAllParts ??= new RelayCommand(ShowAllParts);
     public IRelayCommand HideAllPartsCommand => _hideAllParts ??= new RelayCommand(HideAllParts);
     public IRelayCommand ResetFrameBonesCommand => _resetFrameBones ??= new RelayCommand(ResetFrameBones);
+    private IRelayCommand? _saveToFrame;
+    public IRelayCommand SaveToFrameCommand => _saveToFrame ??= new RelayCommand(SaveToFrame);
     public IRelayCommand SelectParentBoneCommand => _selectParent ??= new RelayCommand(SelectParentBone);
     public IRelayCommand CopyBoneToNextCommand => _copyBoneToNext ??= new RelayCommand(CopyBoneToNext);
     public IRelayCommand CopyBodyToNextCommand => _copyBodyToNext ??= new RelayCommand(CopyBodyToNext);
@@ -837,13 +852,13 @@ public sealed partial class ViewportViewModel
             ? _pausedAtMs
             : 0u;
         StopFrameClock();
-        var posed = BoneTrackPlayback.At(_mesh, decision.SequenceIndex, resumeAt);
+        _sequenceIndex = decision.SequenceIndex;
+        var posed = SequencePose(resumeAt);
         if (posed is null)
         {
             FileSequenceNote = "The tracks could not be sampled. Playback stays stopped so the bind pose is not shown as the animation.";
             return;
         }
-        _sequenceIndex = decision.SequenceIndex;
         _sequenceDuration = duration;
         _playStart = DateTime.UtcNow - TimeSpan.FromMilliseconds(resumeAt);
         _playTimer ??= new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
@@ -997,7 +1012,7 @@ public sealed partial class ViewportViewModel
                 _playStart = DateTime.UtcNow - TimeSpan.FromMilliseconds(elapsed / _playbackSpeed);
                 done = false;
             }
-            var posed = BoneTrackPlayback.At(_mesh, _sequenceIndex, done ? _sequenceDuration : elapsed);
+            var posed = SequencePose(done ? _sequenceDuration : elapsed);
             if (posed is null)
             {
                 SetSequencePlaying(false);
@@ -1012,6 +1027,9 @@ public sealed partial class ViewportViewModel
                 return;
             SetSequencePlaying(false);
             _playTimer?.Stop();
+            // Held like a pause on the last pose, so skeleton edits still show on it and Play starts over.
+            _sequencePaused = true;
+            _pausedAtMs = _sequenceDuration;
             FileSequenceNote = "Playback stopped at the end of the sequence. The mesh is the last sampled pose, not the bind pose.";
             return;
         }
@@ -1055,6 +1073,9 @@ public sealed partial class ViewportViewModel
     {
         if (index < 0 || index >= _clip.Frames.Count)
             return;
+        // One of your own frames replaces a file sequence on screen rather than being laid over it.
+        if (SequenceShown)
+            StopFrameClock();
         _frameIndex = index;
         var frame = _clip.Frames[index];
         _adjustments.Clear();
@@ -1071,6 +1092,21 @@ public sealed partial class ViewportViewModel
             ? "Edit the selected bone, then the numbers stay on this frame."
             : "This model has no bones, so this frame moves the whole model.";
         FrameStatus = $"Frame {index + 1} of {_clip.Frames.Count}. Raise is Z. Turn is degrees around Z. {bones}";
+    }
+
+    /// <summary>Save to frame: the bones as moved by hand in the view become the selected frame's pose.</summary>
+    private void SaveToFrame()
+    {
+        if (_frameIndex < 0 || _frameIndex >= _clip.Frames.Count)
+        {
+            FrameStatus = _clip.Frames.Count == 0
+                ? "Add a frame first, move the bones, then Save to frame."
+                : "Select the frame to save into, move the bones, then Save to frame.";
+            return;
+        }
+        RememberFrameBones();
+        RebuildFrames();
+        FrameStatus = $"Saved the bones on screen to frame {_frameIndex + 1}. Select another frame (or Add frame) and move the bones for the next pose.";
     }
 
     private void RememberFrameBones()

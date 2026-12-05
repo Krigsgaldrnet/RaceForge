@@ -1335,6 +1335,14 @@ public static class SmokeTest
             Fail("Version 264 translation track did not move the vertex and the joint");
             return false;
         }
+        // A skeleton edit plays on top of the track: the joint keeps the track's rise and gains the edit's move.
+        var edited = BoneTrackPlayback.At(parsed.Mesh, 0, 1000, [new BoneAdjustment { Index = 0, TranslationX = 0.5f }]);
+        if (edited is null || Vector3.Distance(edited.Joints[0] - end.Joints[0], new Vector3(0.5f, 0, 0)) > 0.001f
+            || MathF.Abs(edited.Positions[2] - 2f) > 0.001f)
+        {
+            Fail("a skeleton edit was not laid over the playing sequence");
+            return false;
+        }
         var lines = SkeletonMarks.Lines(parsed.Mesh.Bones, end.Joints, [new Vector3(1f, 0f, 0f)]);
         if (lines.Length < 12)
         {

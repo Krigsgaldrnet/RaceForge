@@ -922,6 +922,10 @@
                 <Button Content="Delete frame" Classes="quiet" Command="{Binding DeleteFrameCommand}" />
               </WrapPanel>
               <WrapPanel Classes="flow">
+                <ToggleButton Classes="chip" Content="Move bones by hand" IsChecked="{Binding EditSkeleton}" ToolTip.Tip="While on, hold a joint in the 3D view and drag it to pose the frame. Drag empty space to turn the view" />
+                <Button Content="Save to frame" Classes="accent" Command="{Binding SaveToFrameCommand}" ToolTip.Tip="Stores the bones as they are on screen into the selected frame" />
+              </WrapPanel>
+              <WrapPanel Classes="flow">
                 <Button Content="Insert halfway" Classes="quiet small" Command="{Binding InsertHalfwayCommand}" ToolTip.Tip="Adds the blend between this frame and the next as a new frame" />
                 <Button Content="Swap with previous" Classes="quiet small" Command="{Binding SwapWithPreviousCommand}" />
                 <Button Content="Swap with next" Classes="quiet small" Command="{Binding SwapWithNextCommand}" />

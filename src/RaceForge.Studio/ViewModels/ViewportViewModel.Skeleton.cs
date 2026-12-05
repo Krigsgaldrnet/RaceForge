@@ -166,18 +166,28 @@ public sealed partial class ViewportViewModel
         }
         if (!HandleIsBone(_handle))
             return;
-        // Undo the view's turn and lift, so the target is in the bones' own space.
-        var radians = -_turnDegrees * (MathF.PI / 180f);
-        var local = new Vector3(target.X, target.Y, target.Z - _liftZ);
-        local = new Vector3(local.X * MathF.Cos(radians) - local.Y * MathF.Sin(radians), local.X * MathF.Sin(radians) + local.Y * MathF.Cos(radians), local.Z);
+        // The still pose is drawn turned and lifted by the frame's Turn and Raise; a playing sequence is not.
+        var animated = SequenceShown;
+        var local = target;
+        if (!animated)
+        {
+            var radians = -_turnDegrees * (MathF.PI / 180f);
+            local = new Vector3(target.X, target.Y, target.Z - _liftZ);
+            local = new Vector3(local.X * MathF.Cos(radians) - local.Y * MathF.Sin(radians), local.X * MathF.Sin(radians) + local.Y * MathF.Cos(radians), local.Z);
+        }
         var bone = _mesh.Bones[_handle];
         for (var step = 0; step < 4; step++)
         {
-            var worlds = SkeletonPose.Worlds(_mesh, _adjustments);
+            var worlds = (animated ? BoneTrackPlayback.WorldsAt(_mesh, _sequenceIndex, _shownMs, _adjustments) : null)
+                ?? SkeletonPose.Worlds(_mesh, _adjustments);
             var joint = Vector3.Transform(bone.Pivot, worlds[_handle]);
             var miss = local - joint;
             if (miss.LengthSquared() < 1e-10f)
                 break;
+            // The joint's move is stored in its parent's space, which the parent's own pose (or animation) turns and scales.
+            if (bone.ParentIndex >= 0 && bone.ParentIndex < worlds.Length && bone.ParentIndex != _handle
+                && Matrix4x4.Invert(worlds[bone.ParentIndex], out var toParent))
+                miss = Vector3.TransformNormal(miss, toParent);
             var old = _adjustments.FirstOrDefault(item => item.Index == _handle);
             _adjustments.RemoveAll(item => item.Index == _handle);
             _adjustments.Add(new BoneAdjustment
