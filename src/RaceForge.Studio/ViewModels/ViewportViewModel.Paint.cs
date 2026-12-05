@@ -291,7 +291,15 @@ public sealed partial class ViewportViewModel
     public bool ToolPick { get => _tool == ViewTool.PickColor; set => SetTool(ViewTool.PickColor, value); }
     public bool ToolLine { get => _tool == ViewTool.Line3D; set => SetTool(ViewTool.Line3D, value); }
     public bool ToolSpike { get => _tool == ViewTool.Spike3D; set => SetTool(ViewTool.Spike3D, value); }
-    public bool ToolPlacePiece { get => _tool == ViewTool.PlacePiece; set => SetTool(ViewTool.PlacePiece, value); }
+    public bool ToolPlacePiece
+    {
+        get => _tool == ViewTool.PlacePiece;
+        set
+        {
+            _placingSecondShoulder = false;
+            SetTool(ViewTool.PlacePiece, value);
+        }
+    }
     public bool ToolPlaceAsset { get => _tool == ViewTool.PlaceAsset; set => SetTool(ViewTool.PlaceAsset, value); }
 
     public bool ToolWantsPointer => _tool != ViewTool.None || _drawOnModel || _eraseOnModel;
@@ -1313,6 +1321,11 @@ public sealed partial class ViewportViewModel
             SlotStatus = _armor?.LastError ?? "Open a project before placing armor. Placements are stored in the project.";
             return;
         }
+        if (_placingSecondShoulder)
+        {
+            PlaceSecondShoulder(point);
+            return;
+        }
         if (!_slotMeshes.ContainsKey(_selectedSlot.Id))
             UseTestShape();
         if (!ReadSlot(out _, out _, out _, out var rx, out var ry, out var rz, out var sx, out var sy, out var sz))
@@ -1322,6 +1335,14 @@ public sealed partial class ViewportViewModel
         {
             _showArmor = true;
             OnPropertyChanged(nameof(ShowArmor));
+        }
+        if (_selectedSlot.Id == "shoulder" && TwoShoulders)
+        {
+            // Two shoulders: the tool stays on so the next click places the right one.
+            _placingSecondShoulder = true;
+            SlotStatus = "Left shoulder placed. Now click the body where the right shoulder goes.";
+            SceneChanged?.Invoke();
+            return;
         }
         SetTool(ViewTool.PlacePiece, false);
         SlotStatus = $"{_selectedSlot.Label} now sits at {point.X:0.###}, {point.Y:0.###}, {point.Z:0.###}, where you clicked. Fine-tune it with Placement below, or click Place on model again. The source model was not rewritten.";

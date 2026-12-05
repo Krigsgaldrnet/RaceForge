@@ -1280,8 +1280,9 @@ public sealed class GeosetRow : INotifyPropertyChanged
     private readonly Action _changed;
     private bool _visible = true;
 
-    public GeosetRow(int index, ushort id, int indexCount, Action changed, Action<GeosetRow> only)
+    public GeosetRow(int index, ushort id, int indexCount, Action changed, Action<GeosetRow> only, bool visible = true)
     {
+        _visible = visible;
         Index = index;
         Id = id;
         var triangles = indexCount % 3 == 0 ? $"{indexCount / 3} triangles" : $"{indexCount} indices";
@@ -1291,6 +1292,21 @@ public sealed class GeosetRow : INotifyPropertyChanged
     }
 
     public IRelayCommand OnlyThisCommand { get; }
+
+    /// <summary>
+    /// Whether the game shows this geoset with nothing equipped or customized: the base (0), the first style of hair (1),
+    /// the first variant of every group (x01, such as 401 bare hands or 1301 plain legs) and group 32; never the eye glows
+    /// (17xx) or group 35. The same rule as wow.export's model viewer (MIT).
+    /// </summary>
+    public static bool IsDefault(ushort id)
+    {
+        if (id is 0 or 1)
+            return true;
+        var text = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (text.StartsWith("17", StringComparison.Ordinal) || text.StartsWith("35", StringComparison.Ordinal))
+            return false;
+        return text.EndsWith("01", StringComparison.Ordinal) || text.StartsWith("32", StringComparison.Ordinal);
+    }
 
     public bool Matches(string query)
     {
@@ -2786,7 +2802,10 @@ public sealed partial class ViewportViewModel : Document
         if (_mesh is not null)
         {
             foreach (var part in _mesh.Submeshes)
-                rows.Add(new GeosetRow(part.Index, part.Id, part.IndexCount, ApplyGeosets, ShowOnlyPart));
+                rows.Add(new GeosetRow(part.Index, part.Id, part.IndexCount, ApplyGeosets, ShowOnlyPart, GeosetRow.IsDefault(part.Id)));
+            // A model with no default part (a spell or prop with odd ids) shows everything.
+            if (rows.Count > 0 && rows.All(row => !row.Visible))
+                rows = _mesh.Submeshes.Select(part => new GeosetRow(part.Index, part.Id, part.IndexCount, ApplyGeosets, ShowOnlyPart)).ToList();
         }
         Geosets = rows;
         ApplyGeosetFilter();

@@ -188,6 +188,10 @@ public static class WdcTable
             if (sections[i].RecordCount < 0 || sections[i].StringBytes < 0 || sections[i].IdListSize < 0 || sections[i].CopyBytes < 0
                 || sections[i].Relationship < 0 || sections[i].OffsetMapCount < 0 || sections[i].CopyCount < 0)
                 return Fail(path, magic, $"section {i} has a negative count.");
+            // An encrypted section whose bytes arrived decrypted (its TACT key was known) reads like any other;
+            // one that stayed encrypted was filled with zeros and is skipped below.
+            if (sections[i].Tact != 0 && Decrypted(file, sections[i], recordSize))
+                sections[i] = sections[i] with { Tact = 0 };
         }
 
         var layout = new Layout(fields, storage, pallet, common, recordSize, flags, idIndex, stringStyle: true);
@@ -428,6 +432,12 @@ public static class WdcTable
 
     private static DbcLoad Fail(string path, string magic, string reason) =>
         new(false, $"{path} is {magic}. {reason} No rows were decoded.", []);
+
+    private static bool Decrypted(byte[] file, Section section, int recordSize)
+    {
+        var length = Math.Min((long)section.RecordCount * recordSize, file.Length - (long)section.FileOffset);
+        return section.FileOffset >= 0 && length > 0 && file.AsSpan(section.FileOffset, (int)length).ContainsAnyExcept((byte)0);
+    }
 
     private readonly record struct Section(
         ulong Tact,

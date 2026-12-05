@@ -208,7 +208,7 @@ public sealed class CascLocalService : IDisposable
                 stream.Position = at.Offset;
                 var envelope = new byte[at.Size];
                 stream.ReadExactly(envelope);
-                return BlteChunks.Decode(envelope.AsSpan(30).ToArray());
+                return BlteChunks.Decode(envelope.AsSpan(30).ToArray(), TactKeys.Get);
             }
             return null;
         }

@@ -10,17 +10,24 @@ namespace RaceForge.Studio.ViewModels;
 /// </summary>
 public partial class ViewportViewModel
 {
+    private bool _wantTwoShoulders;
+    private bool _placingSecondShoulder;
+
     public bool SlotIsShoulder => _selectedSlot.Id is "shoulder" or "shoulder-right";
 
     public bool TwoShoulders
     {
-        get => !string.IsNullOrWhiteSpace(_armor?.Get("shoulder-right").ModelPath);
+        get => _wantTwoShoulders || !string.IsNullOrWhiteSpace(_armor?.Get("shoulder-right").ModelPath);
         set
         {
             if (value == TwoShoulders || _armor is null || _armor.Blocked)
                 return;
-            if (value)
+            _wantTwoShoulders = value;
+            _placingSecondShoulder = false;
+            if (value && !string.IsNullOrWhiteSpace(_armor.Get("shoulder").ModelPath))
                 PairShoulder(replaceModel: false);
+            else if (value)
+                SlotStatus = "Two shoulders: turn on Place on model and click the left shoulder, then the right one. Or pick a game piece below.";
             else
             {
                 _armor.Commit("shoulder-right", _armor.Get("shoulder-right") with { ModelPath = null });
@@ -37,6 +44,21 @@ public partial class ViewportViewModel
     {
         get => !TwoShoulders;
         set => TwoShoulders = !value;
+    }
+
+    /// <summary>The second click of Place on model with two shoulders: the right piece goes where it was clicked.</summary>
+    private void PlaceSecondShoulder(Vector3 point)
+    {
+        _placingSecondShoulder = false;
+        if (_armor is null)
+            return;
+        if (string.IsNullOrWhiteSpace(_armor.Get("shoulder-right").ModelPath))
+            PairShoulder(replaceModel: false);
+        _armor.Commit("shoulder-right", _armor.Get("shoulder-right") with { Position = point });
+        SetTool(ViewTool.PlacePiece, false);
+        RefreshSlotFields();
+        SceneChanged?.Invoke();
+        SlotStatus = $"Both shoulders are placed; the right one sits at {point.X:0.###}, {point.Y:0.###}, {point.Z:0.###}. Pick Shoulder: second (right) to fine-tune it.";
     }
 
     /// <summary>

@@ -100,3 +100,13 @@ Help in the Inspector has a How it works page for every feature and a Keybinds p
 - Armor tab, Shoulder: choose 1 or 2 shoulders. The second one is the new `shoulder-right` slot (attachment 5, ShoulderR),
   filled with the game's matching rshoulder/lshoulder model at the mirrored spot, or a mirror of the same model.
   It is stored, drawn, checked and exported like every other slot.
+
+## Learned from wow.export (December 5, evening)
+
+- Default geosets: a model opens showing only id 0, hair style 1, every x01 variant and group 32, and never 17xx (eye
+  glow) or 35xx; the same rule as wow.export's M2RendererGL. Before this, every variant was drawn at once, which is what
+  made bodies look like they wore robes, sleeves and several hair styles stacked on top of their skin.
+- TACT keys: `TactKeys` keeps the community key list in `tactkeys.txt` (fetched once from github.com/wowdev/TACTKeys, the
+  list wow.export uses). `BlteChunks` decrypts 'E' chunks with Salsa20 (IV XORed with the chunk index), and WdcTable
+  reads an encrypted section whenever its records arrived non-zero. Without a key the section stays zeros and is skipped.
+- Two shoulders with Place on model: the first click places the left shoulder, the second the right one.

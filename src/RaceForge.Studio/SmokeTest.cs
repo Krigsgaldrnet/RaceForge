@@ -1777,6 +1777,29 @@ public static class SmokeTest
         foreach (var chunk in blteChunks)
             blte.AddRange(chunk);
         var blteOut = BlteChunks.Decode([.. blte]);
+        // Salsa20 keystream for key 00..0f and nonce 01 02 03 04 00 00 00 00, from wow.export's salsa20.js.
+        var salsaKey = Convert.FromHexString("000102030405060708090a0b0c0d0e0f");
+        var stream = Salsa20.Xor(salsaKey, [1, 2, 3, 4, 0, 0, 0, 0], new byte[80]);
+        // The same key decrypts an 'E' chunk named 0x1122334455667788 whose IV (01 02 03 04) is XORed with chunk index 0.
+        var plain = "Nsecret"u8.ToArray();
+        var sealedChunk = new List<byte> { (byte)'E', 8 };
+        sealedChunk.AddRange(BitConverter.GetBytes(0x1122334455667788UL));
+        sealedChunk.AddRange([4, 1, 2, 3, 4, (byte)'S']);
+        sealedChunk.AddRange(Salsa20.Xor(salsaKey, [1, 2, 3, 4, 0, 0, 0, 0], plain));
+        var sealedBlob = new List<byte>("BLTE"u8.ToArray()) { 0, 0, 0, 36, 0x0F, 0, 0, 1 };
+        var sealedSizes = new byte[24];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(sealedSizes, (uint)sealedChunk.Count);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(sealedSizes.AsSpan(4), 6);
+        sealedBlob.AddRange(sealedSizes);
+        sealedBlob.AddRange(sealedChunk);
+        var unsealed = BlteChunks.Decode([.. sealedBlob], name => name == 0x1122334455667788UL ? salsaKey : null);
+        var keyLine = RaceForge.Studio.Services.TactKeys.Parse("FA505078126ACB3E BDC51862ABED79B2DE48C8E7E66C6200 notes");
+        if (Convert.ToHexString(stream).ToLowerInvariant() != "9832bd39d528331e190131e8e5e45f644f7efe1fb04ddf3035ba785b8afcd7674cf5116590fcc141f98e1f8d43feb6985d5ecec7c85bbe9d001ec55ea047c8c5308c4494b80b1be18f905b8715ef7702"
+            || !unsealed.SequenceEqual("secret"u8.ToArray()) || keyLine?.Name != 0xFA505078126ACB3EUL || keyLine?.Key.Length != 16)
+        {
+            Fail("Salsa20 or BLTE decryption gave " + Convert.ToHexString(stream[..8]) + " / " + Convert.ToHexString(unsealed));
+            return false;
+        }
         if (!blteOut.SequenceEqual("abxyz\0\0\0\0"u8.ToArray()))
         {
             Fail("BLTE decode with an encrypted chunk gave " + Convert.ToHexString(blteOut));
@@ -2369,6 +2392,16 @@ public static class SmokeTest
             Fail(locked.Message);
             return false;
         }
+        var unlockedBytes = SampleWdc5(encrypted: false);
+        unlockedBytes[204] = 1; // a section that names a TACT key but arrived decrypted
+        var unlockedPath = Path.Combine(folder, "unlocked.db2");
+        File.WriteAllBytes(unlockedPath, unlockedBytes);
+        var unlocked = DbcTable.Read(unlockedPath);
+        if (!unlocked.Ok || unlocked.Rows.Count != 1)
+        {
+            Fail("a decrypted section was not read: " + unlocked.Message);
+            return false;
+        }
 
         var classicPath = Path.Combine(folder, "classic.m2");
         File.WriteAllBytes(classicPath, SampleEmbedded());
@@ -2499,6 +2532,8 @@ public static class SmokeTest
         BitConverter.GetBytes(4).CopyTo(file, 304);
         file[308] = (byte)'H';
         file[309] = (byte)'i';
+        if (encrypted)
+            Array.Clear(file, 300, 8); // a reader without the key leaves the section's records as zeros
         return file;
     }
 

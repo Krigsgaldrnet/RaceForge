@@ -7,7 +7,7 @@ namespace RaceForge.Studio.Services;
 /// ModelResourcesID[2] (field 10) and ModelMaterialResourcesID[2] (field 11), joined through ModelFileData and
 /// TextureFileData; and the skins of creature models, from CreatureDisplayInfo (ModelID, field 1, and the texture
 /// variation file ids, last field) joined through CreatureModelData (file id, field 2).
-/// Encrypted table sections are skipped, so the newest items and creatures have no entry.
+/// Encrypted table sections are decrypted with the TACT key list (TactKeys) when it has their key, else skipped.
 /// </summary>
 public static class ItemTextures
 {
