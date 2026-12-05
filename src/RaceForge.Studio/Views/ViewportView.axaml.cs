@@ -25,6 +25,8 @@ public partial class ViewportView : UserControl
         DataContextChanged += (_, _) => Hook(DataContext as ViewportViewModel);
         Focusable = true;
         KeyDown += OnKey;
+        KeyUp += (_, e) => _flyKeys.Remove(e.Key);
+        LostFocus += (_, _) => _flyKeys.Clear();
         Surface.DeviceStatusChanged += () => App.Session.Log.Info(Surface.DeviceStatus);
     }
 
@@ -85,10 +87,53 @@ public partial class ViewportView : UserControl
 
     private void LookAbove(object? sender, RoutedEventArgs e) => Surface.Look(ModelViewport.AboveView.Yaw, ModelViewport.AboveView.Pitch);
 
+    // ---------- WASD camera ----------
+    private readonly HashSet<Key> _flyKeys = [];
+    private Avalonia.Threading.DispatcherTimer? _flyTimer;
+    private DateTime _flyLast;
+
+    /// <summary>W/S forward and back, A/D left and right, Q/E down and up, while the key is held. False for other keys.</summary>
+    private bool StartFly(KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None && e.KeyModifiers != KeyModifiers.Shift)
+            return false;
+        if (e.Source is TextBox || e.Key is not (Key.W or Key.A or Key.S or Key.D or Key.Q or Key.E))
+            return false;
+        if (_flyKeys.Add(e.Key) && _flyKeys.Count == 1)
+        {
+            _flyLast = DateTime.UtcNow;
+            _flyTimer ??= new Avalonia.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(16), Avalonia.Threading.DispatcherPriority.Render, (_, _) => FlyTick());
+            _flyTimer.Start();
+        }
+        e.Handled = true;
+        return true;
+    }
+
+    private void FlyTick()
+    {
+        if (_flyKeys.Count == 0)
+        {
+            _flyTimer?.Stop();
+            return;
+        }
+        var now = DateTime.UtcNow;
+        var seconds = (float)Math.Min(0.1, (now - _flyLast).TotalSeconds);
+        _flyLast = now;
+        float Axis(Key plus, Key minus) => (_flyKeys.Contains(plus) ? 1 : 0) - (_flyKeys.Contains(minus) ? 1 : 0);
+        Surface.Fly(new Vector3(Axis(Key.D, Key.A), Axis(Key.W, Key.S), Axis(Key.E, Key.Q)), seconds * _flySpeed);
+    }
+
+    private float _flySpeed = 1f;
+
     private void OnKey(object? sender, KeyEventArgs e)
     {
         if (_model is null)
             return;
+        if (StartFly(e))
+        {
+            _flySpeed = e.KeyModifiers == KeyModifiers.Shift ? 3f : 1f; // Shift flies faster
+            return;
+        }
         var control = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         if (control && e.Key == Key.C && _model.ShowSkeleton)
         {

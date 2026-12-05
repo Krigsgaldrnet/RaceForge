@@ -211,12 +211,100 @@ public sealed partial class ViewportViewModel
         DecodedTexture? found = null;
         if (File.Exists(sibling))
             found = BlpImage.Decode(sibling).Image;
-        if (found is null && GameModelPickerViewModel.SaveTextureBeside(_session, modelPath))
-            found = BlpImage.Decode(sibling).Image;
-        // A miss is only final once the client's name list is read.
-        if (found is not null || (GameTextures.IsReady && ItemTextures.IsReady))
+        // A tiny saved texture is an old guess (a 64x64 shine or visor map), so look again for the real one.
+        if ((found is null || IsGuess(found)) && GameModelPickerViewModel.SaveTextureBeside(_session, modelPath))
+            found = BlpImage.Decode(sibling).Image ?? found;
+        // A miss (or a guess) is only final once the client's name list and item tables are read.
+        if ((found is not null && !IsGuess(found)) || (GameTextures.IsReady && ItemTextures.IsReady))
             _pieceTextures[modelPath] = found;
         return found;
+    }
+
+    private static bool IsGuess(DecodedTexture image) => image.Width <= 64 && image.Height <= 64;
+
+    /// <summary>Once the client's tables are read, pieces drawn grey or with a guess look for their texture again.</summary>
+    private void RefreshPieceTextures()
+    {
+        foreach (var key in _pieceTextures.Where(pair => pair.Value is null || IsGuess(pair.Value)).Select(pair => pair.Key).ToList())
+            _pieceTextures.Remove(key);
+        OnPropertyChanged(nameof(PieceTextureChoices));
+        SceneChanged?.Invoke();
+    }
+
+    // ---------- texture variations of the selected piece ----------
+
+    private readonly Dictionary<string, string> _pieceTextureChoice = new(StringComparer.OrdinalIgnoreCase);
+
+    private string? SelectedPieceModel => _armor?.Get(_selectedSlot.Id).ModelPath is { Length: > 0 } path && Path.GetExtension(path).Equals(".m2", StringComparison.OrdinalIgnoreCase) ? path : null;
+
+    /// <summary>Every texture the game gives the selected piece (its colour variations), from the item tables and from files named like it.</summary>
+    private List<ModelName> PieceTextureCandidates()
+    {
+        if (SelectedPieceModel is not { } model)
+            return [];
+        var list = ItemTextures.For(_session, model).ToList();
+        if (GameTextures.GamePath(model) is { } game)
+            list.AddRange(GameTextures.NamedLike(game));
+        return list.Where(file => file.Id != 0).DistinctBy(file => file.Id).Take(40).ToList();
+    }
+
+    public IReadOnlyList<string> PieceTextureChoices => PieceTextureCandidates().Select(file => GameTextures.Label(file)).ToList();
+
+    public bool HasPieceTextureChoices => PieceTextureChoices.Count > 1;
+
+    /// <summary>The texture shown on the selected piece; picking another puts that variation on it.</summary>
+    public string? SelectedPieceTexture
+    {
+        get => SelectedPieceModel is { } model ? _pieceTextureChoice.GetValueOrDefault(model) : null;
+        set
+        {
+            if (value is null || SelectedPieceModel is not { } model || _pieceTextureChoice.GetValueOrDefault(model) == value)
+                return;
+            var matches = PieceTextureCandidates().Where(item => GameTextures.Label(item) == value).ToList();
+            if (matches.Count == 0)
+                return;
+            var file = matches[0];
+            var extracted = _session.Casc.ExtractFileData(file.Id, file.Path);
+            if (!extracted.Ok || extracted.CachePath is null || BlpImage.Decode(extracted.CachePath).Image is null)
+            {
+                SlotStatus = $"The client does not hold {Path.GetFileName(file.Path)}. The texture was not changed.";
+                OnPropertyChanged();
+                return;
+            }
+            try
+            {
+                File.Copy(extracted.CachePath, Path.ChangeExtension(model, ".blp"), overwrite: true);
+            }
+            catch (IOException ex)
+            {
+                SlotStatus = ex.Message + " The texture was not changed.";
+                return;
+            }
+            _pieceTextureChoice[model] = value;
+            _pieceTextures.Remove(model);
+            if (_selectedSlot.Id == "shoulder" && _armor?.Get("shoulder-right").ModelPath is { Length: > 0 } right && TryPairTexture(file, right))
+                _pieceTextures.Remove(right);
+            SlotStatus = $"{_selectedSlot.Label} now wears {value}.";
+            OnPropertyChanged();
+            SceneChanged?.Invoke();
+        }
+    }
+
+    /// <summary>The right shoulder takes the same variation when its model is named like the left one's.</summary>
+    private bool TryPairTexture(ModelName file, string rightModel)
+    {
+        var extracted = _session.Casc.ExtractFileData(file.Id, file.Path);
+        if (!extracted.Ok || extracted.CachePath is null)
+            return false;
+        try
+        {
+            File.Copy(extracted.CachePath, Path.ChangeExtension(rightModel, ".blp"), overwrite: true);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Where a rest-pose point is in the pose on screen, using the nearest skin vertex.</summary>

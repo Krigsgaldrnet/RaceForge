@@ -187,16 +187,22 @@ public static class GameTextures
                 return [];
         }
         var found = new List<ModelName>();
-        var stem = Path.GetFileNameWithoutExtension(game);
-        while (stem.Length > 0)
+        var name = Path.GetFileNameWithoutExtension(game);
+        // lshoulder_x.m2 and rshoulder_x.m2 share shoulder_x.blp.
+        var stems = name.StartsWith("lshoulder", StringComparison.Ordinal) || name.StartsWith("rshoulder", StringComparison.Ordinal) ? new[] { name, name[1..] } : [name];
+        foreach (var start in stems)
         {
-            found.AddRange(files.Where(file => Path.GetFileName(file.Path).StartsWith(stem, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(file => file.Path.Length));
-            var cut = stem.LastIndexOf('_');
-            // Keep at least two words, so helm_plate never falls back to any helm.
-            if (cut <= 0 || stem.IndexOf('_') == cut)
-                break;
-            stem = stem[..cut];
+            var stem = start;
+            while (stem.Length > 0)
+            {
+                found.AddRange(files.Where(file => Path.GetFileName(file.Path).StartsWith(stem, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(file => file.Path.Length));
+                var cut = stem.LastIndexOf('_');
+                // Keep at least two words, so helm_plate never falls back to any helm.
+                if (cut <= 0 || stem.IndexOf('_') == cut)
+                    break;
+                stem = stem[..cut];
+            }
         }
         if (game.StartsWith("creature/", StringComparison.Ordinal) || game.StartsWith("character/", StringComparison.Ordinal))
             found.AddRange(files.OrderBy(file => file.Path.Length));

@@ -402,6 +402,10 @@
                 </ToggleButton>
                 <Button Content="Use the model's attach point" Classes="quiet small" Command="{Binding UseModelAttachCommand}" ToolTip.Tip="If this model file stores the game's attach point for this piece, such as Helm or a sheath, put the piece exactly there" />
               </WrapPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding HasPieceTextureChoices}">
+                <TextBlock Classes="hint" Text="Texture of this piece (the game's colour variations)" />
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding PieceTextureChoices}" SelectedItem="{Binding SelectedPieceTexture}" PlaceholderText="Pick a variation" ToolTip.Tip="Puts another of the game's textures for this piece on it, such as a different colour" />
+              </StackPanel>
               <CheckBox Content="Follows the body when it moves" IsChecked="{Binding SlotFollowsBody}" ToolTip.Tip="On: the piece rides on the bone under it (a helm on the head, a shoulder on the shoulder), turning with it during animations and poses. Off: it stays where it was placed." />
               <Button Content="Auto attach every piece" Classes="accent" Command="{Binding AutoAttachCommand}" ToolTip.Tip="Reads this body: the model's own attach points first, then the Head, Shoulder, and Waist bones, then the body's shape. Puts the helm, shoulders, back, belt, weapons, and sheaths there" />
               <Grid ColumnDefinitions="*,6,Auto">

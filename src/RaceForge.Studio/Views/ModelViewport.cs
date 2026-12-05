@@ -673,6 +673,20 @@ public sealed partial class ModelViewport : OpenGlControlBase
         RequestNextFrameRendering();
     }
 
+    /// <summary>
+    /// Flies the camera for <paramref name="seconds"/>: <paramref name="move"/>.X is right, .Y forward, .Z up. Forward and
+    /// sideways stay level with the ground, so W never dives into the floor; speed follows the zoom so it feels the same up close.
+    /// </summary>
+    public void Fly(Vector3 move, float seconds)
+    {
+        var forward = _target - Eye();
+        forward.Z = 0;
+        forward = forward.LengthSquared() < 1e-8f ? Vector3.UnitX : Vector3.Normalize(forward);
+        var right = Vector3.Cross(forward, Vector3.UnitZ);
+        _target += (right * move.X + forward * move.Y + Vector3.UnitZ * move.Z) * (_distance * 0.9f * seconds);
+        RequestNextFrameRendering();
+    }
+
     public void Zoom(PointerWheelEventArgs e)
     {
         _distance = Math.Clamp(_distance * MathF.Exp((float)(-e.Delta.Y) * 0.12f), 0.2f, 400f);

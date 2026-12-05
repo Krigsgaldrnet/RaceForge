@@ -1503,6 +1503,7 @@ public sealed partial class ViewportViewModel : Document
         _session.RaceFileChanged += () => Dispatcher.UIThread.Post(RefreshModelDetail);
         _session.Casc.RootReady += OnCascRootReady;
         GameTextures.Ready += OnCascRootReady;
+        GameTextures.Ready += () => Avalonia.Threading.Dispatcher.UIThread.Post(RefreshPieceTextures);
         ItemTextures.Ready += OnItemTexturesReady;
         BindArmor();
         BindSequences();
@@ -2208,6 +2209,7 @@ public sealed partial class ViewportViewModel : Document
     {
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
+            RefreshPieceTextures();
             if (_mesh is null || !_mesh.Textures.Any(texture => texture.FileDataId == 0 && texture.Type is 11 or 12 or 13))
                 return;
             RefreshSkinChoices(_mesh);
@@ -3328,6 +3330,9 @@ public sealed partial class ViewportViewModel : Document
     private void RefreshSlotFields()
     {
         OnPropertyChanged(nameof(SlotFollowsBody));
+        OnPropertyChanged(nameof(PieceTextureChoices));
+        OnPropertyChanged(nameof(HasPieceTextureChoices));
+        OnPropertyChanged(nameof(SelectedPieceTexture));
         var state = _armor?.Get(_selectedSlot.Id) ?? ArmorSlotState.Empty;
         SlotPositionXText = Format(state.Position.X);
         SlotPositionYText = Format(state.Position.Y);
