@@ -201,29 +201,6 @@
 
           <Border Classes="card">
             <StackPanel Classes="body">
-              <TextBlock Classes="section" Text="IMAGE: TATTOOS, MARKS, RUNES" />
-              <TextBlock Classes="hint" Text="Choose a picture, then click the model where it goes. It is laid flat on the skin like a sticker, on the selected paint layer, so Undo and layers work as with the brush. Transparent parts (a PNG with a clear background) leave the skin as it is. Mirror left and right stamps it on both sides." />
-              <WrapPanel Classes="flow">
-                <Button Content="Choose an image" Classes="accent" Click="ChooseStampImage" ToolTip.Tip="A .png (best: transparent background), .jpg, .webp, .bmp, or .blp" />
-                <ToggleButton Classes="chip" Content="Place image" IsChecked="{Binding ToolStampImage}" IsEnabled="{Binding HasStampImage}" ToolTip.Tip="Each click on the model stamps the image once" />
-              </WrapPanel>
-              <TextBlock Classes="status" Text="{Binding StampImageName}" />
-              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How wide the image is on the model">
-                <TextBlock Text="Size" />
-                <Slider Grid.Column="1" Minimum="1" Maximum="80" SmallChange="1" LargeChange="5" Value="{Binding StampSize}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding StampSizeLabel}" TextAlignment="Right" />
-              </Grid>
-              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Turn the image on the skin">
-                <TextBlock Text="Rotate" />
-                <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="15" Value="{Binding StampTurn}" />
-                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding StampTurnLabel}" TextAlignment="Right" />
-              </Grid>
-              <TextBlock Classes="hint" Text="The brush's Opacity fades the image; its finish (matte, metallic, glowing) applies too." />
-            </StackPanel>
-          </Border>
-
-          <Border Classes="card">
-            <StackPanel Classes="body">
               <TextBlock Classes="section" Text="BRUSH" />
               <Grid ColumnDefinitions="Auto,8,*">
                 <ColorPicker Color="{Binding BrushColor}" IsAlphaEnabled="False" IsAlphaVisible="False" Width="74" Height="32" ToolTip.Tip="Open the full color chooser: any color, by spectrum, sliders, or number" />
@@ -272,6 +249,29 @@
               <TextBlock Classes="hint" Text="{Binding FinishHint}" />
               <CheckBox Content="Mirror left and right" IsChecked="{Binding MirrorPaint}" ToolTip.Tip="Every stroke is repeated on the other side of the body" />
               <CheckBox Content="Paint through to the far side" IsChecked="{Binding PaintThrough}" ToolTip.Tip="Off paints only the surface facing the brush. On also paints surfaces behind it, inside the brush" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="IMAGE: TATTOOS, MARKS, RUNES" />
+              <TextBlock Classes="hint" Text="Choose a picture, then click the model where it goes. It is laid flat on the skin like a sticker, on the selected paint layer, so Undo and layers work as with the brush. Transparent parts (a PNG with a clear background) leave the skin as it is. Mirror left and right stamps it on both sides." />
+              <WrapPanel Classes="flow">
+                <Button Content="Choose an image" Classes="accent" Click="ChooseStampImage" ToolTip.Tip="A .png (best: transparent background), .jpg, .webp, .bmp, or .blp" />
+                <ToggleButton Classes="chip" Content="Place image" IsChecked="{Binding ToolStampImage}" IsEnabled="{Binding HasStampImage}" ToolTip.Tip="Each click on the model stamps the image once" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding StampImageName}" />
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How wide the image is on the model">
+                <TextBlock Text="Size" />
+                <Slider Grid.Column="1" Minimum="1" Maximum="80" SmallChange="1" LargeChange="5" Value="{Binding StampSize}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding StampSizeLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Turn the image on the skin">
+                <TextBlock Text="Rotate" />
+                <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="15" Value="{Binding StampTurn}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding StampTurnLabel}" TextAlignment="Right" />
+              </Grid>
+              <TextBlock Classes="hint" Text="The brush's Opacity fades the image; its finish (matte, metallic, glowing) applies too." />
             </StackPanel>
           </Border>
 
