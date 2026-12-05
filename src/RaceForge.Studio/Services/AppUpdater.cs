@@ -13,10 +13,11 @@ public static class AppUpdater
 {
     public const string Repository = "ilusixn/RaceForge";
     public const string DownloadPage = "https://github.com/" + Repository + "/tree/main/download";
-    private const string RawFolder = "https://raw.githubusercontent.com/" + Repository + "/main/download/";
-    private const string VersionUrl = RawFolder + "version.txt";
-    private const string InstallerUrl = RawFolder + "RaceForge-Setup.exe";
+    private const string LatestCommitApi = "https://api.github.com/repos/" + Repository + "/commits/main";
     private const string InstallerName = "RaceForge-Setup.exe";
+
+    /// <summary>The download folder at one commit (or at main): raw links by branch are cached for minutes, by commit they are exact.</summary>
+    private static string RawFolder(string commit) => $"https://raw.githubusercontent.com/{Repository}/{commit}/download/";
 
     public sealed record Release(Version Version, string Tag, string AssetName, string AssetUrl, long Size, string Notes);
 
@@ -32,8 +33,18 @@ public static class AppUpdater
         try
         {
             using var http = Client();
-            // The query string skips GitHub's few-minute cache of raw files, so a just-pushed version is seen.
-            using var response = await http.GetAsync($"{VersionUrl}?t={DateTime.UtcNow.Ticks}", cancel);
+            // Read both files from main's newest commit, so a just-pushed update is seen and the installer matches
+            // its version. If the API is unreachable (it allows 60 calls an hour per address), main itself is used.
+            var commit = "main";
+            using (var latest = new HttpRequestMessage(HttpMethod.Get, LatestCommitApi))
+            {
+                latest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github.sha"));
+                using var answer = await http.SendAsync(latest, cancel);
+                var sha = answer.IsSuccessStatusCode ? (await answer.Content.ReadAsStringAsync(cancel)).Trim() : "";
+                if (sha.Length == 40 && sha.All(Uri.IsHexDigit))
+                    commit = sha;
+            }
+            using var response = await http.GetAsync(RawFolder(commit) + "version.txt", cancel);
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                 return (null, $"No installer is published at {DownloadPage} yet. Nothing was changed.");
             if (!response.IsSuccessStatusCode)
@@ -43,8 +54,7 @@ public static class AppUpdater
                 return (null, "The published version number could not be read. Nothing was changed.");
             if (version <= Current)
                 return (null, $"You have the latest version ({Current.ToString(3)}).");
-            // The same cache skip, so the installer matches the version just read.
-            var installer = $"{InstallerUrl}?v={version.ToString(3)}&t={DateTime.UtcNow.Ticks}";
+            var installer = RawFolder(commit) + InstallerName;
             long size = 0;
             using (var head = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, installer), cancel))
                 size = head.Content.Headers.ContentLength ?? 0;
