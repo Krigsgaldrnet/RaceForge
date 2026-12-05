@@ -12,6 +12,21 @@ Output: `C:\raceforge creator app\artifacts\win-x64\RaceForge.Studio.exe`
 
 The program icon, the window header, and Help → What this build does use the hammer-and-anvil RaceForge logo. The icon sits on the night-blue field. The header and the help dialog show the same logo with the checkerboard removed. The window colors are the same night blue and gold. There is still no setup wizard. The icon is on the published exe.
 
+## Publishing a release (what the in-app Update button installs)
+
+The Update button (top bar, and Help > Check for updates) reads the latest release of https://github.com/ilusixn/RaceForge through the public GitHub API. It installs the first `.zip` asset of that release whose name contains `win-x64` (else the first `.zip`), and only from `github.com`. For it to find anything the repository, or at least its releases, must be public.
+
+1. Raise `<Version>` in `src/RaceForge.Studio/RaceForge.Studio.csproj` (for example `0.2.0`). The app compares its own version with the release tag, so the tag must be the same number with a `v`: `v0.2.0`.
+2. Publish (command above), close any running copy first.
+3. Zip the folder's contents and create the release:
+
+```powershell
+Compress-Archive -Path "C:\raceforge creator app\artifacts\win-x64\*" -DestinationPath "C:\raceforge creator app\artifacts\RaceForge-win-x64.zip" -Force
+gh release create v0.2.0 "C:\raceforge creator app\artifacts\RaceForge-win-x64.zip" -R ilusixn/RaceForge --title "RaceForge Studio 0.2.0" --notes "What changed"
+```
+
+When someone presses Update, the app downloads the zip to `%TEMP%\RaceForgeUpdate\<tag>`, unpacks it, asks to save the project, closes, and a small script copies the new files over the app folder and starts it again. Settings and projects live in `%LOCALAPPDATA%\RaceForgeStudio` and in the project folders, so they are not touched. If the app folder cannot be written to (for example under Program Files), it says so and points to the releases page instead.
+
 ## How to run
 
 Open that folder and start `RaceForge.Studio.exe`. Settings and the SQLite library go to `%LOCALAPPDATA%\RaceForgeStudio`, or to the directory in `RACEFORGE_APPDATA` when that variable is set.

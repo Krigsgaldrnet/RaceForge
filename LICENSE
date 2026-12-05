@@ -1,0 +1,223 @@
+RaceForge Studio Source-Available License
+Version 1.0, December 2026
+
+Copyright (c) 2026 ilusixn (https://github.com/ilusixn). All rights reserved,
+except for the permissions this license grants.
+
+This is NOT an open-source license. The source code is published so that
+people can use the app for free, learn from it, report problems, and help
+improve it. It does not give anyone the right to republish the app or to make
+money from it.
+
+-------------------------------------------------------------------------------
+1. Definitions
+-------------------------------------------------------------------------------
+
+"Software" means RaceForge Studio (also called WoW RaceForge Studio): the
+source code in this repository, every compiled build of it (installers, zip
+files, executables, and their libraries), its documentation, its images,
+logos and other artwork, and any part of any of these.
+
+"Owner" means ilusixn, the copyright holder, who can be reached at
+https://github.com/ilusixn.
+
+"Written Permission" means a permission that the Owner gives in writing
+(for example in a signed document, an email, or a message on GitHub from the
+Owner's account) and that names you and what you may do. A permission is only
+valid for what it names, and only for as long as it says. Silence, a missing
+reply, or a license given to someone else is never Written Permission.
+
+"You" means any person or organization that uses, reads, copies, or changes
+the Software.
+
+"Derivative Work" means anything based on the Software or containing any part
+of it: a modified copy, a fork, a translation, a port to another language or
+platform, a program that includes its source code, or a build made from
+changed source code.
+
+"Monetize" means to receive, or to try to receive, money or anything of value
+in connection with the Software or a Derivative Work, directly or indirectly.
+This includes, but is not limited to:
+  - selling the Software, a Derivative Work, a copy, a build, or a license;
+  - charging for downloading, installing, setting up, hosting, or accessing it;
+  - putting it, or features, builds, early access or updates of it, behind a
+    paywall, a subscription, a membership, a Patreon/Ko-fi/OnlyFans or similar
+    tier, or any other payment;
+  - bundling it with, or including it in, a product or service that is sold;
+  - showing advertisements in it or in a download page built around it;
+  - asking for donations or "tips" in exchange for it, for a build of it, or
+    for access to it;
+  - offering it as part of a paid service (for example "custom races made with
+    RaceForge" sold as a package that includes the Software itself).
+
+"Republish" means to make the Software or a Derivative Work available to
+anyone else by any means: uploading it to a website, file host, mod site,
+store, Discord, forum, torrent or other sharing network; mirroring or
+re-hosting it; including it in an archive, pack, repack or collection;
+attaching it to a release or post; or sending copies to other people.
+
+-------------------------------------------------------------------------------
+2. What you MAY do (for free, without asking)
+-------------------------------------------------------------------------------
+
+As long as you follow this license, the Owner gives you a free, worldwide,
+non-exclusive, non-transferable, revocable permission to:
+
+  a. Download the Software from the official repository
+     (https://github.com/ilusixn/RaceForge) or from the official releases on
+     that repository, and install and run it on your own computers.
+
+  b. Use the Software, for free, for personal, hobby, educational and
+     community projects, including making custom races, armor, textures,
+     animations and other content for your own World of Warcraft private
+     server or for a community server you run without charging for it.
+
+  c. Read and study the source code.
+
+  d. Change the source code and build it for your own private use. Your
+     changed build must stay on your own computers; it may not be
+     Republished (see section 3).
+
+  e. Fork the repository on GitHub, for the purpose of preparing and sending
+     contributions back to the official repository (pull requests), and keep
+     that fork public on GitHub while you do so. A fork may not be presented
+     as a separate product, published as releases, or used to distribute
+     builds.
+
+  f. Open issues, report bugs, suggest features, and send pull requests.
+     Contributions are welcome.
+
+  g. Link to the official repository and its releases, write about the
+     Software, and show screenshots or videos of it (including monetized
+     videos and streams of you using it, as long as the Software itself is
+     not sold or distributed with them).
+
+-------------------------------------------------------------------------------
+3. What you may NOT do without Written Permission
+-------------------------------------------------------------------------------
+
+Unless you have Written Permission from the Owner, you may not:
+
+  a. Republish the Software or any Derivative Work, in source or compiled
+     form, whether changed or unchanged, free or paid, with or without
+     credit. People who want the Software must get it from the official
+     repository.
+
+  b. Monetize the Software or any Derivative Work in any way (see the
+     definition of "Monetize" above).
+
+  c. Remove, hide, or change the copyright notice, this license, the Owner's
+     name, or the credits in the Software or its documentation.
+
+  d. Rename, rebrand, or present the Software or a Derivative Work as your
+     own, or as made by anyone other than the Owner and its contributors.
+
+  e. Sublicense, sell, rent, lease, or lend the Software, or transfer your
+     rights under this license to anyone else.
+
+  f. Use the Software, its name, or its logo in a way that suggests the Owner
+     supports, endorses, or works with you, your server, or your product.
+
+  g. Use the source code, or any significant part of it, in another program
+     or project that is Republished or Monetized.
+
+If you are not sure whether something you want to do is allowed, ask the
+Owner first and wait for Written Permission.
+
+-------------------------------------------------------------------------------
+4. Content you create with the Software
+-------------------------------------------------------------------------------
+
+The custom races, models, textures, paint, animations, data rows and other
+files that you create with the Software are yours, to the extent that they are
+your own work. This license does not claim them.
+
+However:
+  - Files made with the Software often contain or are based on assets from
+    World of Warcraft, which belong to Blizzard Entertainment. Those assets
+    are not yours and are not the Owner's. You alone are responsible for
+    respecting Blizzard's rights and terms when you use, share or sell
+    anything that contains them.
+  - Owning your content does not give you any right to include the Software
+    itself, or any part of it, with that content.
+
+-------------------------------------------------------------------------------
+5. Contributions (pull requests)
+-------------------------------------------------------------------------------
+
+By sending a contribution (a pull request, a patch, code, text, images, or
+other material) to the official repository, you confirm that you wrote it or
+have the right to submit it, and you grant the Owner a perpetual, worldwide,
+free, irrevocable, non-exclusive license to use, change, include, publish,
+distribute and relicense your contribution as part of the Software, including
+in future versions under any license the Owner chooses. You keep the
+copyright in your own contribution. Contributors are credited in the
+repository history.
+
+-------------------------------------------------------------------------------
+6. Third-party components
+-------------------------------------------------------------------------------
+
+The Software uses libraries and code by other people (for example Avalonia,
+Dock, CommunityToolkit.Mvvm, Microsoft.Data.Sqlite, Silk.NET, War3Net,
+WiseOwl.Casc), and some of its parts follow the open-source project
+wow.export (MIT License). Those components remain under their own licenses,
+which are listed in THIRD-PARTY-NOTICES.md. Nothing in this license limits
+the rights those licenses give you for those components alone.
+
+-------------------------------------------------------------------------------
+7. Not affiliated with Blizzard
+-------------------------------------------------------------------------------
+
+RaceForge Studio is an independent fan-made tool. It is not made, endorsed,
+sponsored, or supported by Blizzard Entertainment, Inc. World of Warcraft,
+Warcraft and Blizzard Entertainment are trademarks or registered trademarks
+of Blizzard Entertainment, Inc. in the U.S. and/or other countries. The
+Software does not include game files; it reads the game files that you
+already have.
+
+-------------------------------------------------------------------------------
+8. Ending this license
+-------------------------------------------------------------------------------
+
+Your permissions under this license end automatically, without notice, as
+soon as you break any of its terms. When they end, you must stop using the
+Software and delete every copy and Derivative Work you have, and remove
+anything you Republished. The Owner may also end or change the permissions
+given to you if you misuse the Software. Sections 3, 4, 5, 6, 7, 9 and 10
+stay in force after the license ends.
+
+The Owner may publish new versions of this license. A new version applies
+to versions of the Software released with it.
+
+-------------------------------------------------------------------------------
+9. No warranty
+-------------------------------------------------------------------------------
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. YOU USE IT AT YOUR OWN
+RISK. KEEP BACKUPS OF YOUR GAME FILES, SERVER DATA AND PROJECTS.
+
+-------------------------------------------------------------------------------
+10. Limitation of liability
+-------------------------------------------------------------------------------
+
+IN NO EVENT SHALL THE OWNER OR THE CONTRIBUTORS BE LIABLE FOR ANY CLAIM,
+DAMAGES (INCLUDING LOSS OF DATA, LOSS OF PROFITS, OR DAMAGE TO A GAME CLIENT,
+SERVER OR ACCOUNT) OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT
+OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-------------------------------------------------------------------------------
+11. Asking for permission
+-------------------------------------------------------------------------------
+
+To ask for Written Permission (for example to Republish a build on a
+community site, to include the Software in a server pack, or to use it in a
+paid service), contact ilusixn through https://github.com/ilusixn (for
+example by opening an issue on the official repository titled
+"Permission request"). Describe what you want to do, where, and whether
+money is involved.
+
+If any part of this license cannot be enforced, the rest of it still applies.

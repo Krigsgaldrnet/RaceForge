@@ -33,6 +33,7 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
         IndexCommand = new RelayCommand(Index);
         CheckPathsCommand = new AsyncRelayCommand(CheckPathsAsync);
         ExitCommand = new RelayCommand(Exit);
+        CheckUpdatesCommand = new AsyncRelayCommand(CheckUpdatesAsync);
         AboutCommand = new AsyncRelayCommand(AboutAsync);
         OpenProjectFolderCommand = new RelayCommand(OpenProjectFolder);
         ImportModelCommand = new AsyncRelayCommand(ImportModelAsync);
@@ -60,6 +61,46 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
     public IRelayCommand IndexCommand { get; }
     public IAsyncRelayCommand CheckPathsCommand { get; }
     public IRelayCommand ExitCommand { get; }
+    public IAsyncRelayCommand CheckUpdatesCommand { get; }
+
+    /// <summary>Looks for a newer release on GitHub and, if you agree, installs it and restarts the app.</summary>
+    private async Task CheckUpdatesAsync()
+    {
+        Status = "Checking GitHub for a newer version...";
+        var (release, message) = await RaceForge.Studio.Services.AppUpdater.CheckAsync();
+        _session.Log.Info(message);
+        Status = message;
+        if (release is null)
+        {
+            await NoticeAsync("Updates", message);
+            return;
+        }
+        if (_owner is null)
+            return;
+        var size = release.Size > 0 ? $" ({release.Size / 1048576.0:0.#} MB)" : "";
+        var notes = string.IsNullOrWhiteSpace(release.Notes) ? "" : "\n\nWhat's new:\n" + release.Notes.Trim();
+        var ask = new ConfirmWindow("Update available",
+            $"RaceForge Studio {release.Version} is available. You have {RaceForge.Studio.Services.AppUpdater.Current.ToString(3)}.\n\n"
+            + $"Update now downloads {release.AssetName}{size} from GitHub, closes the app (you are asked to save first), replaces the program files and starts the new version. Your projects and settings are not touched.{notes}",
+            "Update now", "Later");
+        await ask.ShowDialog(_owner);
+        if (!ask.Accepted)
+        {
+            Status = "Update skipped. Help > Check for updates asks again.";
+            return;
+        }
+        var progress = new Progress<double>(share => Status = $"Downloading {release.AssetName}: {share:P0}");
+        var error = await RaceForge.Studio.Services.AppUpdater.PrepareAsync(release, progress);
+        if (error is not null)
+        {
+            Status = error;
+            await NoticeAsync("Update", error);
+            return;
+        }
+        Status = $"Version {release.Version} is ready. The app closes now and starts again updated.";
+        _session.Log.Info(Status);
+        _owner.Close(); // the update script waits for this process to end; cancelling the close applies it at the next exit
+    }
     public IAsyncRelayCommand AboutCommand { get; }
     public IRelayCommand OpenProjectFolderCommand { get; }
     public IAsyncRelayCommand ImportModelCommand { get; }
@@ -216,6 +257,7 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
         }
         _session.Settings.Save(dialog.Result);
         ApplyTooltips();
+        RaceForge.Studio.Services.DiscordPresence.Enable(dialog.Result.DiscordStatus, _session.Log.Info);
         Status = dialog.Result.ShowTooltips ? "Settings saved." : "Settings saved. Hover explanations are off.";
     }
 

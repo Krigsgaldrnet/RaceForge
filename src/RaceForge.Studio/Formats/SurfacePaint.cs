@@ -22,6 +22,34 @@ public sealed record BrushSettings(
 /// and each vertex's left-right place in the rest pose (Y). A negative side paints into the second set of cells,
 /// so the two halves of a body that share one texture area keep their own paint.
 /// </summary>
+/// <summary>
+/// An image laid flat on the surface like a sticker (a tattoo, a rune, a scar): Right and Up span it on the plane that
+/// touches the model where it was clicked, each half as long as HalfWidth and HalfHeight. Texels further than Depth off
+/// that plane are left alone, so it does not print through to the other side of an arm.
+/// </summary>
+public sealed record ImageDecal(DecodedTexture Image, Vector3 Right, Vector3 Up, float HalfWidth, float HalfHeight, float Depth)
+{
+    /// <summary>A decal facing out of the surface along <paramref name="normal"/>, upright (model +Z up), turned by <paramref name="degrees"/>, <paramref name="size"/> across its longer side.</summary>
+    public static ImageDecal Facing(DecodedTexture image, Vector3 normal, float size, float degrees)
+    {
+        var n = Vector3.Normalize(normal);
+        var up = Vector3.UnitZ - n * Vector3.Dot(Vector3.UnitZ, n);
+        up = up.LengthSquared() < 1e-6f ? Vector3.UnitX : Vector3.Normalize(up);
+        var right = Vector3.Cross(up, n); // the viewer's right when looking at the surface from outside
+        var (sin, cos) = MathF.SinCos(degrees * MathF.PI / 180f);
+        var turnedRight = right * cos + up * sin;
+        var turnedUp = up * cos - right * sin;
+        var half = size * 0.5f;
+        var wide = image.Width >= image.Height;
+        var halfWidth = wide ? half : half * image.Width / image.Height;
+        var halfHeight = wide ? half * image.Height / image.Width : half;
+        return new ImageDecal(image, turnedRight, turnedUp, halfWidth, halfHeight, half * 0.6f);
+    }
+
+    /// <summary>How far from the click a texel can be and still fall inside the image.</summary>
+    public float Reach => MathF.Sqrt(HalfWidth * HalfWidth + HalfHeight * HalfHeight);
+}
+
 public readonly record struct PaintGeometry(float[] Positions, float[] Uvs, uint[] Indices, float[] Cells, float[]? Sides = null);
 
 public sealed class PaintLayer
@@ -169,8 +197,10 @@ public sealed class PaintSurface
     /// One round brush stamp centered on a point of the surface. A texel is painted when the place it
     /// covers on the model is inside the brush, so the stamp crosses texture seams.
     /// </summary>
-    public bool StampAt(PaintGeometry geometry, Vector3 center, Vector3 normal, float radius, BrushSettings brush)
+    public bool StampAt(PaintGeometry geometry, Vector3 center, Vector3 normal, float radius, BrushSettings brush, ImageDecal? decal = null)
     {
+        if (decal is not null)
+            radius = decal.Reach;
         var layer = _strokeLayer;
         if (layer is null || radius <= 0)
             return false;
@@ -272,14 +302,35 @@ public sealed class PaintSurface
                     var cell = baseCell;
                     if (hasSides && (sa * wa + sb * wb + sc * wc) / sum < 0)
                         cell += BaseCells;
-                    var t = MathF.Sqrt(distanceSquared) / radius;
                     float coverage;
-                    if (t <= hardness)
-                        coverage = 1f;
+                    byte r = brush.R, g = brush.G, b = brush.B;
+                    if (decal is not null)
+                    {
+                        // The texel's spot on the image: its offset from the click along the image's right and up.
+                        var offset = place - center;
+                        if (MathF.Abs(Vector3.Dot(offset, normal)) > decal.Depth)
+                            continue;
+                        var lx = Vector3.Dot(offset, decal.Right) / decal.HalfWidth;
+                        var ly = Vector3.Dot(offset, decal.Up) / decal.HalfHeight;
+                        if (lx < -1f || lx > 1f || ly < -1f || ly > 1f)
+                            continue;
+                        var image = decal.Image;
+                        var sx = Math.Clamp((int)((lx + 1f) * 0.5f * image.Width), 0, image.Width - 1);
+                        var sy = Math.Clamp((int)((1f - ly) * 0.5f * image.Height), 0, image.Height - 1);
+                        var at = (sy * image.Width + sx) * 4;
+                        coverage = image.Rgba[at + 3] / 255f;
+                        (r, g, b) = (image.Rgba[at], image.Rgba[at + 1], image.Rgba[at + 2]);
+                    }
                     else
                     {
-                        var s = 1f - (t - hardness) / (1f - hardness);
-                        coverage = s * s * (3f - 2f * s);
+                        var t = MathF.Sqrt(distanceSquared) / radius;
+                        if (t <= hardness)
+                            coverage = 1f;
+                        else
+                        {
+                            var s = 1f - (t - hardness) / (1f - hardness);
+                            coverage = s * s * (3f - 2f * s);
+                        }
                     }
                     var value = (byte)(coverage * 255f + 0.5f);
                     if (value == 0)
@@ -291,7 +342,7 @@ public sealed class PaintSurface
                     if (map[index] >= value)
                         continue;
                     map[index] = value;
-                    ApplyTexel(layer, cell, index, value / 255f * opacity, brush);
+                    ApplyTexel(layer, cell, index, value / 255f * opacity, brush, r, g, b);
                     touched = true;
                     var d = cell * 4;
                     if (tx < dirty[d]) dirty[d] = tx;
@@ -700,7 +751,7 @@ public sealed class PaintSurface
         return map;
     }
 
-    private void ApplyTexel(PaintLayer layer, int cell, int index, float amount, BrushSettings brush)
+    private void ApplyTexel(PaintLayer layer, int cell, int index, float amount, BrushSettings brush, byte red, byte green, byte blue)
     {
         var before = _strokeBefore[cell];
         var color = layer.Color[cell];
@@ -734,9 +785,9 @@ public sealed class PaintSurface
         if (outA <= 0.0001f)
             return;
         var keep = sa * (1f - amount);
-        color[o] = (byte)Math.Clamp((brush.R * amount + sr * keep) / outA + 0.5f, 0, 255);
-        color[o + 1] = (byte)Math.Clamp((brush.G * amount + sg * keep) / outA + 0.5f, 0, 255);
-        color[o + 2] = (byte)Math.Clamp((brush.B * amount + sb * keep) / outA + 0.5f, 0, 255);
+        color[o] = (byte)Math.Clamp((red * amount + sr * keep) / outA + 0.5f, 0, 255);
+        color[o + 1] = (byte)Math.Clamp((green * amount + sg * keep) / outA + 0.5f, 0, 255);
+        color[o + 2] = (byte)Math.Clamp((blue * amount + sb * keep) / outA + 0.5f, 0, 255);
         color[o + 3] = (byte)Math.Clamp(outA * 255f + 0.5f, 0, 255);
         var share = amount / outA;
         material[m] = (byte)Math.Clamp(sMetal + (brush.Metal * 255f - sMetal) * share + 0.5f, 0, 255);

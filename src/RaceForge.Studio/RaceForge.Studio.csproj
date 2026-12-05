@@ -24,6 +24,12 @@
     <AvaloniaResource Include="Assets\raceforge-wordmark.png" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The license and third-party notices travel with every build. -->
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.3.23" />
     <PackageReference Include="Avalonia.Controls.ColorPicker" Version="11.3.23" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />

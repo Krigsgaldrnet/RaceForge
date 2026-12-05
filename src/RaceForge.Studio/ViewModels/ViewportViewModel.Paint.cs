@@ -16,7 +16,8 @@ public enum ViewTool
     Line3D,
     Spike3D,
     PlacePiece,
-    PlaceAsset
+    PlaceAsset,
+    StampImage
 }
 
 /// <summary>Painting on the model, drawing in 3D, and the pointer tools that share the 3D view.</summary>
@@ -314,6 +315,7 @@ public sealed partial class ViewportViewModel
         ViewTool.Spike3D => "Spike is on. Click where it should grow.",
         ViewTool.PlacePiece => "Click the model where this armor piece should sit.",
         ViewTool.PlaceAsset => "Click the model where this asset should sit.",
+        ViewTool.StampImage => "Click the model where the image goes. Each click stamps it once on the selected layer.",
         _ => _drawOnModel ? (_armorEraser ? "Draw armor is removing plate. Drag on the model." : "Draw armor is on. Drag on the body to cover it. [ and ] change the brush.") : _eraseOnModel ? "Hide skin is on. Drag on the model." : ""
     };
 
@@ -429,6 +431,7 @@ public sealed partial class ViewportViewModel
         OnPropertyChanged(nameof(ToolSpike));
         OnPropertyChanged(nameof(ToolPlacePiece));
         OnPropertyChanged(nameof(ToolPlaceAsset));
+        OnPropertyChanged(nameof(ToolStampImage));
         NotifyToolHint();
     }
 
@@ -507,6 +510,9 @@ public sealed partial class ViewportViewModel
                 break;
             case ViewTool.PlaceAsset:
                 PlaceAssetAt(point, normal);
+                break;
+            case ViewTool.StampImage:
+                StampImageAt(point, normal);
                 break;
         }
     }

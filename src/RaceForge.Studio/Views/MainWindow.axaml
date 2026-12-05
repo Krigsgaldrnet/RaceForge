@@ -88,6 +88,7 @@
           <MenuItem Header="Help">
             <MenuItem Header="How every feature works" Command="{Binding HelpGuideCommand}" />
             <MenuItem Header="Keybinds" Command="{Binding HelpKeysCommand}" InputGesture="F1" />
+            <MenuItem Header="Check for updates" Command="{Binding CheckUpdatesCommand}" />
             <Separator />
             <MenuItem Header="What this build does" Command="{Binding AboutCommand}" />
           </MenuItem>
@@ -167,6 +168,9 @@
         </Button>
         <Button Classes="quiet tool" Command="{Binding SettingsCommand}" ToolTip.Tip="Client, server, and tool folders">
           <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE713;" /><TextBlock Text="Settings" /></StackPanel>
+        </Button>
+        <Button Classes="quiet tool" Command="{Binding CheckUpdatesCommand}" ToolTip.Tip="Get the latest release of RaceForge Studio from GitHub and restart into it">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE895;" /><TextBlock Text="Update" /></StackPanel>
         </Button>
       </WrapPanel>
     </Border>

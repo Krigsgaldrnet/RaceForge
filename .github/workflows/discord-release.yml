@@ -1,0 +1,32 @@
+# Posts each published release to the RaceForge Discord.
+# Needs a repository secret DISCORD_WEBHOOK: in Discord, Server Settings > Integrations > Webhooks > New Webhook,
+# pick the announcements channel, Copy Webhook URL; then GitHub > Settings > Secrets and variables > Actions >
+# New repository secret, name DISCORD_WEBHOOK. Without the secret this job skips itself.
+name: Announce release on Discord
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  discord:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          NAME: ${{ github.event.release.name }}
+          TAG: ${{ github.event.release.tag_name }}
+          URL: ${{ github.event.release.html_url }}
+          NOTES: ${{ github.event.release.body }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then echo "No DISCORD_WEBHOOK secret; skipping."; exit 0; fi
+          jq -n --arg name "${NAME:-$TAG}" --arg tag "$TAG" --arg url "$URL" --arg notes "${NOTES:0:1500}" '{
+            username: "RaceForge",
+            embeds: [{
+              title: ("RaceForge Studio " + $tag + " is out"),
+              url: $url,
+              description: ($name + "\n\n" + $notes + "\n\nUpdate from the app (Update button) or download it from GitHub."),
+              color: 15105570
+            }]
+          }' | curl -fsS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"

@@ -32,6 +32,10 @@
       <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseProjects" />
     </Grid>
     <Border Classes="rule" />
+    <CheckBox x:Name="DiscordBox" Content="Show RaceForge Studio on my Discord profile while I use it" IsChecked="True" />
+    <TextBlock Text="Needs the Discord desktop app. Your profile shows the RaceForge logo with Buy me a coffee and RaceForge Discord buttons. Nothing about your projects is shared."
+               TextWrapping="Wrap"
+               Foreground="{StaticResource StudioMuted}" />
     <CheckBox x:Name="TooltipsBox" Content="Show an explanation when the pointer rests on a button or a field" IsChecked="True" />
     <TextBlock Text="Turn this off once you know the tools. It can be turned back on here at any time."
                TextWrapping="Wrap"

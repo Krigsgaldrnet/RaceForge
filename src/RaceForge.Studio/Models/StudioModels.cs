@@ -11,6 +11,9 @@ public sealed class AppSettings
 
     /// <summary>Hover explanations on buttons and fields. On unless the user turns them off.</summary>
     public bool ShowTooltips { get; set; } = true;
+
+    /// <summary>Show "RaceForge Studio" on the user's Discord profile while the app runs. On unless turned off.</summary>
+    public bool DiscordStatus { get; set; } = true;
 }
 
 public sealed class RaceProjectDocument

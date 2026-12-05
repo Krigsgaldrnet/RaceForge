@@ -1801,6 +1801,49 @@ public static class SmokeTest
             Fail("a piece following the body does not move with its vertices");
             return false;
         }
+        // The updater reads a GitHub "latest release" answer: version from the tag, the win-x64 zip on github.com only.
+        var releaseJson = """
+            {"tag_name":"v9.4.1","draft":false,"body":"notes","assets":[
+              {"name":"source.tar.gz","browser_download_url":"https://github.com/ilusixn/RaceForge/releases/download/v9.4.1/source.tar.gz","size":5},
+              {"name":"other.zip","browser_download_url":"https://evil.example/other.zip","size":7},
+              {"name":"RaceForge-win-x64.zip","browser_download_url":"https://github.com/ilusixn/RaceForge/releases/download/v9.4.1/RaceForge-win-x64.zip","size":42}]}
+            """;
+        var found = AppUpdater.Parse(releaseJson);
+        if (found is null || found.Version != new Version(9, 4, 1, 0) || found.AssetName != "RaceForge-win-x64.zip" || found.Version <= AppUpdater.Current
+            || AppUpdater.Parse("""{"tag_name":"beta","assets":[]}""") is not null)
+        {
+            Fail("the update check did not read a GitHub release right");
+            return false;
+        }
+        // Discord drops the whole status if a button breaks its rules: at most 2, labels up to 32 characters, https links.
+        using (var activity = System.Text.Json.JsonDocument.Parse(DiscordPresence.ActivityJson(42, 1)))
+        {
+            var buttons = activity.RootElement.GetProperty("args").GetProperty("activity").GetProperty("buttons").EnumerateArray().ToList();
+            if (buttons.Count != 2 || buttons.Any(b => b.GetProperty("label").GetString()!.Length > 32 || !b.GetProperty("url").GetString()!.StartsWith("https://")))
+            {
+                Fail("the Discord status buttons break Discord's limits");
+                return false;
+            }
+        }
+        // An image stamp lands the right way round: on a square facing +X, the image's left half (red) paints the side the viewer sees on the left.
+        var stampSurface = new PaintSurface(256);
+        var stampLayer = stampSurface.AddLayer("tattoo", PaintLayer.KindSkin, "");
+        var quad = new PaintGeometry(
+            [0, -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1],
+            [0, 0, 1, 0, 1, 1, 0, 1],
+            [0, 1, 2, 0, 2, 3],
+            [0, 0, 0, 0]);
+        var twoTone = new DecodedTexture(2, 1, [255, 0, 0, 255, 0, 0, 255, 255]);
+        stampSurface.BeginStroke(stampLayer);
+        stampSurface.StampAt(quad, Vector3.Zero, Vector3.UnitX, 0, new BrushSettings(0, 0, 0, 1, 1, 0, 0, false, false), ImageDecal.Facing(twoTone, Vector3.UnitX, 1.6f, 0));
+        stampSurface.EndStroke();
+        byte RedAt(float u) => stampLayer.Color.TryGetValue(0, out var cellColor) ? cellColor[((int)(0.5f * 256) * 256 + (int)(u * 256)) * 4] : (byte)0;
+        // Looking at +X from outside, the viewer's left is -Y, which is u = 0 on this square.
+        if (RedAt(0.3f) < 200 || RedAt(0.7f) > 50)
+        {
+            Fail($"an image stamp landed mirrored or missed (red {RedAt(0.3f)} on the left, {RedAt(0.7f)} on the right)");
+            return false;
+        }
         // Salsa20 keystream for key 00..0f and nonce 01 02 03 04 00 00 00 00, from wow.export's salsa20.js.
         var salsaKey = Convert.FromHexString("000102030405060708090a0b0c0d0e0f");
         var stream = Salsa20.Xor(salsaKey, [1, 2, 3, 4, 0, 0, 0, 0], new byte[80]);

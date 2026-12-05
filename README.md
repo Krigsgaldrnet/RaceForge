@@ -1,5 +1,8 @@
 # WoW RaceForge Studio
 
+> **License:** RaceForge Studio is free to use, and contributions (issues, pull requests) are welcome. It is **source-available, not open source**: republishing it (re-uploads, mirrors, repacks, forks distributed as builds) and monetizing it in any way (selling, paywalls, paid tiers, ads, bundling with paid services) are **not allowed without written permission from [ilusixn](https://github.com/ilusixn)**. Get it only from this repository's releases. Read the full terms in [LICENSE](LICENSE); third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Not affiliated with Blizzard Entertainment.
+
+
 Phase 1 is a .NET 8 Avalonia desktop app for creating and indexing a race project. The Models list shows the `.m2` names in the local WoW client. Click a row to draw it in the center view, then export OBJ or use it as a race body. Sequence and bone records are read for M2 version 264 and newer when the records fit. Custom frames can lift, turn, and pose bones. The app does not play bone tracks from an `.anim` file, pack an MPQ, or invent missing race columns.
 
 ## Build and run
@@ -60,3 +63,7 @@ Export project files writes `Exports/<timestamp>/` in the open project. It copie
 ## What this build does not do
 
 Import model, import texture, armor placement, and skeleton posing work on files already on disk. The Models list reads unencrypted files from the local WoW client. There is no GitHub race-archive download, and no MPQ writer. Encrypted BLTE is reported and not decrypted. Export server writes `race.sql` only when the required columns are already in `race.json`. Copying a model into `Exports/` happens only when that model file is already on disk, as described in `docs/export.md`.
+
+## License
+
+Copyright (c) 2026 ilusixn. Free to use; republishing and monetization need written permission from ilusixn. See [LICENSE](LICENSE) for the full terms and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the components it uses.

@@ -21,6 +21,7 @@ public partial class SettingsWindow : Window
         ProjectsBox.Text = current.ProjectsDirectory ?? "";
         AssetsBox.Text = current.AssetDirectory ?? "";
         TooltipsBox.IsChecked = current.ShowTooltips;
+        DiscordBox.IsChecked = current.DiscordStatus;
     }
 
     private async void OnBrowseClient(object? sender, RoutedEventArgs e) =>
@@ -56,7 +57,8 @@ public partial class SettingsWindow : Window
             WowServerPath = BlankToNull(ServerBox.Text),
             ProjectsDirectory = BlankToNull(ProjectsBox.Text),
             AssetDirectory = BlankToNull(AssetsBox.Text),
-            ShowTooltips = TooltipsBox.IsChecked != false
+            ShowTooltips = TooltipsBox.IsChecked != false,
+            DiscordStatus = DiscordBox.IsChecked != false
         };
         Close();
     }

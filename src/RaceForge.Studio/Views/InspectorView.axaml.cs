@@ -128,6 +128,13 @@ public partial class InspectorView : UserControl
             Model?.ReadSpellFile(path, false);
     }
 
+    private async void ChooseStampImage(object? sender, RoutedEventArgs e)
+    {
+        var path = await Pick("Image to stamp on the model", "Images", ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp", "*.blp"]);
+        if (path is not null)
+            Model?.LoadStampImage(path);
+    }
+
     private async Task<string?> Pick(string title, string kind, string[] patterns, string? startFolder = null)
     {
         var top = TopLevel.GetTopLevel(this);
