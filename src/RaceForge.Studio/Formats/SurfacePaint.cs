@@ -897,7 +897,9 @@ public sealed class PaintSurface
 /// <summary>Writes an 8-bit RGBA PNG with no interlace, which is the kind <see cref="ImageFile"/> reads back.</summary>
 public static class PngWriter
 {
-    public static void Write(string path, int width, int height, byte[] rgba)
+    public static void Write(string path, int width, int height, byte[] rgba) => File.WriteAllBytes(path, Encode(width, height, rgba));
+
+    public static byte[] Encode(int width, int height, byte[] rgba)
     {
         using var raw = new MemoryStream();
         using (var zlib = new ZLibStream(raw, CompressionLevel.Fastest, leaveOpen: true))
@@ -909,7 +911,7 @@ public static class PngWriter
                 zlib.Write(rgba, y * stride, stride);
             }
         }
-        using var file = File.Create(path);
+        using var file = new MemoryStream();
         file.Write([137, 80, 78, 71, 13, 10, 26, 10]);
         var header = new byte[13];
         BinaryPrimitives.WriteInt32BigEndian(header, width);
@@ -919,6 +921,7 @@ public static class PngWriter
         Chunk(file, "IHDR", header);
         Chunk(file, "IDAT", raw.ToArray());
         Chunk(file, "IEND", []);
+        return file.ToArray();
     }
 
     private static void Chunk(Stream stream, string type, byte[] data)

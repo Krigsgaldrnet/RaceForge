@@ -110,3 +110,18 @@ Help in the Inspector has a How it works page for every feature and a Keybinds p
   list wow.export uses). `BlteChunks` decrypts 'E' chunks with Salsa20 (IV XORed with the chunk index), and WdcTable
   reads an encrypted section whenever its records arrived non-zero. Without a key the section stays zeros and is skipped.
 - Two shoulders with Place on model: the first click places the left shoulder, the second the right one.
+
+## wow.export features ported (December 5, night)
+
+- `GameTables` reads and caches any client DB2 by name (record id first, relationship parent last; ItemSparse rows give
+  their five leading strings, the name last). `GameItems` joins Item, ItemSparse, ItemModifiedAppearance, ItemAppearance,
+  ItemDisplayInfo, ItemDisplayInfoMaterialRes, ModelFileData, TextureFileData, ComponentModelFileData,
+  ComponentTextureFileData, ItemSet, CreatureDisplayInfoExtra, NpcModelItemSlotDisplayInfo and ChrRaces.
+- Character look (Model tab): geoset group pickers named like wow.export's GeosetMapper, and hair color.
+- Body compositing: worn item region textures are painted into the type-1 skin (`ArmorTextures.ComposeOnto`), in game
+  order; an NPC look replaces the skin with its baked texture; a cape sets the type-2 texture.
+- Items, sets, NPC looks and imports (Armor tab): wear by name, id or set; NPC looks for the body's race and gender;
+  Wowhead dressing-room links (port of wowhead.js) and WMV .chr files. Saved in `Armor/worn-items.json`, restored when the
+  body opens. Classic Era only names about 19,000 items in the client; unnamed set pieces are named after their set.
+- `GlbWriter`: glTF 2.0 binary with PNG textures, joints at bone pivots (inverse bind = minus pivot), and stored
+  sequences baked at 15 fps as joint TRS (local = pivot·world × inverse(parent's)). Checked by rebuilding a walk frame.

@@ -118,10 +118,23 @@ public static class GameTextures
         List<ModelName>? files;
         lock (Gate)
         {
-            if (_byFolder is null || !_byFolder.TryGetValue(Folder(gamePath), out files))
+            if (_byFolder is null)
                 return [];
+            files = _byFolder.GetValueOrDefault(Folder(gamePath)) ?? [];
         }
-        return Pick(files, gamePath, type);
+        var picked = Pick(files, gamePath, type);
+        // Classic hair colors sit one folder up, beside the gender folders: character/human/hair00_00.blp.
+        if (type == 6 && picked.Count <= 1)
+        {
+            List<ModelName>? race;
+            lock (Gate)
+                race = _byFolder.GetValueOrDefault(Folder(Folder(gamePath)));
+            var up = race is null ? [] : race.Where(file => Regex.IsMatch(Path.GetFileName(file.Path), @"^hair\d+_\d+\.blp$", RegexOptions.IgnoreCase))
+                .OrderBy(file => file.Path.Length).ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase).ToList();
+            if (up.Count > 1)
+                return up;
+        }
+        return picked;
     }
 
     /// <summary>The choice rules alone, so they can be checked without a listfile.</summary>
@@ -149,6 +162,8 @@ public static class GameTextures
         // A legacy body and an HD body share a folder: when one kind has no files, use the other.
         if (list.Count == 0 && type == 1)
             list = Named($@"^{Regex.Escape(stem)}(_hd_skin_color_\d+|skin\d+_\d+(_hd)?)\.blp$").ToList();
+        if (list.Count == 0 && type == 6)
+            list = Named(@"^hair\d+_\d+(_hd)?\.blp$").ToList();
         if (list.Count == 0 && type == 6)
             list = Named(@"hair").ToList();
         return type is 11 or 12 or 13 ? list.OrderBy(file => file.Path.Length).ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase).ToList() : list;

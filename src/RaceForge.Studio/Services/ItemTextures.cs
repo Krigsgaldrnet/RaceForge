@@ -147,12 +147,6 @@ public static class ItemTextures
     }
 
     /// <summary>Rows as field values; with <paramref name="labels"/> the record id comes first.</summary>
-    private static List<string[]>? Table(StudioSession session, string listfile, string name, bool labels = false)
-    {
-        var id = WoWListfile.FileDataId(listfile, $"dbfilesclient/{name}.db2");
-        if (id is null || session.Casc.ReadSkippingEncrypted(id.Value) is not { Length: > 4 } bytes)
-            return null;
-        var load = WdcTable.ReadAll(name, bytes, System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
-        return load.Ok ? load.Rows.Select(row => (labels ? [row.Label] : Array.Empty<string>()).Concat(row.Value.Split('|').Select(part => part.Trim())).ToArray()).ToList() : null;
-    }
+    private static List<string[]>? Table(StudioSession session, string listfile, string name, bool labels = false) =>
+        GameTables.Rows(session, name)?.Select(row => labels ? row : row[1..]).ToList();
 }

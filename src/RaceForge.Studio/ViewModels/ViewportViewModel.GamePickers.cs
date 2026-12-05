@@ -124,6 +124,12 @@ public sealed partial class ViewportViewModel
             WearGameTexture(rest[..rest.IndexOf(':')], local);
             return;
         }
+        WearModelOn(_selectedSlot, local, name);
+    }
+
+    /// <summary>Puts a model on a slot: at its attach spot when the slot is empty, else in place of the piece there.</summary>
+    private void WearModelOn(ArmorSlot slot, string local, string name)
+    {
         if (_armor is null || _armor.Blocked)
         {
             SlotStatus = _armor?.LastError ?? "Open a project first. The piece is stored in the project.";
@@ -134,7 +140,6 @@ public sealed partial class ViewportViewModel
             SlotStatus = "Open the race body first, then try pieces on it.";
             return;
         }
-        var slot = _selectedSlot;
         var state = _armor.Get(slot.Id);
         // A piece already worn keeps its spot, turn and size, so pieces can be compared one after another.
         var swapping = !string.IsNullOrWhiteSpace(state.ModelPath);

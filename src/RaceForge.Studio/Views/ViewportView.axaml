@@ -54,6 +54,7 @@
           <Button Classes="icon" Content="&#xE72C;" Command="{Binding ReloadCommand}" ToolTip.Tip="Reload the file from disk" />
           <Button Content="Export OBJ" Classes="quiet small" Command="{Binding ExportObjCommand}" ToolTip.Tip="Write the mesh as an .obj" />
           <Button Content="Export posed OBJ" Classes="quiet small" Command="{Binding ExportPosedObjCommand}" ToolTip.Tip="Write the mesh in the pose on screen" />
+          <Button Content="Export GLB" Classes="quiet small" Command="{Binding ExportGlbCommand}" ToolTip.Tip="Write the shown body as glTF binary with its textures, skeleton and the animations stored in the model, for Blender, Unity or Unreal" />
           <Button Content="Export to WoW 3.3.5" Classes="accent small" Command="{Binding ExportToGameCommand}" ToolTip.Tip="Write this race body as a model the 3.3.5 client loads: paint baked into its textures, drawn armor, placed pieces, assets, effects, and 3D lines added to it, packed into a patch MPQ in the project's Export folder" />
         </StackPanel>
       </WrapPanel>

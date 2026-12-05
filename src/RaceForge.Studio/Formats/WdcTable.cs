@@ -284,6 +284,15 @@ public static class WdcTable
             error = "a section's copy table does not fit in the file.";
             return false;
         }
+        // ReadAll adds the parent id from the relationship map as the last field (ItemDisplayInfoMaterialRes, NpcModelItemSlotDisplayInfo).
+        var parents = new Dictionary<int, uint>();
+        var relationAt = copyAt + copyCount * 8 + section.OffsetMapCount * 6;
+        if (take.Ids && section.Relationship >= 12 && relationAt + (long)section.Relationship <= file.Length)
+        {
+            var entries = I32(file, relationAt);
+            for (var i = 0; i < entries && relationAt + 12 + i * 8 + 8 <= file.Length; i++)
+                parents[I32(file, relationAt + 12 + i * 8 + 4)] = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(relationAt + 12 + i * 8));
+        }
         var ids = new Dictionary<uint, string>();
         var scan = take.Searching ? section.RecordCount : Math.Min(section.RecordCount, take.Limit - rows.Count);
         for (var record = 0; record < scan && !take.Full(rows.Count); record++)
@@ -292,6 +301,8 @@ public static class WdcTable
             if (!layout.TryRow(slice, file, stringAt, section.StringBytes, IdAt(idList, record), record, recordsBefore, section.RecordCount, recordSize, stringsBefore, totalRecords, out var id, out var text, out error))
                 return false;
             var label = take.Ids ? id.ToString(CultureInfo.InvariantCulture) : take.Searching ? $"Record {record}" : $"Record {rows.Count}";
+            if (parents.TryGetValue(record, out var parent))
+                text += " | " + parent.ToString(CultureInfo.InvariantCulture);
             if (!take.Keep(label, text))
                 continue;
             rows.Add((label, text));
@@ -339,8 +350,10 @@ public static class WdcTable
                 return false;
             }
             fit++;
-            var label = $"Id {id}";
-            var text = DescribeRecord(file.AsSpan(offset, size));
+            var label = take.Ids ? id.ToString(CultureInfo.InvariantCulture) : $"Id {id}";
+            // ReadAll: the record's leading strings, empty ones kept, so a column can be picked by position
+            // (ItemSparse: Description, Display3, Display2, Display1, Display).
+            var text = take.Ids ? string.Join(" | ", LeadingStrings(file.AsSpan(offset, size), 5)) : DescribeRecord(file.AsSpan(offset, size));
             if (!take.Keep(label, text))
                 continue;
             rows.Add((label, text));
@@ -369,6 +382,21 @@ public static class WdcTable
                 continue;
             rows.Add((label, text));
         }
+    }
+
+    private static List<string> LeadingStrings(ReadOnlySpan<byte> data, int count)
+    {
+        var found = new List<string>();
+        var at = 0;
+        while (found.Count < count && at < data.Length)
+        {
+            var end = data[at..].IndexOf((byte)0);
+            if (end < 0)
+                end = data.Length - at;
+            found.Add(Encoding.UTF8.GetString(data.Slice(at, end)).Replace("|", "/"));
+            at += end + 1;
+        }
+        return found;
     }
 
     private static string DescribeRecord(ReadOnlySpan<byte> record)

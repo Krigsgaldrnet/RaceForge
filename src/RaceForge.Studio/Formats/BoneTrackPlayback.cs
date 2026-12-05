@@ -196,6 +196,13 @@ public static class BoneTrackPlayback
         return new TrackedPose { Positions = positions, Normals = normals, Joints = joints };
     }
 
+    /// <summary>Each bone's rest-to-pose matrix at a time of a sequence, or null when that sequence cannot play.</summary>
+    public static Matrix4x4[]? WorldsAt(ModelMesh mesh, int sequenceIndex, uint timeMs)
+    {
+        var decision = Decide(mesh, sequenceIndex);
+        return decision.Ready ? Worlds(mesh, decision.SequenceIndex, timeMs) : null;
+    }
+
     private static Matrix4x4[] Worlds(ModelMesh mesh, int sequence, uint timeMs)
     {
         var worlds = new Matrix4x4[mesh.Bones.Count];

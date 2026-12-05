@@ -124,7 +124,26 @@
               <ComboBox ItemsSource="{Binding TextureChoices}" SelectedItem="{Binding SelectedTextureChoice}" PlaceholderText="No stored texture" />
               <TextBlock Classes="hint" Text="Skin variation: the skins the client has for this race or creature." IsVisible="{Binding HasSkinChoices}" />
               <ComboBox ItemsSource="{Binding SkinChoices}" SelectedIndex="{Binding SelectedSkin}" IsVisible="{Binding HasSkinChoices}" HorizontalAlignment="Stretch" ToolTip.Tip="Pick which skin the game would fill in. The model file is not rewritten." />
+              <TextBlock Classes="hint" Text="Hair color: the hair textures the client has for this race." IsVisible="{Binding HasHairChoices}" />
+              <ComboBox ItemsSource="{Binding HairChoices}" SelectedItem="{Binding SelectedHairName}" IsVisible="{Binding HasHairChoices}" HorizontalAlignment="Stretch" ToolTip.Tip="Pick which hair color the game would fill in" />
               <TextBlock Classes="status" Text="{Binding TextureStatus}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding HasGeosetGroups}">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="CHARACTER LOOK" />
+              <TextBlock Classes="hint" Text="Pick a hair style, facial hair, ears and the other groups this model has, like the character creation screen. Each choice shows one variant of that group and hides the rest." />
+              <ItemsControl ItemsSource="{Binding GeosetGroups}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:GeosetGroupRow">
+                    <Grid ColumnDefinitions="120,*" Margin="0,2">
+                      <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                      <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Choices}" SelectedIndex="{Binding Selected}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
           </Border>
         </StackPanel>
@@ -343,6 +362,30 @@
                   <RadioButton GroupName="ShoulderCount" Content="2 shoulders" IsChecked="{Binding TwoShoulders}" />
                 </WrapPanel>
               </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="GAME ITEMS, SETS AND NPC LOOKS" />
+              <TextBlock Classes="hint" Text="Wear real items from the client: helms and shoulders go on their spots for this race, chest, legs, gloves and boots are painted into the skin the way the game does, and robes, sleeves and capes switch the body's parts. An NPC look puts on a baked skin and its gear." />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <TextBox Classes="search" Watermark="Item or set name, for example Lionheart" Text="{Binding ItemQuery}" />
+                <Button Grid.Column="2" Content="Search" Classes="accent" Command="{Binding SearchItemsCommand}" />
+              </Grid>
+              <ListBox ItemsSource="{Binding ItemResults}" SelectedItem="{Binding SelectedItemRow}" MaxHeight="220" />
+              <WrapPanel Classes="flow">
+                <Button Content="Wear" Classes="accent" Command="{Binding WearItemCommand}" ToolTip.Tip="Put the picked item, set or NPC look on the body" />
+                <Button Content="NPC looks for this body" Classes="quiet small" Command="{Binding ListNpcLooksCommand}" ToolTip.Tip="List the client's NPC looks made for this race and gender" />
+                <Button Content="Take all off" Classes="quiet small" Command="{Binding TakeOffItemsCommand}" ToolTip.Tip="Remove the worn items and NPC look" />
+              </WrapPanel>
+              <TextBlock Classes="hint" Text="Import a look: paste a Wowhead dressing-room link, or open a WoW Model Viewer .chr file." />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <TextBox Watermark="https://www.wowhead.com/classic/dressing-room#..." Text="{Binding LookLink}" />
+                <Button Grid.Column="2" Content="Import link" Classes="quiet" Command="{Binding ImportLookCommand}" />
+              </Grid>
+              <Button Content="Open a WMV .chr file" Classes="quiet small" Click="OpenChr" />
+              <TextBlock Classes="status" Text="{Binding ItemStatus}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
 

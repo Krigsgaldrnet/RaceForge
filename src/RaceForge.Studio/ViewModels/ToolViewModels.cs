@@ -1615,9 +1615,12 @@ public sealed partial class ViewportViewModel : Document
                 UseFemaleCommand.NotifyCanExecuteChanged();
                 RefreshSequences();
                 RefreshBones();
+                ResetLook();
                 RefreshGeosets();
                 LoadPaint();
                 LoadAssets();
+                RefreshLookChoices();
+                _ = RestoreWornAsync();
                 SoundModelReport = "";
                 SceneChanged?.Invoke();
             }
@@ -1973,6 +1976,36 @@ public sealed partial class ViewportViewModel : Document
         _session.Log.Info(exported.Message);
     }
 
+    private IRelayCommand? _exportGlb;
+
+    public IRelayCommand ExportGlbCommand => _exportGlb ??= new RelayCommand(ExportGlb);
+
+    /// <summary>Writes the shown body as .glb with its textures, skeleton and stored animations, into the project's Export folder.</summary>
+    private void ExportGlb()
+    {
+        if (_mesh is null || string.IsNullOrWhiteSpace(_path))
+        {
+            Detail = "Open a model first.";
+            return;
+        }
+        var folder = _session.Projects.DirectoryPath is { } project ? Path.Combine(project, "Export") : Path.GetDirectoryName(_path);
+        if (string.IsNullOrEmpty(folder))
+            return;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var dest = Path.Combine(folder, Path.GetFileNameWithoutExtension(_path) + ".glb");
+            var written = GlbWriter.Write(_mesh, _drawIndices ?? _mesh.Indices,
+                index => _slotByTexture.TryGetValue(index, out var slot) && slot < _partTextures.Count ? _partTextures[slot].Image : null, dest);
+            Detail = written.Ok ? $"{written.Message} It is at {dest}. Blender opens it with File > Import > glTF 2.0." : written.Message;
+            _session.Log.Info(Detail);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Detail = $"The GLB was not written. {ex.Message}";
+        }
+    }
+
     private void ExportPosedObj()
     {
         if (_mesh is null || string.IsNullOrWhiteSpace(_path))
@@ -2083,13 +2116,14 @@ public sealed partial class ViewportViewModel : Document
             else
                 _partsWaiting = true;
             var decoded = file is null ? null : BlpImage.Decode(file);
-            if (decoded?.Image is null)
+            var image = LookTexture(texture, decoded?.Image);
+            if (image is null)
             {
                 missing++;
                 continue;
             }
             slots[texture.Index] = loaded.Count;
-            loaded.Add(new PartTexture(decoded.Image, texture.WrapX, texture.WrapY));
+            loaded.Add(new PartTexture(image, texture.WrapX, texture.WrapY));
         }
         if (loaded.Count == 0)
             return;
@@ -2157,7 +2191,8 @@ public sealed partial class ViewportViewModel : Document
         var choices = GameTextures.Choices(game, texture.Type);
         if (choices.Count == 0)
             return null;
-        var pick = texture.Type is 1 or 11 or 12 or 13 ? choices[Math.Clamp(_skinIndex, 0, choices.Count - 1)] : choices[0];
+        var pick = texture.Type is 1 or 11 or 12 or 13 ? choices[Math.Clamp(_skinIndex, 0, choices.Count - 1)]
+            : texture.Type == 6 ? choices[Math.Clamp(_hairIndex, 0, choices.Count - 1)] : choices[0];
         var cached = Path.Combine(AppPaths.CascCache, pick.Path.Replace('/', Path.DirectorySeparatorChar));
         if (File.Exists(cached))
             return cached;

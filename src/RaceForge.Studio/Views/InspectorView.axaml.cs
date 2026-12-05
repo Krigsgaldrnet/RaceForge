@@ -107,6 +107,13 @@ public partial class InspectorView : UserControl
         return Directory.Exists(folder) ? folder : null;
     }
 
+    private async void OpenChr(object? sender, RoutedEventArgs e)
+    {
+        var path = await Pick("WoW Model Viewer character", "WMV character", ["*.chr"]);
+        if (path is not null && Model is not null)
+            await Model.ImportChrAsync(path);
+    }
+
     private async void OpenSpellSql(object? sender, RoutedEventArgs e)
     {
         var path = await Pick("Server SQL", "SQL", ["*.sql"]);

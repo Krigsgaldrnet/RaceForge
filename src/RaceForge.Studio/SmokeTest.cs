@@ -1853,6 +1853,28 @@ public static class SmokeTest
             Fail($"the 3.3.5 model export did not add the part: {exported.Message} cube {cubeMesh?.VertexCount}/{cubeMesh?.Indices.Length} back {readBack?.VertexCount}/{readBack?.Indices.Length}/{readBack?.Version}");
             return false;
         }
+        // GLB: magic, version, JSON that names the mesh and its accessors.
+        var glbPath = Path.Combine(exportFolder, "cube.glb");
+        var glb = GlbWriter.Write(cubeMesh, cubeMesh.Indices, _ => new DecodedTexture(2, 2, new byte[16]), glbPath);
+        var glbBytes = File.Exists(glbPath) ? File.ReadAllBytes(glbPath) : [];
+        var glbJson = glbBytes.Length > 20 ? System.Text.Encoding.UTF8.GetString(glbBytes, 20, BitConverter.ToInt32(glbBytes, 12)) : "";
+        if (!glb.Ok || glbBytes.Length < 20 || BitConverter.ToUInt32(glbBytes, 0) != 0x46546C67u || BitConverter.ToUInt32(glbBytes, 8) != glbBytes.Length
+            || System.Text.Json.Nodes.JsonNode.Parse(glbJson)?["meshes"]?[0]?["primitives"] is not System.Text.Json.Nodes.JsonArray { Count: > 0 })
+        {
+            Fail("the GLB export is not valid: " + glb.Message);
+            return false;
+        }
+        // Wowhead's base-58 numbers, default geosets, and item textures composed into a skin.
+        var red = new byte[] { 255, 0, 0, 255 };
+        var skin = new DecodedTexture(64, 64, new byte[64 * 64 * 4]);
+        var composed = ArmorTextures.ComposeOnto(skin, [(3, new DecodedTexture(1, 1, red))]);
+        if (RaceForge.Studio.ViewModels.WowheadLook.Decode("z0") != 58 || RaceForge.Studio.ViewModels.WowheadLook.Parse("https://www.wowhead.com/item=1") is not null
+            || !RaceForge.Studio.ViewModels.GeosetRow.IsDefault(401) || RaceForge.Studio.ViewModels.GeosetRow.IsDefault(402) || RaceForge.Studio.ViewModels.GeosetRow.IsDefault(1701)
+            || composed.Rgba[(2 * 64 + 40) * 4] != 255 || composed.Rgba[(2 * 64 + 10) * 4] != 0 || skin.Rgba[(2 * 64 + 40) * 4] != 0)
+        {
+            Fail("Wowhead decoding, default geosets or skin composing is wrong");
+            return false;
+        }
         Console.WriteLine("Game skins and model list: Ok");
         var firstPage = ModelCatalog.Page(many, "All", "");
         var secondPage = ModelCatalog.Page(many, "All", "", ModelCatalog.PageSize);

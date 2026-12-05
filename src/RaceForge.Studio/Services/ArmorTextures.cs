@@ -145,6 +145,20 @@ public static class ArmorTextures
         return new DecodedTexture(width, height, rgba);
     }
 
+    /// <summary>
+    /// The pieces painted into a body skin the way the game composes worn armor: each region scaled to the skin's size.
+    /// The skin itself is not changed.
+    /// </summary>
+    public static DecodedTexture ComposeOnto(DecodedTexture skin, IReadOnlyList<(int Section, DecodedTexture Image)> parts)
+    {
+        var rgba = (byte[])skin.Rgba.Clone();
+        var scale = skin.Height / 1024f;
+        foreach (var (section, image) in parts)
+            if (section >= 0 && section < Sections.Length)
+                Paste(rgba, skin.Width, image, Sections[section], scale, 0, 0);
+        return new DecodedTexture(skin.Width, skin.Height, rgba);
+    }
+
     /// <summary>Only the regions the pieces use, on a dark ground, for the picker's preview.</summary>
     public static DecodedTexture Sheet(IReadOnlyList<(int Section, DecodedTexture Image)> parts)
     {
