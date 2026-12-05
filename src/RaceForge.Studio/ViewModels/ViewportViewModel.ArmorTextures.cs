@@ -30,7 +30,7 @@ public sealed partial class ViewportViewModel
         return _path is not null && Path.GetFileName(_path).Contains("_hd", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Puts a game body armor piece on the drawn armor of <paramref name="slotId"/>, covering its regions first if nothing is drawn there.</summary>
+    /// <summary>Puts a game body armor piece on the drawn armor of <paramref name="slotId"/>; it shows only where armor is drawn.</summary>
     private void WearGameTexture(string slotId, string key)
     {
         var project = _session.Projects.DirectoryPath;
@@ -68,16 +68,14 @@ public sealed partial class ViewportViewModel
         }
         RememberArmor();
         var armor = ArmorForSlot();
-        var covered = "";
-        if (armor.Triangles.Count == 0)
-        {
-            armor.Triangles = TrianglesInSections(files.Select(file => int.Parse(file[..file.IndexOf(':')])).ToHashSet());
-            covered = $" Nothing was drawn for {_selectedSlot.Label}, so the body regions the game uses for it were covered ({armor.Triangles.Count} triangles). Draw armor adds or removes from that.";
-        }
+        // The texture only shows on armor that was drawn: nothing is covered for you.
+        var covered = armor.Triangles.Count == 0
+            ? $" Nothing is drawn for {_selectedSlot.Label} yet, so nothing shows: turn on Draw armor and drag over the body where it goes."
+            : "";
         armor.TextureFiles = files;
         armor.GamePiece = key;
         // A body not laid out like a playable race's (a creature) gets the texture stretched over what was drawn.
-        if (!_mesh.Textures.Any(texture => texture.Type == 1) && ArmorTextures.Fit(armor, _mesh.Uvs, _mesh.Indices, ArmorArea(armor)))
+        if (armor.Triangles.Count > 0 && !_mesh.Textures.Any(texture => texture.Type == 1) && ArmorTextures.Fit(armor, _mesh.Uvs, _mesh.Indices, ArmorArea(armor)))
             covered += " This body's texture is not laid out like a playable race's, so the armor was stretched over the drawn area. Size and Move below adjust it.";
         StoreArmor(armor);
         if (!_showArmor)
@@ -90,47 +88,6 @@ public sealed partial class ViewportViewModel
         SceneChanged?.Invoke();
         PaintChanged?.Invoke();
         SlotStatus = $"{_selectedSlot.Label} drawn armor now wears {key} ({files.Count} {(files.Count == 1 ? "texture" : "textures")}).{covered} Click another to compare; Clear drawn armor takes it off.";
-    }
-
-    /// <summary>The visible skin triangles whose middle falls in one of the body texture regions.</summary>
-    private List<int> TrianglesInSections(HashSet<int> sections)
-    {
-        var list = new List<int>();
-        if (_mesh is null || _mesh.Uvs.Length < _mesh.VertexCount * 2)
-            return list;
-        var width = BodyTextureWide() ? 2048f : 1024f;
-        var hidden = _geosets.Where(row => !row.Visible).Select(row => row.Index).ToHashSet();
-        var skin = _mesh.Textures.Where(texture => texture.Type == 1).Select(texture => texture.Index).ToHashSet();
-        foreach (var submesh in _mesh.Submeshes)
-        {
-            if (hidden.Contains(submesh.Index))
-                continue;
-            // Only parts that wear the body skin take armor textures; hair and eyes have their own.
-            if (skin.Count > 0 && submesh.Index < _mesh.SubmeshMaterials.Count && !skin.Contains(_mesh.SubmeshMaterials[submesh.Index].TextureIndex))
-                continue;
-            for (var t = submesh.IndexStart / 3; t < (submesh.IndexStart + submesh.IndexCount) / 3 && t * 3 + 2 < _mesh.Indices.Length; t++)
-            {
-                float u = 0, v = 0;
-                for (var corner = 0; corner < 3; corner++)
-                {
-                    var vertex = (int)_mesh.Indices[t * 3 + corner];
-                    u += _mesh.Uvs[vertex * 2];
-                    v += _mesh.Uvs[vertex * 2 + 1];
-                }
-                var x = u / 3f * width;
-                var y = v / 3f * 1024f;
-                foreach (var section in sections)
-                {
-                    var rect = ArmorTextures.Sections[section];
-                    if (x >= rect.X && x < rect.X + rect.W && y >= rect.Y && y < rect.Y + rect.H)
-                    {
-                        list.Add(t);
-                        break;
-                    }
-                }
-            }
-        }
-        return list;
     }
 
     private static IEnumerable<int> ArmorSections(DrawnArmor armor) =>

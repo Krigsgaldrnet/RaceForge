@@ -219,7 +219,16 @@ public sealed partial class ViewportViewModel
             return;
         _armorChanged = false;
         if (CurrentArmor() is { } armor)
+        {
+            // On a creature the game texture is stretched over what is drawn, so it follows the plate as it grows; the Size, Move and Rotate settings stay.
+            if (armor.TextureFiles.Count > 0 && _mesh is not null && !_mesh.Textures.Any(texture => texture.Type == 1))
+            {
+                var (size, shiftU, shiftV, turn) = (armor.TexSize, armor.TexShiftU, armor.TexShiftV, armor.TexTurn);
+                if (ArmorTextures.Fit(armor, _mesh.Uvs, _mesh.Indices, ArmorArea(armor)))
+                    (armor.TexSize, armor.TexShiftU, armor.TexShiftV, armor.TexTurn) = (size, shiftU, shiftV, turn);
+            }
             StoreArmor(armor);
+        }
         SlotStatus = _session.Projects.DirectoryPath is null
             ? "The armor is on screen only, because no project is open."
             : $"{DrawnArmorSummary} Stored in the project. It moves with the body when a pose plays. The source model was not rewritten.";

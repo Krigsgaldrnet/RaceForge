@@ -228,8 +228,8 @@ public sealed class GameModelPickerViewModel : ObservableObject
     private DecodedTexture? PreviewTextureFor(string name, string local)
     {
         var sibling = Path.ChangeExtension(local, ".blp");
-        // An item's own texture from the display table replaces an older guess saved beside it.
-        if (ItemTextures.ForNow(_session, local).Count > 0 && SaveTextureBeside(_session, local, wait: true))
+        // Look again each time, so the best texture replaces an older guess saved beside the model.
+        if (SaveTextureBeside(_session, local, wait: true))
             return BlpImage.Decode(sibling).Image;
         var image = File.Exists(sibling) ? BlpImage.Decode(sibling).Image : null;
         return image ?? (SaveTextureBeside(_session, local, wait: true) ? BlpImage.Decode(sibling).Image : null);
@@ -244,11 +244,17 @@ public sealed class GameModelPickerViewModel : ObservableObject
     {
         if (!session.Casc.CanExtract)
             return false;
-        GameTextures.Warm();
-        var tries = M2Parser.TextureFiles(local).Select(stored => new ModelName(stored.FileDataId, $"{Path.GetFileNameWithoutExtension(local)}.txid{stored.Slot}.blp")).Take(4).ToList();
-        tries.InsertRange(0, (wait ? ItemTextures.ForNow(session, local) : ItemTextures.For(session, local)).Take(4));
+        if (wait)
+            GameTextures.WaitReady();
+        else
+            GameTextures.Warm();
+        var tries = (wait ? ItemTextures.ForNow(session, local) : ItemTextures.For(session, local)).Take(4).ToList();
         if (GameTextures.GamePath(local) is { } game)
             tries.AddRange(GameTextures.NamedLike(game).Take(16));
+        // Textures stored in an item model are mostly shine and visor maps (armorreflect4, helmetvisorgradient), so they come last.
+        // Until the name list is read, guessing from stored maps would save a wrong texture for good, so wait for it.
+        if (GameTextures.IsReady)
+            tries.AddRange(M2Parser.TextureFiles(local).Select(stored => new ModelName(stored.FileDataId, $"{Path.GetFileNameWithoutExtension(local)}.txid{stored.Slot}.blp")).Take(4));
         foreach (var file in tries)
         {
             var extracted = session.Casc.ExtractFileData(file.Id, file.Path);

@@ -79,7 +79,7 @@ Help in the Inspector has a How it works page for every feature and a Keybinds p
 - Swapping game pieces on the Armor tab keeps the spot, turn, and size of the piece already worn.
 - Textures for game models: the texture stored in the model comes first, then textures named like it, trying each until the local client holds one. BLP now also decodes DXT3, plain BGRA, and palettized images with 1, 4, or 8-bit alpha.
 - Chest, legs, boots, bracers, gloves, and belts come from `item/texturecomponents`. A picked piece is painted onto that slot's drawn armor using the body's texture coordinates and the CharComponentTextureSections regions (layouts 1 and 2). An empty slot is covered with the skin triangles inside those regions. The textures are copied to `Armor/Drawn/<model>/textures/`, and `TextureFiles` in the slot's json lists them.
-- Assets: click one in the 3D view to select it; red, green, and blue arrows move it along X, Y, and Z, and the rings turn it about those axes. Effects can be moved on the Animation tab.
+- Assets: click one in the 3D view to select it; red, green, and blue arrows move it along X, Y, and Z, and the rings (pink X, teal Y, violet Z) turn it about those axes. Handles are drawn see-through (uSeeThrough 0.6) except the one under the pointer or being dragged. Effects can be moved on the Animation tab.
 - Armor tab: click a placed piece (helm, shoulders, belt, any slot model) near its slot spot to select that slot; the same arrows and rings move and turn it. One drag is one undo step (ArmorSlotHistory.Preview during the drag, Commit at the end).
 - T-pose (VIEW group): arms out to the sides from AutoAnimations.FindRig as bone adjustments, shown only; off restores the stored pose. Posing a bone while it is on saves the arms with it.
 - Creature skins (texture types 11-13) come from CreatureDisplayInfo's texture variations for the model's CreatureModelData row, not from every file in the folder. Parts that use their own texture slot no longer offer "Slot N on the whole mesh".
@@ -128,3 +128,5 @@ Help in the Inspector has a How it works page for every feature and a Keybinds p
   body opens. Classic Era only names about 19,000 items in the client; unnamed set pieces are named after their set.
 - `GlbWriter`: glTF 2.0 binary with PNG textures, joints at bone pivots (inverse bind = minus pivot), and stored
   sequences baked at 15 fps as joint TRS (local = pivot·world × inverse(parent's)). Checked by rebuilding a walk frame.
+- Game body armor (chest, legs, boots, bracers, gloves) only shows on drawn armor; picking one never covers body regions by itself. On creatures the texture is refitted to the drawn plate after each stroke, keeping Size, Move and Rotate.
+- Piece textures: the item tables first, then textures named like the model, and only then the model's own TXID files (mostly armorreflect/visor maps). The picker re-picks the texture each click, so an older wrong guess beside the model is replaced.

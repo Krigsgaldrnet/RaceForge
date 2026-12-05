@@ -118,6 +118,7 @@ public sealed partial class ViewportViewModel
     /// <summary>Puts an extracted game model on the selected armor piece at its attach spot, at game size.</summary>
     private void WearGamePiece(string local, string name)
     {
+        _pieceTextures.Remove(local); // the preview may have just saved a better texture beside it
         if (name.StartsWith(GameModelPickerViewModel.TexturePrefix, StringComparison.Ordinal))
         {
             var rest = name[GameModelPickerViewModel.TexturePrefix.Length..];

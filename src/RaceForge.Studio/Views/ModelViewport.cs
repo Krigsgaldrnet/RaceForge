@@ -23,6 +23,7 @@ public sealed partial class ModelViewport : OpenGlControlBase
     private int _worldLoc;
     private int _eyeLoc;
     private int _fadeLoc;
+    private int _seeThroughLoc;
     private int _fadeCenterLoc;
     private bool _es;
     private int _gridMinor;
@@ -240,6 +241,7 @@ public sealed partial class ModelViewport : OpenGlControlBase
             uniform sampler2D uPart5;
             uniform float uFade;
             uniform vec3 uFadeCenter;
+            uniform float uSeeThrough;
             out vec4 fragColor;
             void main() {
                 vec3 color = uColor;
@@ -310,7 +312,7 @@ public sealed partial class ModelViewport : OpenGlControlBase
                     alpha = clamp(1.0 - distance(vWorld.xy, uFadeCenter.xy) / uFade, 0.0, 1.0);
                     alpha *= alpha;
                 }
-                fragColor = vec4(color, alpha);
+                fragColor = vec4(color, alpha * (1.0 - uSeeThrough));
             }
             """;
         var error = Link(vertex, fragment);
@@ -1360,6 +1362,7 @@ public sealed partial class ModelViewport : OpenGlControlBase
             _partLoc[i] = gl.GetUniformLocation(_program, "uPart" + i);
         _eyeLoc = gl.GetUniformLocation(_program, "uEye");
         _fadeLoc = gl.GetUniformLocation(_program, "uFade");
+        _seeThroughLoc = gl.GetUniformLocation(_program, "uSeeThrough");
         _fadeCenterLoc = gl.GetUniformLocation(_program, "uFadeCenter");
         FindPaintUniforms(gl);
         return null;
@@ -1679,6 +1682,8 @@ public sealed partial class ModelViewport : OpenGlControlBase
         _arrow ??= BuildArrow(gl);
         _ring ??= BuildRing(gl);
         gl.Disable(GLEnum.DepthTest);
+        gl.Enable(GLEnum.Blend);
+        gl.BlendFunc(GLEnum.SrcAlpha, GLEnum.OneMinusSrcAlpha);
         gl.Uniform1(_useTexLoc, 0);
         gl.Uniform1(_litLoc, 0);
         BindPaint(gl, false);
@@ -1694,10 +1699,23 @@ public sealed partial class ModelViewport : OpenGlControlBase
             UniformMat(_mvpLoc, model * viewProjection);
             UniformMat(_modelLoc, MeshEdit.NormalMatrix(model));
             UniformMat(_worldLoc, model);
-            var color = handle == _gizmoHot ? new Vector3(1f, 0.86f, 0.3f) : axis == 0 ? new Vector3(0.94f, 0.3f, 0.3f) : axis == 1 ? new Vector3(0.36f, 0.86f, 0.42f) : new Vector3(0.3f, 0.5f, 1f);
+            // Arrows are red, green, blue; rings are pink, teal, violet so turning never looks like sliding. The handle under the pointer is solid yellow, the rest see-through.
+            var color = handle == _gizmoHot ? new Vector3(1f, 0.86f, 0.3f)
+                : handle switch
+                {
+                    0 => new Vector3(0.94f, 0.3f, 0.3f),
+                    1 => new Vector3(0.36f, 0.86f, 0.42f),
+                    2 => new Vector3(0.3f, 0.5f, 1f),
+                    3 => new Vector3(1f, 0.45f, 0.75f),
+                    4 => new Vector3(0.3f, 0.9f, 0.85f),
+                    _ => new Vector3(0.68f, 0.5f, 1f),
+                };
             gl.Uniform3(_colorLoc, color.X, color.Y, color.Z);
+            gl.Uniform1(_seeThroughLoc, handle == _gizmoHot ? 0f : 0.6f);
             gl.DrawElements(GLEnum.Triangles, (uint)shape.IndexCount, GLEnum.UnsignedInt, (void*)0);
         }
+        gl.Uniform1(_seeThroughLoc, 0f);
+        gl.Disable(GLEnum.Blend);
         gl.Enable(GLEnum.DepthTest);
     }
 
