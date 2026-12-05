@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             x:Class="RaceForge.Studio.Views.ConsoleView"
+             x:DataType="vm:ConsoleViewModel"
+             Background="{StaticResource Ink0}">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Right" Spacing="6" Margin="8">
+      <Button Classes="icon" Content="&#xE74D;" Command="{Binding ClearCommand}" ToolTip.Tip="Clear this view. The log file keeps every line" />
+      <Button Classes="icon" Content="&#xE8E5;" Command="{Binding OpenLogCommand}" ToolTip.Tip="Open the log file" />
+    </StackPanel>
+    <ListBox Classes="flush" ItemsSource="{Binding Lines}" Background="Transparent"
+             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem">
+          <Setter Property="Padding" Value="10,1" />
+          <Setter Property="MinHeight" Value="0" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Classes="mono" Text="{Binding Display}" Foreground="{StaticResource StudioMuted}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

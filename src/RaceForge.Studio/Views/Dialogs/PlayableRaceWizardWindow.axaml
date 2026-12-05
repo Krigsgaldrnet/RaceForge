@@ -1,0 +1,67 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RaceForge.Studio.Views.Dialogs.PlayableRaceWizardWindow"
+        Title="Create a Playable Race"
+        Width="720"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{StaticResource StudioGraphite}">
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock x:Name="StepTitle" FontSize="16" />
+    <TextBlock x:Name="StepHint" TextWrapping="Wrap" Foreground="{StaticResource StudioMuted}" />
+
+    <StackPanel x:Name="ProjectStep" Spacing="8">
+      <RadioButton x:Name="KeepMode" GroupName="ProjectMode" Content="Keep the open project" IsVisible="False" />
+      <RadioButton x:Name="CreateMode" GroupName="ProjectMode" Content="Create a project" IsChecked="True" />
+      <RadioButton x:Name="OpenMode" GroupName="ProjectMode" Content="Open a project" />
+      <TextBlock Text="Project name" />
+      <TextBox x:Name="ProjectNameBox" />
+      <TextBlock Text="Folder" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBox x:Name="FolderBox" />
+        <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="BrowseFolder" />
+      </Grid>
+    </StackPanel>
+
+    <StackPanel x:Name="RaceStep" Spacing="8" IsVisible="False">
+      <TextBlock Text="Race name" />
+      <TextBox x:Name="RaceNameBox" />
+      <TextBlock Text="Faction" />
+      <TextBox x:Name="FactionBox" />
+      <TextBlock Text="Race id (leave blank to leave it unset)" />
+      <TextBox x:Name="RaceIdBox" />
+    </StackPanel>
+
+    <StackPanel x:Name="ModelStep" Spacing="8" IsVisible="False">
+      <CheckBox x:Name="UseCurrentBox" IsVisible="False" Content="Use the model in the 3D view, with the changes you made to it" />
+      <TextBlock x:Name="UseCurrentHint" IsVisible="False" TextWrapping="Wrap" Foreground="{StaticResource StudioMuted}" />
+      <TextBlock Text="Male model" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBox x:Name="MaleBox" />
+        <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="BrowseModel" />
+      </Grid>
+    </StackPanel>
+
+    <StackPanel x:Name="SoundStep" Spacing="8" IsVisible="False">
+      <TextBlock Text="Death sound wav (optional)" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBox x:Name="SoundBox" />
+        <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="BrowseSound" />
+      </Grid>
+    </StackPanel>
+
+    <StackPanel x:Name="ExportStep" Spacing="8" IsVisible="False">
+      <TextBlock Text="Export" />
+      <TextBox x:Name="ReportBox" IsReadOnly="True" AcceptsReturn="True" Height="180" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <TextBlock x:Name="ErrorText" Foreground="{StaticResource StudioWarn}" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Back" Classes="quiet" MinWidth="96" Click="Back" />
+      <Button x:Name="SkipButton" Content="Skip" Classes="quiet" MinWidth="96" IsVisible="False" Click="Skip" />
+      <Button x:Name="NextButton" Content="Next" Classes="accent" MinWidth="96" Click="Next" />
+      <Button Content="Close" Classes="quiet" MinWidth="96" Click="CloseWindow" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -1,0 +1,157 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             xmlns:fmt="using:RaceForge.Studio.Formats"
+             x:Class="RaceForge.Studio.Views.PropertiesView"
+             x:DataType="vm:PropertiesViewModel"
+             Background="{StaticResource StudioCharcoal}">
+  <UserControl.Styles>
+    <Style Selector="StackPanel.body">
+      <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="StackPanel.field">
+      <Setter Property="Spacing" Value="4" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer Classes="pane">
+    <StackPanel Margin="10,10,10,14" Spacing="10">
+      <Border Classes="card">
+        <StackPanel Classes="body">
+          <TextBlock Classes="section" Text="SELECTION" />
+          <TextBlock Classes="title" Text="{Binding Selection.Title}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Selection.Fields}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="0,0,0,8">
+                  <TextBlock Classes="label" Text="{Binding Label}" />
+                  <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Classes="body">
+          <TextBlock Classes="section" Text="RACE CHECKLIST" />
+          <TextBlock Classes="hint" Text="This list reads the open project. A missing ChrRaces column, model, spell, or animation stays missing." />
+          <Border Classes="well">
+            <TextBlock Text="{Binding RaceChecklistSummary}" TextWrapping="Wrap" />
+          </Border>
+          <ItemsControl ItemsSource="{Binding RaceChecklist}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="fmt:RaceReadiness+RaceCheck">
+                <Grid ColumnDefinitions="62,*" Margin="0,0,0,8">
+                  <Panel VerticalAlignment="Top" HorizontalAlignment="Left">
+                    <Border Classes="badge ok" IsVisible="{Binding Done}">
+                      <TextBlock Text="Ready" />
+                    </Border>
+                    <Border Classes="badge open" IsVisible="{Binding !Done}">
+                      <TextBlock Text="Open" />
+                    </Border>
+                  </Panel>
+                  <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Content="Refresh checklist" Classes="quiet small" Command="{Binding RefreshChecklistCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Classes="body">
+          <TextBlock Classes="section" Text="OPEN PROJECT" />
+          <StackPanel Classes="field">
+            <TextBlock Classes="label" Text="Name" />
+            <TextBox Text="{Binding ProjectName}" IsEnabled="{Binding CanEditProject}" />
+          </StackPanel>
+          <StackPanel Classes="field">
+            <TextBlock Classes="label" Text="ChrRaces id (blank means unknown)" />
+            <TextBox Text="{Binding RaceIdText}" IsEnabled="{Binding CanEditProject}" />
+          </StackPanel>
+          <StackPanel Classes="field">
+            <TextBlock Classes="label" Text="Notes" />
+            <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" Height="84" VerticalContentAlignment="Top" IsEnabled="{Binding CanEditProject}" />
+          </StackPanel>
+          <Button Content="Apply to open project" Classes="accent" Command="{Binding ApplyCommand}" HorizontalAlignment="Left" />
+          <TextBlock Classes="status" Text="{Binding EditStatus}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Classes="body">
+          <TextBlock Classes="section" Text="RACE FIELDS" />
+          <TextBlock Classes="status" Text="{Binding RaceStatus}" />
+          <StackPanel Classes="body" IsVisible="{Binding HasRace}">
+            <StackPanel Classes="field">
+              <TextBlock Classes="label" Text="Name" />
+              <TextBox x:Name="RaceNameBox" Text="{Binding RaceName, Mode=OneWay}" LostFocus="CommitRace" />
+            </StackPanel>
+            <StackPanel Classes="field">
+              <TextBlock Classes="label" Text="Description" />
+              <TextBox x:Name="RaceDescriptionBox" Text="{Binding RaceDescription, Mode=OneWay}" AcceptsReturn="True" TextWrapping="Wrap" Height="70" VerticalContentAlignment="Top" LostFocus="CommitRace" />
+            </StackPanel>
+            <StackPanel Classes="field">
+              <TextBlock Classes="label" Text="Faction" />
+              <TextBox x:Name="RaceFactionBox" Text="{Binding RaceFaction, Mode=OneWay}" LostFocus="CommitRace" />
+            </StackPanel>
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="MODEL DETAIL" />
+            <TextBlock Classes="hint" Text="{Binding ModelDetailLabel}" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Content="Edit SD" Classes="quiet small" Classes.on="{Binding !EditingHd}" Command="{Binding EditSdCommand}" />
+              <Button Content="Edit HD" Classes="quiet small" Classes.on="{Binding EditingHd}" Command="{Binding EditHdCommand}" />
+            </StackPanel>
+            <StackPanel Classes="field">
+              <TextBlock Classes="label" Text="Male SD path" />
+              <TextBox x:Name="RaceMaleBox" Text="{Binding RaceMaleModel, Mode=OneWay}" LostFocus="CommitRace" />
+            </StackPanel>
+            <StackPanel Classes="field">
+              <TextBlock Classes="label" Text="Female SD path" />
+              <TextBox x:Name="RaceFemaleBox" Text="{Binding RaceFemaleModel, Mode=OneWay}" LostFocus="CommitRace" />
+            </StackPanel>
+            <StackPanel Classes="field">
+              <TextBlock Classes="label" Text="Male HD path" />
+              <TextBox x:Name="RaceMaleHdBox" Text="{Binding RaceMaleModelHd, Mode=OneWay}" LostFocus="CommitRace" />
+            </StackPanel>
+            <StackPanel Classes="field">
+              <TextBlock Classes="label" Text="Female HD path" />
+              <TextBox x:Name="RaceFemaleHdBox" Text="{Binding RaceFemaleModelHd, Mode=OneWay}" LostFocus="CommitRace" />
+            </StackPanel>
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="RACE ID" />
+            <Grid ColumnDefinitions="Auto,8,*">
+              <TextBlock Classes="label" Text="Current" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Classes="mono" Text="{Binding RaceIdDisplay}" VerticalAlignment="Center" />
+            </Grid>
+            <Grid ColumnDefinitions="*,6,Auto">
+              <TextBox Text="{Binding NewRaceIdText}" Watermark="New race id, an integer" />
+              <Button Grid.Column="2" Content="Change race id" Classes="accent" Command="{Binding ChangeRaceIdCommand}" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Content="Undo" Classes="quiet small" Command="{Binding UndoRaceCommand}" />
+              <Button Content="Redo" Classes="quiet small" Command="{Binding RedoRaceCommand}" />
+            </StackPanel>
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="CHANGED FROM THE ORIGINAL SNAPSHOT" />
+            <TextBlock Classes="hint" Text="No imported field differs from the original snapshot." IsVisible="{Binding RaceMatchesOriginal}" />
+            <ItemsControl ItemsSource="{Binding RaceDifferences}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="fmt:RaceFieldDiff">
+                  <StackPanel Margin="0,0,0,8">
+                    <TextBlock Classes="label" Text="{Binding Label}" />
+                    <TextBlock Text="{Binding Original}" TextWrapping="Wrap" Foreground="{StaticResource StudioMuted}" TextDecorations="Strikethrough" />
+                    <TextBlock Text="{Binding Current}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="hint" Text="Spells, notes, animations, and the other imported fields stay as copied." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

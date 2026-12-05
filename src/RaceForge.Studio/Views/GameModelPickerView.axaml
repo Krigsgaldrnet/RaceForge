@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             xmlns:views="using:RaceForge.Studio.Views"
+             x:Class="RaceForge.Studio.Views.GameModelPickerView"
+             x:DataType="vm:GameModelPickerViewModel">
+  <StackPanel Spacing="6">
+    <Grid ColumnDefinitions="*,6,Auto">
+      <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Folders}" SelectedItem="{Binding SelectedFolder}" ToolTip.Tip="Which folder of the WoW client to list" />
+      <Button Grid.Column="2" Content="Search" Classes="accent" Command="{Binding SearchCommand}" ToolTip.Tip="List the models in this folder that have every word typed below. Leave the words empty to list them all" />
+    </Grid>
+    <TextBox Classes="search" Watermark="Words in the name, for example plate or fire" Text="{Binding Query}" KeyDown="QueryKey" />
+    <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" MinHeight="60" MaxHeight="200" ToolTip.Tip="Click a model to see it in the preview" />
+    <Border Height="190" CornerRadius="6" ClipToBounds="True" Background="#0B0E14"
+            PointerPressed="PreviewPressed" PointerMoved="PreviewMoved" PointerReleased="PreviewReleased" PointerWheelChanged="PreviewWheel"
+            ToolTip.Tip="Drag to turn the model, roll the wheel to zoom">
+      <views:ModelViewport x:Name="Preview" IsHitTestVisible="False" />
+    </Border>
+    <Button Content="{Binding UseLabel}" Classes="accent" HorizontalAlignment="Left" Command="{Binding UseCommand}" />
+    <TextBlock Classes="status" Text="{Binding Status}" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,300 @@
+using System.Numerics;
+using CommunityToolkit.Mvvm.Input;
+using RaceForge.Studio.Formats;
+using RaceForge.Studio.Services;
+using War3Net.IO.Mpq;
+
+namespace RaceForge.Studio.ViewModels;
+
+/// <summary>
+/// Export to WoW (3.3.5): the body on screen becomes one model the client can load, with the paint baked into its
+/// textures and the drawn armor, placed pieces, assets, effects, and 3D lines added as textured parts that move with
+/// the bones under them. The files are written under Export/Client in the project and packed into a patch MPQ.
+/// </summary>
+public sealed partial class ViewportViewModel
+{
+    private IRelayCommand? _exportToGame;
+    private string _gameExportStatus = "";
+
+    public IRelayCommand ExportToGameCommand => _exportToGame ??= new RelayCommand(ExportToGame);
+
+    public string GameExportStatus
+    {
+        get => _gameExportStatus;
+        private set
+        {
+            SetProperty(ref _gameExportStatus, value);
+            Detail = value;
+        }
+    }
+
+    private void ExportToGame()
+    {
+        var project = _session.Projects.DirectoryPath;
+        if (_mesh is null || string.IsNullOrWhiteSpace(_path) || string.IsNullOrWhiteSpace(project))
+        {
+            GameExportStatus = "Open a project and its race body first.";
+            return;
+        }
+        var stem = SafeName(Path.GetFileName(project.TrimEnd('\\', '/'))).Replace(" ", "") + (BodyGender() == 'f' ? "Female" : "Male");
+        var clientFolder = $"Creature\\{stem}";
+        var clientRoot = Path.Combine(project, "Export", "Client");
+        var outDirectory = Path.Combine(clientRoot, "Creature", stem);
+        try
+        {
+            if (Directory.Exists(outDirectory))
+                Directory.Delete(outDirectory, recursive: true);
+            Directory.CreateDirectory(outDirectory);
+            string Disk(string clientPath) => Path.Combine(clientRoot, clientPath.Replace('\\', Path.DirectorySeparatorChar));
+            byte[]? FileData(uint id)
+            {
+                if (!_session.Casc.CanExtract)
+                    return null;
+                var extracted = _session.Casc.ExtractFileData(id, $"export/{id}.bin");
+                return extracted.Ok && extracted.CachePath is not null ? File.ReadAllBytes(extracted.CachePath) : null;
+            }
+
+            // ---- the body's textures, with the visible paint baked in
+            var names = new Dictionary<int, string>();
+            var layers = _paint.Layers.Where(layer => layer.Visible && !layer.IsEmpty).ToList();
+            var painted = layers.Count == 0 ? [] : _paint.PaintedCells(layers).ToHashSet();
+            foreach (var texture in _mesh.Textures)
+            {
+                var name = $"{clientFolder}\\{stem}_tex{texture.Index}.blp";
+                var image = _slotByTexture.TryGetValue(texture.Index, out var slot) && slot < _partTextures.Count ? _partTextures[slot].Image : null;
+                if (image is not null && painted.Contains(texture.Index + 1))
+                {
+                    var flat = _paint.Flatten(layers, texture.Index + 1, image);
+                    BlpImage.WriteBgra(Disk(name), flat.Width, flat.Height, flat.Rgba);
+                }
+                else if (texture.FileDataId != 0 && FileData(texture.FileDataId) is { } raw)
+                    WriteBytes(Disk(name), raw);
+                else if (texture.FileDataId == 0 && texture.Type != 0 && GameFilledFile(texture) is { } filled && File.Exists(filled))
+                    WriteBytes(Disk(name), File.ReadAllBytes(filled));
+                else if (image is not null)
+                    BlpImage.WriteBgra(Disk(name), image.Width, image.Height, image.Rgba);
+                else
+                    continue;
+                names[texture.Index] = name;
+            }
+
+            // Retail texture kinds above 13 (extra skins) are unknown to the 3.3.5 client: they wear the body skin instead.
+            var skinName = _mesh.Textures.Where(texture => texture.Type == 1 && names.ContainsKey(texture.Index)).Select(texture => names[texture.Index]).FirstOrDefault();
+            foreach (var texture in _mesh.Textures.Where(texture => texture.Type > 13 && !names.ContainsKey(texture.Index)))
+            {
+                if (skinName is not null)
+                    names[texture.Index] = skinName;
+            }
+
+            var parts = new List<ExportPart>();
+            var rest = _mesh.Positions;
+            var restNormals = _mesh.Normals;
+
+            // ---- drawn armor
+            foreach (var armor in _drawnArmor.Values.Where(item => item.Triangles.Count > 0))
+            {
+                var vertices = new List<float>();
+                var indices = new List<uint>();
+                var uvs = new List<float>();
+                var source = new List<int>();
+                var composite = ArmorComposite(armor);
+                var bodyUvs = composite is null ? _mesh.Uvs : ArmorTextures.MapUvs(armor, _mesh.Uvs, ArmorArea(armor));
+                ArmorShell.Build(armor, rest, restNormals, _mesh.Indices, _modelSize, vertices, indices, bodyUvs, uvs, source);
+                if (indices.Count == 0)
+                    continue;
+                var name = $"{clientFolder}\\{stem}_armor_{SafeName(armor.Slot)}.blp";
+                var image = composite ?? Solid(armor.R, armor.G, armor.B);
+                BlpImage.WriteBgra(Disk(name), image.Width, image.Height, image.Rgba);
+                var (p, n) = Split(vertices);
+                parts.Add(new ExportPart { Positions = p, Normals = n, Uvs = uvs.ToArray(), Indices = indices.ToArray(), WeightFrom = source.ToArray(), Texture = name, Glow = armor.Glow > 0.5f });
+            }
+
+            // ---- 3D lines and spikes: one small strip of their colors
+            if (_strokes.Count > 0)
+            {
+                var (vertices, indices) = StrokeMesh.Build(_strokes, null, null);
+                if (indices.Length > 0)
+                {
+                    var count = vertices.Length / StrokeMesh.VertexFloats;
+                    var colors = new List<(byte, byte, byte)>();
+                    var uvs = new float[count * 2];
+                    for (var v = 0; v < count; v++)
+                    {
+                        var o = v * StrokeMesh.VertexFloats;
+                        var color = ((byte)(vertices[o + 6] * 255), (byte)(vertices[o + 7] * 255), (byte)(vertices[o + 8] * 255));
+                        var at = colors.IndexOf(color);
+                        if (at < 0 && colors.Count < 64)
+                        {
+                            colors.Add(color);
+                            at = colors.Count - 1;
+                        }
+                        uvs[v * 2] = (Math.Max(0, at) + 0.5f) / 64f;
+                        uvs[v * 2 + 1] = 0.5f;
+                    }
+                    var strip = new byte[64 * 4];
+                    for (var i = 0; i < 64; i++)
+                    {
+                        var (r, g, b) = i < colors.Count ? colors[i] : ((byte)128, (byte)128, (byte)128);
+                        strip[i * 4] = r;
+                        strip[i * 4 + 1] = g;
+                        strip[i * 4 + 2] = b;
+                        strip[i * 4 + 3] = 255;
+                    }
+                    var name = $"{clientFolder}\\{stem}_lines.blp";
+                    BlpImage.WriteBgra(Disk(name), 64, 1, strip);
+                    var (p, n) = Split(vertices.ToList());
+                    parts.Add(new ExportPart { Positions = p, Normals = n, Uvs = uvs, Indices = indices, WeightFrom = Nearest(rest, p), Texture = name });
+                }
+            }
+
+            // ---- placed armor pieces, held rigidly by the body spot under their origin
+            if (_armor is not null && _showArmor)
+            {
+                foreach (var slot in ArmorSlot.All)
+                {
+                    if (!_slotMeshes.TryGetValue(slot.Id, out var mesh))
+                        continue;
+                    var state = _armor.Get(slot.Id);
+                    var world = ArmorSlotDraw.Matrix(MeshEdit.Identity, state);
+                    var anchor = NearestVertex(rest, state.Position);
+                    AddMeshPart(parts, mesh, world, anchor, $"{clientFolder}\\{stem}_{SafeName(slot.Id)}.blp", glow: false, Disk);
+                }
+            }
+
+            // ---- attached assets and effects
+            foreach (var asset in _assets)
+            {
+                if (!asset.Placed || !asset.Visible || !_assetMeshes.TryGetValue(asset.Id, out var mesh))
+                    continue;
+                var shape = _assetShape[asset.Id];
+                var normal = new Vector3(asset.Normal[0], asset.Normal[1], asset.Normal[2]);
+                normal = normal.LengthSquared() < 1e-8f ? Vector3.UnitZ : Vector3.Normalize(normal);
+                var position = new Vector3(asset.Position[0], asset.Position[1], asset.Position[2]) + normal * asset.Lift;
+                var align = Matrix4x4.Identity;
+                if (asset.Align)
+                {
+                    var dot = Vector3.Dot(Vector3.UnitZ, normal);
+                    if (dot < -0.9999f)
+                        align = Matrix4x4.CreateRotationX(MathF.PI);
+                    else if (dot < 0.9999f)
+                        align = Matrix4x4.CreateFromAxisAngle(Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, normal)), MathF.Acos(Math.Clamp(dot, -1f, 1f)));
+                }
+                const float rad = MathF.PI / 180f;
+                var world = Matrix4x4.CreateTranslation(-shape.Origin) * Matrix4x4.CreateScale(asset.Scale)
+                    * Matrix4x4.CreateRotationX(asset.TurnX * rad) * Matrix4x4.CreateRotationY(asset.TurnY * rad) * Matrix4x4.CreateRotationZ(asset.TurnZ * rad)
+                    * align * Matrix4x4.CreateTranslation(position);
+                var anchor = asset.Anchor >= 0 && asset.Anchor < rest.Length / 3 ? asset.Anchor : NearestVertex(rest, position);
+                AddMeshPart(parts, mesh, world, anchor, $"{clientFolder}\\{stem}_asset{asset.Id}.blp", asset.Effect, Disk);
+            }
+
+            var result = GameModelExport.Write(_path, FileData, names, _erased, parts, outDirectory, stem);
+            if (!result.Ok)
+            {
+                GameExportStatus = result.Message;
+                return;
+            }
+
+            // ---- one patch MPQ with every file, named the way the client looks them up
+            var mpq = Path.Combine(project, "Export", $"patch-{stem}.MPQ");
+            var files = Directory.EnumerateFiles(clientRoot, "*", SearchOption.AllDirectories).ToList();
+            if (File.Exists(mpq))
+                File.Delete(mpq);
+            var streams = files.Select(file => MpqFile.New(new MemoryStream(File.ReadAllBytes(file)), Path.GetRelativePath(clientRoot, file).Replace('/', '\\'))).ToList();
+            using (MpqArchive.Create(mpq, streams, new MpqArchiveCreateOptions { BlockSize = 3, ListFileCreateMode = MpqFileCreateMode.Overwrite }))
+            {
+            }
+            GameExportStatus = $"{result.Message} Packed {files.Count} files into Export\\patch-{stem}.MPQ. Put it in the client's Data folder (rename it so it loads last, such as patch-Z.MPQ) and point the race's CreatureModelData row at {clientFolder}\\{stem}.mdx. "
+                + "Textures are fixed in the model, so the creation screen's skin colors do not change it. Particles are not exported.";
+            _session.Log.Info(GameExportStatus);
+        }
+        catch (Exception ex)
+        {
+            GameExportStatus = $"The export stopped: {ex.Message}";
+        }
+    }
+
+    /// <summary>Adds a placed model: moved into place, held by one body vertex, with its own texture or a plain gray.</summary>
+    private void AddMeshPart(List<ExportPart> parts, ModelMesh mesh, Matrix4x4 world, int anchor, string name, bool glow, Func<string, string> disk)
+    {
+        if (mesh.Indices.Length == 0)
+            return;
+        var count = mesh.VertexCount;
+        var p = new float[count * 3];
+        var n = new float[count * 3];
+        var normalMatrix = MeshEdit.NormalMatrix(world);
+        for (var v = 0; v < count; v++)
+        {
+            var at = Vector3.Transform(new Vector3(mesh.Positions[v * 3], mesh.Positions[v * 3 + 1], mesh.Positions[v * 3 + 2]), world);
+            var normal = Vector3.TransformNormal(new Vector3(mesh.Normals[v * 3], mesh.Normals[v * 3 + 1], mesh.Normals[v * 3 + 2]), normalMatrix);
+            normal = normal.LengthSquared() < 1e-12f ? Vector3.UnitZ : Vector3.Normalize(normal);
+            (p[v * 3], p[v * 3 + 1], p[v * 3 + 2]) = (at.X, at.Y, at.Z);
+            (n[v * 3], n[v * 3 + 1], n[v * 3 + 2]) = (normal.X, normal.Y, normal.Z);
+        }
+        var image = PieceTexture(mesh.SourcePath) ?? Solid(150, 150, 150);
+        BlpImage.WriteBgra(disk(name), image.Width, image.Height, image.Rgba);
+        parts.Add(new ExportPart
+        {
+            Positions = p,
+            Normals = n,
+            Uvs = mesh.Uvs.Length >= count * 2 ? mesh.Uvs : new float[count * 2],
+            Indices = mesh.Indices,
+            WeightFrom = Enumerable.Repeat(anchor, count).ToArray(),
+            Texture = name,
+            Glow = glow
+        });
+    }
+
+    private static DecodedTexture Solid(byte r, byte g, byte b)
+    {
+        var rgba = new byte[8 * 8 * 4];
+        for (var i = 0; i < 64; i++)
+            (rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], rgba[i * 4 + 3]) = (r, g, b, 255);
+        return new DecodedTexture(8, 8, rgba);
+    }
+
+    private static (float[] Positions, float[] Normals) Split(List<float> vertices)
+    {
+        var count = vertices.Count / StrokeMesh.VertexFloats;
+        var p = new float[count * 3];
+        var n = new float[count * 3];
+        for (var v = 0; v < count; v++)
+        {
+            for (var c = 0; c < 3; c++)
+            {
+                p[v * 3 + c] = vertices[v * StrokeMesh.VertexFloats + c];
+                n[v * 3 + c] = vertices[v * StrokeMesh.VertexFloats + 3 + c];
+            }
+        }
+        return (p, n);
+    }
+
+    private static int[] Nearest(float[] body, float[] points)
+    {
+        var result = new int[points.Length / 3];
+        for (var i = 0; i < result.Length; i++)
+            result[i] = NearestVertex(body, new Vector3(points[i * 3], points[i * 3 + 1], points[i * 3 + 2]));
+        return result;
+    }
+
+    private static int NearestVertex(float[] body, Vector3 point)
+    {
+        var best = 0;
+        var bestDistance = float.MaxValue;
+        for (var v = 0; v * 3 + 2 < body.Length; v++)
+        {
+            var d = Vector3.DistanceSquared(point, new Vector3(body[v * 3], body[v * 3 + 1], body[v * 3 + 2]));
+            if (d < bestDistance)
+            {
+                bestDistance = d;
+                best = v;
+            }
+        }
+        return best;
+    }
+
+    private static void WriteBytes(string path, byte[] data)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, data);
+    }
+}

@@ -1,0 +1,1140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             xmlns:views="using:RaceForge.Studio.Views"
+             x:Class="RaceForge.Studio.Views.InspectorView"
+             x:DataType="vm:ViewportViewModel"
+             Background="{StaticResource StudioCharcoal}">
+  <UserControl.Styles>
+    <Style Selector="StackPanel.page">
+      <Setter Property="Margin" Value="10,10,10,14" />
+      <Setter Property="Spacing" Value="10" />
+    </Style>
+    <Style Selector="StackPanel.body">
+      <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="WrapPanel.flow > Button, WrapPanel.flow > ToggleButton">
+      <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
+    <Style Selector="WrapPanel.flow">
+      <Setter Property="Margin" Value="0,0,-6,-6" />
+    </Style>
+    <Style Selector="Grid.vec > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource StudioMuted}" />
+    </Style>
+    <Style Selector="Grid.step > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{StaticResource StudioMuted}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Grid.step > Button">
+      <Setter Property="MinWidth" Value="38" />
+    </Style>
+    <Style Selector="Grid.slide > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource StudioMuted}" />
+    </Style>
+    <Style Selector="Grid.slide > Slider">
+      <Setter Property="Margin" Value="0,-8" />
+    </Style>
+    <Style Selector="Button.swatch">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,4,4" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{StaticResource Line1}" />
+    </Style>
+    <Style Selector="StackPanel.spins">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <TabControl Classes="inspector" SelectedIndex="{Binding InspectorTab}">
+    <!-- MODEL -->
+    <TabItem Header="Model">
+      <ScrollViewer Classes="pane">
+        <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="TRANSFORM" />
+              <Grid Classes="vec" ColumnDefinitions="64,*,6,*,6,*">
+                <TextBlock Text="Position" />
+                <TextBox x:Name="PosX" Grid.Column="1" Classes="axis x" Text="{Binding PositionXText, Mode=OneWay}" LostFocus="CommitEdit" KeyDown="CommitEditKey" IsEnabled="{Binding HasMesh}" />
+                <TextBox x:Name="PosY" Grid.Column="3" Classes="axis y" Text="{Binding PositionYText, Mode=OneWay}" LostFocus="CommitEdit" KeyDown="CommitEditKey" IsEnabled="{Binding HasMesh}" />
+                <TextBox x:Name="PosZ" Grid.Column="5" Classes="axis z" Text="{Binding PositionZText, Mode=OneWay}" LostFocus="CommitEdit" KeyDown="CommitEditKey" IsEnabled="{Binding HasMesh}" />
+              </Grid>
+              <Grid Classes="vec" ColumnDefinitions="64,*,6,*,6,*">
+                <TextBlock Text="Rotation" />
+                <TextBox x:Name="RotX" Grid.Column="1" Classes="axis x" Text="{Binding RotationXText, Mode=OneWay}" LostFocus="CommitEdit" KeyDown="CommitEditKey" IsEnabled="{Binding HasMesh}" />
+                <TextBox x:Name="RotY" Grid.Column="3" Classes="axis y" Text="{Binding RotationYText, Mode=OneWay}" LostFocus="CommitEdit" KeyDown="CommitEditKey" IsEnabled="{Binding HasMesh}" />
+                <TextBox x:Name="RotZ" Grid.Column="5" Classes="axis z" Text="{Binding RotationZText, Mode=OneWay}" LostFocus="CommitEdit" KeyDown="CommitEditKey" IsEnabled="{Binding HasMesh}" />
+              </Grid>
+              <Grid Classes="vec" ColumnDefinitions="64,*,6,*,6,*">
+                <TextBlock Text="Scale" />
+                <TextBox x:Name="ScaleX" Grid.Column="1" Classes="axis x" Text="{Binding ScaleXText, Mode=OneWay}" LostFocus="CommitEdit" KeyDown="CommitEditKey" IsEnabled="{Binding HasMesh}" />
+                <TextBox x:Name="ScaleY" Grid.Column="3" Classes="axis y" Text="{Binding ScaleYText, Mode=OneWay}" LostFocus="CommitEdit" KeyDown="CommitEditKey" IsEnabled="{Binding HasMesh}" />
+                <TextBox x:Name="ScaleZ" Grid.Column="5" Classes="axis z" Text="{Binding ScaleZText, Mode=OneWay}" LostFocus="CommitEdit" KeyDown="CommitEditKey" IsEnabled="{Binding HasMesh}" />
+              </Grid>
+              <WrapPanel Classes="flow">
+                <Button Classes="quiet small" Content="Undo" Command="{Binding UndoCommand}" ToolTip.Tip="Undo the last transform change" />
+                <Button Classes="quiet small" Content="Redo" Command="{Binding RedoCommand}" ToolTip.Tip="Redo the transform change" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding EditLocation}" />
+              <TextBlock Classes="warn" Text="{Binding EditStatus}" IsVisible="{Binding EditStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="PARTS" />
+              <TextBlock Classes="hint" Text="Each row is a submesh from the skin. Uncheck one to hide those triangles. Only this leaves that part on and hides the rest. The file is not changed." />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <TextBox Classes="search" Watermark="Find a part by number or id" Text="{Binding GeosetFilter}" />
+                <Button Grid.Column="2" Classes="quiet" Content="Clear" Command="{Binding ClearPartFilterCommand}" />
+              </Grid>
+              <WrapPanel Classes="flow">
+                <Button Content="Show all parts" Classes="quiet small" Command="{Binding ShowAllPartsCommand}" />
+                <Button Content="Hide all parts" Classes="quiet small" Command="{Binding HideAllPartsCommand}" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding GeosetStatus}" />
+              <ItemsControl ItemsSource="{Binding FilteredGeosets}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:GeosetRow">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                      <CheckBox Content="{Binding Label}" IsChecked="{Binding Visible}" />
+                      <Button Grid.Column="1" Content="Only this" Classes="quiet small" Command="{Binding OnlyThisCommand}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="TEXTURE" />
+              <ComboBox ItemsSource="{Binding TextureChoices}" SelectedItem="{Binding SelectedTextureChoice}" PlaceholderText="No stored texture" />
+              <TextBlock Classes="hint" Text="Skin variation: the skins the client has for this race or creature." IsVisible="{Binding HasSkinChoices}" />
+              <ComboBox ItemsSource="{Binding SkinChoices}" SelectedIndex="{Binding SelectedSkin}" IsVisible="{Binding HasSkinChoices}" HorizontalAlignment="Stretch" ToolTip.Tip="Pick which skin the game would fill in. The model file is not rewritten." />
+              <TextBlock Classes="status" Text="{Binding TextureStatus}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- PAINT -->
+    <TabItem Header="Paint">
+      <ScrollViewer Classes="pane">
+        <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="TOOLS" />
+              <TextBlock Classes="hint" Text="Pick a tool, then drag on the model in the 3D view. Hold Alt and drag, or drag on empty space, to turn the view while a tool is on. Esc puts the tool away." />
+              <WrapPanel Classes="flow">
+                <ToggleButton Classes="chip" IsChecked="{Binding ToolPaint}" ToolTip.Tip="Paint color onto the model's skin where you drag">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="icon" Text="&#xE70F;" FontSize="12" />
+                    <TextBlock Text="Paint" />
+                  </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="chip" IsChecked="{Binding ToolErase}" ToolTip.Tip="Remove paint from the selected layer where you drag">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="icon" Text="&#xE75C;" FontSize="12" />
+                    <TextBlock Text="Erase" />
+                  </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="chip" IsChecked="{Binding ToolPick}" ToolTip.Tip="Click the model to take the exact color at that spot, texture and paint included">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="icon" Text="&#xEF3C;" FontSize="12" />
+                    <TextBlock Text="Pick color" />
+                  </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="chip" IsChecked="{Binding ToolLine}" ToolTip.Tip="Drag along the model to raise a solid 3D line that follows the surface">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="icon" Text="&#xEDFB;" FontSize="12" />
+                    <TextBlock Text="3D line" />
+                  </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="chip" IsChecked="{Binding ToolSpike}" ToolTip.Tip="Click the model to grow a spike straight out of the surface">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="icon" Text="&#xE879;" FontSize="12" />
+                    <TextBlock Text="Spike" />
+                  </StackPanel>
+                </ToggleButton>
+              </WrapPanel>
+              <WrapPanel Classes="flow">
+                <Button Content="Undo" Classes="quiet small" Command="{Binding PaintUndoCommand}" ToolTip.Tip="Undo the last stroke, shape, or layer change. Ctrl+Z in the 3D view" />
+                <Button Content="Redo" Classes="quiet small" Command="{Binding PaintRedoCommand}" ToolTip.Tip="Redo it. Ctrl+Y in the 3D view" />
+                <CheckBox Content="Show paint" IsChecked="{Binding ShowPaint}" ToolTip.Tip="Turn all paint and 3D shapes off to compare with the bare model" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding PaintStatus}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="BRUSH" />
+              <Grid ColumnDefinitions="Auto,8,*">
+                <ColorPicker Color="{Binding BrushColor}" IsAlphaEnabled="False" IsAlphaVisible="False" Width="74" Height="32" ToolTip.Tip="Open the full color chooser: any color, by spectrum, sliders, or number" />
+                <TextBox Grid.Column="2" Classes="mono" Text="{Binding BrushHex}" Watermark="#RRGGBB" ToolTip.Tip="The brush color as a hex code. Type or paste one" />
+              </Grid>
+              <WrapPanel>
+                <Button Classes="swatch" Background="#FFFFFF" Command="{Binding PickSwatchCommand}" CommandParameter="#FFFFFF" ToolTip.Tip="#FFFFFF" />
+                <Button Classes="swatch" Background="#C9CED6" Command="{Binding PickSwatchCommand}" CommandParameter="#C9CED6" ToolTip.Tip="#C9CED6" />
+                <Button Classes="swatch" Background="#6B7280" Command="{Binding PickSwatchCommand}" CommandParameter="#6B7280" ToolTip.Tip="#6B7280" />
+                <Button Classes="swatch" Background="#111318" Command="{Binding PickSwatchCommand}" CommandParameter="#111318" ToolTip.Tip="#111318" />
+                <Button Classes="swatch" Background="#C43A30" Command="{Binding PickSwatchCommand}" CommandParameter="#C43A30" ToolTip.Tip="#C43A30" />
+                <Button Classes="swatch" Background="#E07B2A" Command="{Binding PickSwatchCommand}" CommandParameter="#E07B2A" ToolTip.Tip="#E07B2A" />
+                <Button Classes="swatch" Background="#E8C547" Command="{Binding PickSwatchCommand}" CommandParameter="#E8C547" ToolTip.Tip="#E8C547" />
+                <Button Classes="swatch" Background="#4FA35B" Command="{Binding PickSwatchCommand}" CommandParameter="#4FA35B" ToolTip.Tip="#4FA35B" />
+                <Button Classes="swatch" Background="#2F8FD0" Command="{Binding PickSwatchCommand}" CommandParameter="#2F8FD0" ToolTip.Tip="#2F8FD0" />
+                <Button Classes="swatch" Background="#5B4FCF" Command="{Binding PickSwatchCommand}" CommandParameter="#5B4FCF" ToolTip.Tip="#5B4FCF" />
+                <Button Classes="swatch" Background="#B04FC0" Command="{Binding PickSwatchCommand}" CommandParameter="#B04FC0" ToolTip.Tip="#B04FC0" />
+                <Button Classes="swatch" Background="#8A5A2B" Command="{Binding PickSwatchCommand}" CommandParameter="#8A5A2B" ToolTip.Tip="#8A5A2B" />
+                <Button Classes="swatch" Background="#D9B38C" Command="{Binding PickSwatchCommand}" CommandParameter="#D9B38C" ToolTip.Tip="#D9B38C" />
+                <Button Classes="swatch" Background="#F2D6C0" Command="{Binding PickSwatchCommand}" CommandParameter="#F2D6C0" ToolTip.Tip="#F2D6C0" />
+              </WrapPanel>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How wide the brush is, relative to the model. The [ and ] keys change it in the 3D view">
+                <TextBlock Text="Size" />
+                <Slider Grid.Column="1" Minimum="0.1" Maximum="60" SmallChange="0.1" LargeChange="0.5" Value="{Binding BrushSize}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding BrushSizeLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How much one stroke covers. Lower lets the skin show through">
+                <TextBlock Text="Opacity" />
+                <Slider Grid.Column="1" Minimum="1" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding BrushOpacity}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding BrushOpacityLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="100 is a crisp edge. Lower fades the edge out, like an airbrush">
+                <TextBlock Text="Hard edge" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding BrushHardness}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding BrushHardnessLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*">
+                <TextBlock Text="Finish" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding FinishChoices}" SelectedItem="{Binding BrushFinish}" ToolTip.Tip="Matte, metallic, or glowing paint" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" IsEnabled="{Binding FinishHasStrength}" ToolTip.Tip="How metallic, or how bright the glow is">
+                <TextBlock Text="Intensity" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding FinishStrength}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding FinishStrengthLabel}" TextAlignment="Right" />
+              </Grid>
+              <TextBlock Classes="hint" Text="{Binding FinishHint}" />
+              <CheckBox Content="Mirror left and right" IsChecked="{Binding MirrorPaint}" ToolTip.Tip="Every stroke is repeated on the other side of the body" />
+              <CheckBox Content="Paint through to the far side" IsChecked="{Binding PaintThrough}" ToolTip.Tip="Off paints only the surface facing the brush. On also paints surfaces behind it, inside the brush" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="LAYERS: SKIN, ARMOR AREAS, CUSTOMIZATION" />
+              <TextBlock Classes="hint" Text="A skin layer becomes a skin variation. An armor area marks where chest, bracers, gloves, and the rest sit. A customization layer is one choice, such as an eye color or a hair color, for the character creation screen." />
+              <ListBox AutoScrollToSelectedItem="False" ItemsSource="{Binding PaintLayers}" SelectedItem="{Binding SelectedPaintLayer}" MinHeight="54" MaxHeight="170" ToolTip.Tip="You paint on the selected layer. Later layers draw on top" />
+              <TextBlock Classes="hint" Text="{Binding LayerHint}" />
+              <CheckBox Content="This armor also has a 3D part" IsChecked="{Binding LayerHasModelPart}" IsVisible="{Binding LayerIsArmor}" ToolTip.Tip="For armor like a belt with a buckle: the paint is the flat part, and a 3D piece placed on the Armor tab goes with it" />
+              <WrapPanel Classes="flow">
+                <Button Content="Show or hide" Classes="quiet small" Command="{Binding ToggleLayerCommand}" ToolTip.Tip="Hide this layer without deleting it, to preview combinations" />
+                <Button Content="Clear" Classes="quiet small" Command="{Binding ClearLayerCommand}" ToolTip.Tip="Wipe the paint on this layer. Undo brings it back" />
+                <Button Content="Remove" Classes="quiet small" Command="{Binding RemovePaintLayerCommand}" ToolTip.Tip="Delete this layer and its paint" />
+              </WrapPanel>
+              <Border Classes="rule" />
+              <TextBlock Classes="label" Text="New layer" />
+              <Grid ColumnDefinitions="*,6,*">
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding LayerKindChoices}" SelectedItem="{Binding NewLayerKind}" ToolTip.Tip="What the new layer is for" />
+                <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding NewLayerTargetChoices}" SelectedItem="{Binding NewLayerTarget}" IsVisible="{Binding NewLayerHasTarget}" ToolTip.Tip="Which armor area, or which customization this is a choice for" />
+              </Grid>
+              <Grid ColumnDefinitions="*,6,Auto">
+                <TextBox Watermark="Name, for example Blue eyes" Text="{Binding NewLayerName}" />
+                <Button Grid.Column="2" Content="Add layer" Classes="accent" Command="{Binding AddPaintLayerCommand}" ToolTip.Tip="Add it and select it, ready to paint" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="PREVIEW AND REFINE" />
+              <TextBlock Classes="hint" Text="If the paint looks blocky, raise the detail or turn Smooth on. If it looks blurry, raise the detail and use Sharpen. Soften and Sharpen change the selected layer and can be undone." />
+              <Grid Classes="slide" ColumnDefinitions="96,*">
+                <TextBlock Text="Detail" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding PaintDetailChoices}" SelectedItem="{Binding PaintDetail}" ToolTip.Tip="Paint texels per texture, each way. Higher is sharper. Existing paint is resampled" />
+              </Grid>
+              <CheckBox Content="Smooth" IsChecked="{Binding PaintSmooth}" ToolTip.Tip="Blend between paint texels. Off shows each one as a hard square" />
+              <WrapPanel Classes="flow">
+                <Button Content="Soften layer" Classes="quiet small" Command="{Binding SoftenLayerCommand}" ToolTip.Tip="Blur the selected layer slightly to hide jagged edges" />
+                <Button Content="Sharpen layer" Classes="quiet small" Command="{Binding CrispLayerCommand}" ToolTip.Tip="Tighten soft edges on the selected layer" />
+                <Button Content="Preview with armor" Classes="quiet small" Command="{Binding PreviewArmorCommand}" ToolTip.Tip="Show the 3D armor pieces placed on the Armor tab together with the paint" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="3D DRAWING" />
+              <TextBlock Classes="hint" Text="3D line and Spike use the brush color, size, opacity, and finish above. Shapes follow the body when a pose plays. They are stored in the project and can be exported as an OBJ." />
+              <WrapPanel Classes="flow">
+                <CheckBox Content="Pointy start" IsChecked="{Binding PointyStart}" Margin="0,0,18,0" ToolTip.Tip="The line begins as a sharp point" />
+                <CheckBox Content="Pointy end" IsChecked="{Binding PointyEnd}" ToolTip.Tip="The line or spike finishes in a sharp point. Good for spikes, claws, and horns" />
+              </WrapPanel>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How much of the line tapers into the point">
+                <TextBlock Text="Point length" />
+                <Slider Grid.Column="1" Minimum="5" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding TipLength}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding TipLengthLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How far the line floats off the surface, as a share of its thickness">
+                <TextBlock Text="Lift" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="300" SmallChange="1" LargeChange="1" Value="{Binding LineLift}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding LineLiftLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Sides around the line. 3 is a triangle blade, 4 a square bar, more is round">
+                <TextBlock Text="Roundness" />
+                <Slider Grid.Column="1" Minimum="3" Maximum="24" SmallChange="1" LargeChange="1" Value="{Binding LineSides}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding LineSidesLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How long a new spike is, relative to the model">
+                <TextBlock Text="Spike length" />
+                <Slider Grid.Column="1" Minimum="1" Maximum="100" SmallChange="1" LargeChange="1" Value="{Binding SpikeLength}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding SpikeLengthLabel}" TextAlignment="Right" />
+              </Grid>
+              <ListBox AutoScrollToSelectedItem="False" ItemsSource="{Binding Strokes}" SelectedItem="{Binding SelectedStroke}" MinHeight="40" MaxHeight="130" ToolTip.Tip="Every 3D line and spike on this model" />
+              <WrapPanel Classes="flow">
+                <Button Content="Apply current style" Classes="quiet small" Command="{Binding RestyleStrokeCommand}" ToolTip.Tip="Give the selected shape the color, size, finish, and end settings chosen now" />
+                <Button Content="Delete" Classes="quiet small" Command="{Binding DeleteStrokeCommand}" ToolTip.Tip="Remove the selected shape" />
+                <Button Content="Delete all" Classes="quiet small" Command="{Binding ClearStrokesCommand}" ToolTip.Tip="Remove every 3D shape. Undo brings them back" />
+                <Button Content="Export OBJ" Classes="quiet small" Command="{Binding ExportStrokesCommand}" ToolTip.Tip="Write the 3D shapes as a separate .obj file" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="SAVE AS A SKIN VARIATION" />
+              <TextBlock Classes="hint" Text="Writes the visible skin paint onto copies of the model's textures, and each armor area and customization choice as its own see-through image, into the project. The source model and its textures are not rewritten." />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <TextBox Watermark="Variation name" Text="{Binding VariationName}" ToolTip.Tip="The folder name for this variation inside the project's Skins folder" />
+                <Button Grid.Column="2" Content="Save variation" Classes="accent" Command="{Binding SaveVariationCommand}" ToolTip.Tip="Write the images for this variation into the project" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- ARMOR -->
+    <TabItem Header="Armor">
+      <ScrollViewer Classes="pane">
+        <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="ARMOR PIECE" />
+              <ComboBox ItemsSource="{Binding ArmorSlotChoices}" SelectedItem="{Binding SelectedArmorSlot, Mode=TwoWay}" IsEnabled="{Binding CanEditSlots}" />
+              <TextBlock Classes="hint" Text="{Binding SlotHelp}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="PUT IT ON THE MODEL" />
+              <TextBlock Classes="hint" Text="Turn on Place on model and click the body where this piece belongs. A test shape appears there so you can judge the spot. Try different shapes, or load a real piece below." />
+              <WrapPanel Classes="flow">
+                <ToggleButton Classes="chip" IsChecked="{Binding ToolPlacePiece}" IsEnabled="{Binding CanEditSlots}" ToolTip.Tip="Turn on, then click the body. The piece moves to the spot you click">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="icon" Text="&#xE707;" FontSize="12" />
+                    <TextBlock Text="Place on model" />
+                  </StackPanel>
+                </ToggleButton>
+                <Button Content="Use the model's attach point" Classes="quiet small" Command="{Binding UseModelAttachCommand}" ToolTip.Tip="If this model file stores the game's attach point for this piece, such as Helm or a sheath, put the piece exactly there" />
+              </WrapPanel>
+              <Button Content="Auto attach every piece" Classes="accent" Command="{Binding AutoAttachCommand}" ToolTip.Tip="Reads this body: the model's own attach points first, then the Head, Shoulder, and Waist bones, then the body's shape. Puts the helm, shoulders, back, belt, weapons, and sheaths there" />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding TestShapeChoices}" SelectedItem="{Binding SelectedTestShape}" ToolTip.Tip="A stand-in shape for checking the placement" />
+                <Button Grid.Column="2" Content="Try this shape" Classes="accent" Command="{Binding UseTestShapeCommand}" ToolTip.Tip="Show this test shape on the selected piece" />
+              </Grid>
+              <TextBlock Classes="hint" IsVisible="{Binding SlotIsSheath}" Text="A sheath is where a weapon rests when it is put away. Place the test sword or shield where the weapon should hang, then turn it with Rotation below." />
+            </StackPanel>
+          </Border>
+
+          <Border x:Name="ArmorPickerCard" Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="PIECE MODELS FROM THE GAME" />
+              <TextBlock Classes="hint" Text="Every helm, shoulder, belt, cape, shield, weapon, and armor-set part in the WoW client. Click one: the preview shows it alone and it goes straight onto the body at its attach point, next to the armor you drew, so you can compare pieces." />
+              <views:GameModelPickerView DataContext="{Binding ArmorPicker}" />
+              <TextBlock Classes="status" Text="{Binding SlotStatus}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="DRAW ARMOR ON THE BODY" />
+              <TextBlock Classes="hint" Text="Pick the piece above (Chest, Wrist, Hands, Waist, and the rest), turn on Draw armor, and drag over the body. The part you cover becomes a raised plate that moves with the body. Remove takes plate away. Hide skin hides body triangles that would poke through. The model file is not changed." />
+              <WrapPanel Classes="flow">
+                <ToggleButton Classes="chip" IsChecked="{Binding DrawOnModel}" ToolTip.Tip="Drag on the body to cover it with plate for this piece. Shortcut while on: [ and ] change the brush size">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="icon" Text="&#xE70F;" FontSize="12" />
+                    <TextBlock Text="Draw armor" />
+                  </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="chip" IsChecked="{Binding ArmorEraser}" ToolTip.Tip="While on, Draw armor removes plate instead of adding it" Content="Remove" />
+                <ToggleButton Classes="chip" IsChecked="{Binding EraseOnModel}" ToolTip.Tip="Drag on the body to hide those triangles, for skin that pokes through armor">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="icon" Text="&#xE75C;" FontSize="12" />
+                    <TextBlock Text="Hide skin" />
+                  </StackPanel>
+                </ToggleButton>
+                <Button Content="Preview armor" Classes="accent" Command="{Binding PreviewArmorCommand}" ToolTip.Tip="Show every drawn and placed piece on the model" />
+              </WrapPanel>
+              <CheckBox Content="Both sides" IsChecked="{Binding MirrorPaint}" ToolTip.Tip="Also cover the matching spot on the other side of the body. Shared with Mirror on the Paint tab" />
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Brush size. Same as the Paint tab's Size. [ and ] change it">
+                <TextBlock Text="Brush" />
+                <Slider Grid.Column="1" Minimum="0.1" Maximum="60" SmallChange="0.1" LargeChange="0.5" Value="{Binding BrushSize}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding BrushSizeLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How far the plate stands off the skin">
+                <TextBlock Text="Thickness" />
+                <Slider Grid.Column="1" Minimum="0.1" Maximum="8" SmallChange="0.1" LargeChange="0.5" Value="{Binding ArmorThickness}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorThicknessLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Rounds the plate's surface. Raise it if the plate looks blocky; 0 keeps the body's own facets">
+                <TextBlock Text="Smooth" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="6" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding ArmorSmooth}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorSmoothLabel}" TextAlignment="Right" />
+              </Grid>
+              <StackPanel Spacing="6" IsVisible="{Binding HasArmorTexture}">
+                <TextBlock Classes="section" Text="GAME ARMOR TEXTURE ON THIS PIECE" />
+                <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Make the armor texture bigger or smaller on the plate">
+                  <TextBlock Text="Size" />
+                  <Slider Grid.Column="1" Minimum="10" Maximum="400" SmallChange="1" LargeChange="10" Value="{Binding ArmorTexSize}" />
+                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorTexSizeLabel}" TextAlignment="Right" />
+                </Grid>
+                <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Slide the armor texture sideways on the plate">
+                  <TextBlock Text="Move sideways" />
+                  <Slider Grid.Column="1" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="5" Value="{Binding ArmorTexShiftX}" />
+                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorTexShiftXLabel}" TextAlignment="Right" />
+                </Grid>
+                <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Slide the armor texture up or down on the plate">
+                  <TextBlock Text="Move up/down" />
+                  <Slider Grid.Column="1" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="5" Value="{Binding ArmorTexShiftY}" />
+                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorTexShiftYLabel}" TextAlignment="Right" />
+                </Grid>
+                <WrapPanel Classes="flow">
+                  <Button Content="Fit to drawn armor" Classes="quiet small" Command="{Binding FitArmorTextureCommand}" ToolTip.Tip="Stretch the armor texture so it covers all of this piece's drawn plate" />
+                  <Button Content="Game layout" Classes="quiet small" Command="{Binding ResetArmorTextureCommand}" ToolTip.Tip="Put the texture back where the game lays it on a playable race's body" />
+                </WrapPanel>
+              </StackPanel>
+              <WrapPanel Classes="flow">
+                <Button Content="Use brush color and finish" Classes="quiet small" Command="{Binding ArmorUseBrushCommand}" ToolTip.Tip="Color this piece's plate with the Paint tab's color, opacity, and finish (matte, metallic, glowing)" />
+                <Button Content="Clear drawn armor" Classes="quiet small" Command="{Binding ClearDrawnArmorCommand}" ToolTip.Tip="Remove all drawn plate from this piece. Undo brings it back" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding DrawnArmorSummary}" TextWrapping="Wrap" />
+              <TextBlock Classes="hint" Text="A piece can have drawn plate and a 3D model at once, the way a belt has a strap and a buckle. Load one below or pick one from the game." />
+              <WrapPanel Classes="flow">
+                <Button Content="Place a starting box" Classes="quiet small" Command="{Binding DrawBoxCommand}" ToolTip.Tip="Optional. Drops a plain cube for this piece as a starting shape" />
+                <Button Content="Load a piece model" Classes="quiet small" Click="BrowseSlotModel" IsEnabled="{Binding CanEditSlots}" ToolTip.Tip="List every armor model in the WoW client, with a 3D preview" />
+                <Button Content="Piece from a file" Classes="quiet small" Click="LoadSlotModel" IsEnabled="{Binding CanEditSlots}" ToolTip.Tip="Use an .m2 from disk as this armor piece" />
+                <Button Content="Clear piece model" Classes="quiet small" Command="{Binding ClearSlotModelCommand}" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding UsesAttachPoint}">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="CHOOSE ATTACH POINT" />
+              <TextBlock Classes="hint" Text="Head uses the Head bone. Shoulder uses ShoulderL or ShoulderR. Height, angle, and size move that piece after you choose." />
+              <WrapPanel Classes="flow">
+                <Button Content="Head" Classes="quiet" Command="{Binding ChooseHeadPointCommand}" />
+                <Button Content="ShoulderL" Classes="quiet" Command="{Binding ChooseShoulderLPointCommand}" />
+                <Button Content="ShoulderR" Classes="quiet" Command="{Binding ChooseShoulderRPointCommand}" />
+              </WrapPanel>
+              <Grid Classes="step" ColumnDefinitions="*,Auto,6,Auto">
+                <TextBlock Text="Height" />
+                <Button Grid.Column="1" Classes="quiet small" Content="−" Command="{Binding SlotHeightMinusCommand}" />
+                <Button Grid.Column="3" Classes="quiet small" Content="+" Command="{Binding SlotHeightPlusCommand}" />
+              </Grid>
+              <Grid Classes="step" ColumnDefinitions="*,Auto,6,Auto">
+                <TextBlock Text="Angle" />
+                <Button Grid.Column="1" Classes="quiet small" Content="−" Command="{Binding SlotAngleMinusCommand}" />
+                <Button Grid.Column="3" Classes="quiet small" Content="+" Command="{Binding SlotAnglePlusCommand}" />
+              </Grid>
+              <Grid Classes="step" ColumnDefinitions="*,Auto,6,Auto">
+                <TextBlock Text="Size" />
+                <Button Grid.Column="1" Classes="quiet small" Content="−" Command="{Binding SlotSizeMinusCommand}" />
+                <Button Grid.Column="3" Classes="quiet small" Content="+" Command="{Binding SlotSizePlusCommand}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="PLACEMENT" />
+              <Grid Classes="vec" ColumnDefinitions="64,*,6,*,6,*">
+                <TextBlock Text="Offset" />
+                <TextBox x:Name="SlotPosX" Grid.Column="1" Classes="axis x" Text="{Binding SlotPositionXText, Mode=OneWay}" LostFocus="CommitSlot" KeyDown="CommitSlotKey" IsEnabled="{Binding CanEditSlots}">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding SlotXMinusCommand}" />
+                      <Button Classes="spin" Content="+" Command="{Binding SlotXPlusCommand}" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="SlotPosY" Grid.Column="3" Classes="axis y" Text="{Binding SlotPositionYText, Mode=OneWay}" LostFocus="CommitSlot" KeyDown="CommitSlotKey" IsEnabled="{Binding CanEditSlots}">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding SlotYMinusCommand}" />
+                      <Button Classes="spin" Content="+" Command="{Binding SlotYPlusCommand}" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="SlotPosZ" Grid.Column="5" Classes="axis z" Text="{Binding SlotPositionZText, Mode=OneWay}" LostFocus="CommitSlot" KeyDown="CommitSlotKey" IsEnabled="{Binding CanEditSlots}">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding SlotZMinusCommand}" />
+                      <Button Classes="spin" Content="+" Command="{Binding SlotZPlusCommand}" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+              </Grid>
+              <Grid Classes="vec" ColumnDefinitions="64,*,6,*,6,*">
+                <TextBlock Text="Rotation" />
+                <TextBox x:Name="SlotRotX" Grid.Column="1" Classes="axis x" Text="{Binding SlotRotationXText, Mode=OneWay}" LostFocus="CommitSlot" KeyDown="CommitSlotKey" IsEnabled="{Binding CanEditSlots}">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding SlotTurnXMinusCommand}" ToolTip.Tip="15 degrees" />
+                      <Button Classes="spin" Content="+" Command="{Binding SlotTurnXPlusCommand}" ToolTip.Tip="15 degrees" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="SlotRotY" Grid.Column="3" Classes="axis y" Text="{Binding SlotRotationYText, Mode=OneWay}" LostFocus="CommitSlot" KeyDown="CommitSlotKey" IsEnabled="{Binding CanEditSlots}">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding SlotTurnYMinusCommand}" ToolTip.Tip="15 degrees" />
+                      <Button Classes="spin" Content="+" Command="{Binding SlotTurnYPlusCommand}" ToolTip.Tip="15 degrees" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="SlotRotZ" Grid.Column="5" Classes="axis z" Text="{Binding SlotRotationZText, Mode=OneWay}" LostFocus="CommitSlot" KeyDown="CommitSlotKey" IsEnabled="{Binding CanEditSlots}">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding SlotTurnZMinusCommand}" ToolTip.Tip="15 degrees" />
+                      <Button Classes="spin" Content="+" Command="{Binding SlotTurnZPlusCommand}" ToolTip.Tip="15 degrees" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+              </Grid>
+              <Grid Classes="vec" ColumnDefinitions="64,*,6,*,6,*">
+                <TextBlock Text="Scale" />
+                <TextBox x:Name="SlotScaleX" Grid.Column="1" Classes="axis x" Text="{Binding SlotScaleXText, Mode=OneWay}" LostFocus="CommitSlot" KeyDown="CommitSlotKey" IsEnabled="{Binding CanEditSlots}">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding SlotScaleXMinusCommand}" />
+                      <Button Classes="spin" Content="+" Command="{Binding SlotScaleXPlusCommand}" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="SlotScaleY" Grid.Column="3" Classes="axis y" Text="{Binding SlotScaleYText, Mode=OneWay}" LostFocus="CommitSlot" KeyDown="CommitSlotKey" IsEnabled="{Binding CanEditSlots}">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding SlotScaleYMinusCommand}" />
+                      <Button Classes="spin" Content="+" Command="{Binding SlotScaleYPlusCommand}" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="SlotScaleZ" Grid.Column="5" Classes="axis z" Text="{Binding SlotScaleZText, Mode=OneWay}" LostFocus="CommitSlot" KeyDown="CommitSlotKey" IsEnabled="{Binding CanEditSlots}">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding SlotScaleZMinusCommand}" />
+                      <Button Classes="spin" Content="+" Command="{Binding SlotScaleZPlusCommand}" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+              </Grid>
+              <Grid Classes="step" ColumnDefinitions="*,Auto,6,Auto">
+                <TextBlock Text="Whole piece size" />
+                <Button Grid.Column="1" Classes="quiet small" Content="Smaller" Command="{Binding SlotSmallerCommand}" />
+                <Button Grid.Column="3" Classes="quiet small" Content="Bigger" Command="{Binding SlotBiggerCommand}" />
+              </Grid>
+              <Border Classes="rule" />
+              <WrapPanel Classes="flow">
+                <Button Content="Undo" Classes="quiet small" Command="{Binding UndoSlotCommand}" />
+                <Button Content="Redo" Classes="quiet small" Command="{Binding RedoSlotCommand}" />
+                <Button Content="Reset placement" Classes="quiet small" Command="{Binding ResetSlotPlacementCommand}" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding SlotStatus}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- ASSETS -->
+    <TabItem Header="Assets">
+      <ScrollViewer Classes="pane">
+        <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="ADD AN ASSET TO THIS RACE" />
+              <TextBlock Classes="hint" Text="Horns, tusks, tails, ears, jewelry: any .m2, .obj, or .stl. Take one from your game files or from any folder. It is copied into the project, then you click the body where it goes." />
+              <views:GameModelPickerView DataContext="{Binding AssetPicker}" />
+              <Button Content="Choose a model file" Classes="quiet" HorizontalAlignment="Left" Click="AddAssetFile" ToolTip.Tip="Pick an .m2, .obj, or .stl from disk. The folder of models already opened from the game is offered first" />
+              <TextBlock Classes="label" Text="Or type a game path, or paste a file path" />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <TextBox Watermark="item/objectcomponents/head/..." Text="{Binding AssetGamePath}" ToolTip.Tip="The game path of a model, as the Models panel shows it, or the full path of a model file on disk" />
+                <Button Grid.Column="2" Content="Add" Classes="quiet" Command="{Binding AddAssetFromGameCommand}" ToolTip.Tip="Add the model at this path. A game path is extracted from the open WoW client" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="ATTACHED TO THIS BODY" />
+              <ListBox AutoScrollToSelectedItem="False" ItemsSource="{Binding Assets}" SelectedItem="{Binding SelectedAsset}" MinHeight="54" MaxHeight="170" />
+              <WrapPanel Classes="flow">
+                <ToggleButton Classes="chip" Content="Place or move it" IsChecked="{Binding ToolPlaceAsset}" IsEnabled="{Binding HasAsset}" ToolTip.Tip="Turn on, then click the body where the selected asset should sit" />
+                <Button Content="Copy to other side" Classes="quiet small" Command="{Binding MirrorAssetCommand}" ToolTip.Tip="Add a second one at the mirrored spot, for a pair of horns" />
+                <Button Content="Remove" Classes="quiet small" Command="{Binding RemoveAssetCommand}" ToolTip.Tip="Take the selected asset off this body" />
+                <Button Content="Undo" Classes="quiet small" Command="{Binding AssetUndoCommand}" ToolTip.Tip="Undo the last asset change" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding AssetStatus}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsEnabled="{Binding HasAsset}">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="ADJUST THE SELECTED ASSET" />
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How big the asset is, compared with the whole body">
+                <TextBlock Text="Size" />
+                <Slider Grid.Column="1" Minimum="1" Maximum="120" SmallChange="0.5" LargeChange="0.5" Value="{Binding AssetSize}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetSizeLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Push it out of the surface, or sink it in">
+                <TextBlock Text="Lift" />
+                <Slider Grid.Column="1" Minimum="-15" Maximum="15" SmallChange="0.25" LargeChange="0.25" Value="{Binding AssetLift}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetLiftLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Tilt it around its own X axis, in degrees">
+                <TextBlock Text="Turn X" />
+                <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="1" Value="{Binding AssetTurnX}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetTurnXLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Tilt it around its own Y axis, in degrees">
+                <TextBlock Text="Turn Y" />
+                <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="1" Value="{Binding AssetTurnY}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetTurnYLabel}" TextAlignment="Right" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Spin it around the direction it points, in degrees">
+                <TextBlock Text="Spin" />
+                <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="1" Value="{Binding AssetTurnZ}" />
+                <TextBlock Grid.Column="2" Classes="mono" Text="{Binding AssetTurnZLabel}" TextAlignment="Right" />
+              </Grid>
+              <CheckBox Content="Point away from the surface" IsChecked="{Binding AssetAlign}" ToolTip.Tip="On: the asset's up direction follows the surface where you clicked. Off: it keeps the model's own up direction" />
+              <CheckBox Content="Visible" IsChecked="{Binding AssetVisible}" ToolTip.Tip="Hide it without removing it" />
+              <TextBlock Classes="hint" Text="An asset follows the spot it sits on when a pose or an animation plays. Export keeps it as a separate file with its placement. It is not merged into the body's M2." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- SKELETON -->
+    <TabItem Header="Skeleton">
+      <ScrollViewer Classes="pane">
+        <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="BORROW A SKELETON" />
+              <TextBlock Classes="hint" Text="Take the bones and animations of another model and put your body on them. Pick the race that is shaped most like your body. A new model file is written and opened. You can still fix any bone that looks wrong on the Animation tab." />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding DonorChoices}" SelectedItem="{Binding SelectedDonor}" ToolTip.Tip="The original races. Their models are fetched from the open WoW client" />
+                <Button Grid.Column="2" Content="Use this race" Classes="accent" Command="{Binding BorrowSuggestedCommand}" ToolTip.Tip="Fetch this race's model and put the open body on its skeleton" />
+              </Grid>
+              <Button Content="Choose a model file" Classes="quiet" HorizontalAlignment="Left" Click="ChooseDonor" ToolTip.Tip="Use any .m2 you have as the skeleton donor" />
+              <CheckBox Content="Fit my body to the donor's size and place" IsChecked="{Binding DonorFit}" ToolTip.Tip="Scale and move the body so it stands where the donor stands. Turn off if your body was already modelled on this skeleton" />
+              <CheckBox Content="Also assign the donor's animations to this race" IsChecked="{Binding DonorAssignRoles}" ToolTip.Tip="Fill the animation roles (walk, attack, dance, and the rest) from the sequences that come with the skeleton. The new file carries those sequences either way" />
+              <TextBlock Classes="status" Text="{Binding DonorStatus}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="SKELETON POINTS" />
+              <TextBlock Classes="hint" Text="Lines connect each bone to its parent. On an OBJ or STL, these points become the bones when you use the body button. Name one Head or Root and parent it to an earlier point. On an M2 the point stays a marker. The source file is not rewritten." />
+              <WrapPanel Classes="flow">
+                <Button Classes="accent tool" Command="{Binding AddSkeletonPointCommand}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Classes="icon" Text="&#xE710;" FontSize="12" />
+                    <TextBlock Text="Add skeleton point" />
+                  </StackPanel>
+                </Button>
+                <Button Content="Delete point" Classes="quiet" Command="{Binding DeleteSkeletonPointCommand}" />
+              </WrapPanel>
+              <ToggleButton Classes="chip" IsChecked="{Binding EditSkeleton}" ToolTip.Tip="While on, click a joint or point in the 3D view to select it and hold to drag it. Ctrl+C / Ctrl+V copy a point in place, Delete removes it, Ctrl+click another point or bone to connect">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Classes="icon" Text="&#xE7C9;" FontSize="12" />
+                  <TextBlock Text="Edit skeleton in the view" />
+                </StackPanel>
+              </ToggleButton>
+              <WrapPanel Classes="flow">
+                <ToggleButton Classes="chip" IsChecked="{Binding ConnectMode}" Content="Connect" ToolTip.Tip="Then click the point or bone the selected point should hang from. Ctrl+click does the same" />
+                <Button Content="Copy" Classes="quiet small" Command="{Binding CopyPointCommand}" ToolTip.Tip="Ctrl+C in the 3D view" />
+                <Button Content="Paste" Classes="quiet small" Command="{Binding PastePointCommand}" ToolTip.Tip="Ctrl+V in the 3D view: a new point in the same place" />
+              </WrapPanel>
+              <ListBox ItemsSource="{Binding SkeletonPoints}" SelectedItem="{Binding SelectedSkeletonPoint}" MinHeight="60" MaxHeight="200" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="MOVE THE SELECTED POINT" />
+              <Grid Classes="step" ColumnDefinitions="*,Auto,6,Auto">
+                <TextBlock><Run Text="X" Foreground="{StaticResource AxisX}" FontWeight="Bold" /><Run Text="   front and back" /></TextBlock>
+                <Button Grid.Column="1" Classes="quiet small" Content="−" Command="{Binding SkeletonXMinusCommand}" />
+                <Button Grid.Column="3" Classes="quiet small" Content="+" Command="{Binding SkeletonXPlusCommand}" />
+              </Grid>
+              <Grid Classes="step" ColumnDefinitions="*,Auto,6,Auto">
+                <TextBlock><Run Text="Y" Foreground="{StaticResource AxisY}" FontWeight="Bold" /><Run Text="   left and right" /></TextBlock>
+                <Button Grid.Column="1" Classes="quiet small" Content="−" Command="{Binding SkeletonYMinusCommand}" />
+                <Button Grid.Column="3" Classes="quiet small" Content="+" Command="{Binding SkeletonYPlusCommand}" />
+              </Grid>
+              <Grid Classes="step" ColumnDefinitions="*,Auto,6,Auto">
+                <TextBlock><Run Text="Z" Foreground="{StaticResource AxisZ}" FontWeight="Bold" /><Run Text="   height" /></TextBlock>
+                <Button Grid.Column="1" Classes="quiet small" Content="−" Command="{Binding SkeletonLowerCommand}" />
+                <Button Grid.Column="3" Classes="quiet small" Content="+" Command="{Binding SkeletonHigherCommand}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="HIERARCHY" />
+              <WrapPanel Classes="flow">
+                <Button Content="Parent to previous" Classes="quiet" Command="{Binding ParentSkeletonCommand}" />
+                <Button Content="No parent" Classes="quiet" Command="{Binding ClearSkeletonParentCommand}" />
+              </WrapPanel>
+              <TextBlock Classes="section" Text="NAME AS A KEY BONE" Margin="0,4,0,0" />
+              <WrapPanel Classes="flow">
+                <Button Content="Root" Classes="quiet small" Command="{Binding NameSkeletonRootCommand}" />
+                <Button Content="Waist" Classes="quiet small" Command="{Binding NameSkeletonWaistCommand}" />
+                <Button Content="Chest" Classes="quiet small" Command="{Binding NameSkeletonChestCommand}" />
+                <Button Content="Head" Classes="quiet small" Command="{Binding NameSkeletonHeadCommand}" />
+                <Button Content="ShoulderL" Classes="quiet small" Command="{Binding NameSkeletonShoulderLCommand}" />
+                <Button Content="ShoulderR" Classes="quiet small" Command="{Binding NameSkeletonShoulderRCommand}" />
+                <Button Content="HandL" Classes="quiet small" Command="{Binding NameSkeletonHandLCommand}" />
+                <Button Content="HandR" Classes="quiet small" Command="{Binding NameSkeletonHandRCommand}" />
+                <Button Content="FootL" Classes="quiet small" Command="{Binding NameSkeletonFootLCommand}" />
+                <Button Content="FootR" Classes="quiet small" Command="{Binding NameSkeletonFootRCommand}" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding FrameStatus}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- ANIMATION -->
+    <TabItem Header="Animation">
+      <ScrollViewer Classes="pane">
+        <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="SEQUENCES IN THIS MODEL" />
+              <TextBlock Classes="hint" Text="{Binding SequenceSummary}" />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <TextBox Classes="search" Watermark="Find a sequence" Text="{Binding SequenceFilter}" />
+                <Button Grid.Column="2" Content="Clear" Classes="quiet" Command="{Binding ClearSequenceFilterCommand}" />
+              </Grid>
+              <ListBox ItemsSource="{Binding FilteredSequences}" SelectedItem="{Binding SelectedSequence}" MinHeight="60" MaxHeight="190" />
+              <Grid ColumnDefinitions="Auto,4,Auto,4,Auto,4,Auto,10,*,10,Auto">
+                <Button Classes="icon" Content="&#xE892;" Command="{Binding PreviousSequenceCommand}" ToolTip.Tip="Previous sequence" />
+                <Button Grid.Column="2" Classes="accent icon" Content="{Binding PlayGlyph}" Command="{Binding TogglePlayCommand}" ToolTip.Tip="{Binding PlayTip}" Width="40" />
+                <Button Grid.Column="4" Classes="icon" Content="&#xE71A;" Command="{Binding StopSequenceCommand}" ToolTip.Tip="Stop and go back to the pose you edit" />
+                <Button Grid.Column="6" Classes="icon" Content="&#xE893;" Command="{Binding NextSequenceCommand}" ToolTip.Tip="Next sequence" />
+                <StackPanel Grid.Column="8" VerticalAlignment="Center" Spacing="4">
+                  <TextBlock Classes="mono" Text="{Binding PlaybackClock}" Foreground="{StaticResource StudioMuted}" />
+                  <ProgressBar Classes="thin" Minimum="0" Maximum="1" Value="{Binding PlaybackProgress}" />
+                </StackPanel>
+                <CheckBox Grid.Column="10" Content="Loop" IsChecked="{Binding LoopSequence}" />
+              </Grid>
+              <TextBlock Classes="status" Text="{Binding FileSequenceNote}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="RACE ANIMATION ROLES" />
+              <TextBlock Classes="hint" Text="Every action the race performs: walking, two-handed attacks, sheathing, jumping, dancing, and more. Select a role here, select a sequence above, then Assign. Or fill them all at once from this model." />
+              <ListBox AutoScrollToSelectedItem="False" ItemsSource="{Binding RoleRows}" SelectedItem="{Binding SelectedRoleRow}" MinHeight="80" MaxHeight="230" ToolTip.Tip="A check mark means the role is assigned and this model has that sequence" />
+              <CheckBox Content="Only show roles that still need a sequence" IsChecked="{Binding RolesMissingOnly}" />
+              <WrapPanel Classes="flow">
+                <Button Content="Assign" Classes="accent" Command="{Binding AssignSequenceCommand}" ToolTip.Tip="Give the selected role the sequence selected in the list above" />
+                <Button Content="Assign every role this model has" Classes="quiet" Command="{Binding AssignAllRolesCommand}" ToolTip.Tip="Fill each role from the sequence with the matching animation id, in one step" />
+                <Button Content="Play role" Classes="quiet small" Command="{Binding ShowRoleCommand}" ToolTip.Tip="Select and play the sequence this role uses" />
+                <Button Content="Clear role" Classes="quiet small" Command="{Binding ClearRoleCommand}" ToolTip.Tip="Remove the assignment from the selected role" />
+                <Button Content="Undo" Classes="quiet small" Command="{Binding UndoSequenceCommand}" />
+                <Button Content="Redo" Classes="quiet small" Command="{Binding RedoSequenceCommand}" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding RoleSummary}" />
+              <TextBlock Classes="warn" Text="{Binding MissingSlotText}" IsVisible="{Binding MissingSlotText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Classes="status" Text="{Binding SequenceStatus}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="AUTO ANIMATIONS" />
+              <TextBlock Classes="hint" Text="Builds 29 starting animations from this skeleton: stand, walk, run, jump, one- and two-handed attacks, punch, kick, ready stances, casting, parry, block, dodge, hit, death, roar, laugh, cheer, dance, wave, bow, point, kneel, sit, sheath, and swim. Click one to play it; it opens in Custom animation below so you can fix any frame for your skeleton." />
+              <WrapPanel Classes="flow">
+                <Button Content="Create auto animations" Classes="accent" Command="{Binding CreateAutoAnimationsCommand}" ToolTip.Tip="Finds the head, spine, arms, and legs in this skeleton and writes the premade animations into the project. Ones you already have are kept" />
+                <Button Content="Back to my custom animation" Classes="quiet small" Command="{Binding BackToCustomClipCommand}" />
+              </WrapPanel>
+              <ListBox ItemsSource="{Binding AutoAnimations}" SelectedItem="{Binding SelectedAutoAnimation}" MinHeight="48" MaxHeight="220" />
+              <TextBlock Classes="status" Text="{Binding AutoAnimationStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="EFFECTS" />
+              <TextBlock Classes="hint" Text="Spell effects and other models from the WoW client, put on a hand, the head, or another spot. They show in the 3D view and follow the body while an animation plays. Pick the spot, find an effect, click it to see it, then add it." />
+              <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:ViewportViewModel.EffectSpots}" SelectedItem="{Binding EffectSpot}" ToolTip.Tip="Where the next effect is put" />
+              <views:GameModelPickerView DataContext="{Binding EffectPicker}" />
+              <ListBox ItemsSource="{Binding Effects}" SelectedItem="{Binding SelectedEffect}" MinHeight="40" MaxHeight="130" ToolTip.Tip="The effects on this body. Size, turn, and lift them on the Assets tab" />
+              <WrapPanel Classes="flow">
+                <Button Content="Remove effect" Classes="quiet small" Command="{Binding RemoveEffectCommand}" />
+                <Button Content="Undo" Classes="quiet small" Command="{Binding AssetUndoCommand}" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding AssetStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="CUSTOM ANIMATION" />
+              <TextBlock Classes="status" Text="{Binding EditingClipLabel}" TextWrapping="Wrap" />
+              <TextBlock Classes="hint" Text="Each frame is one pose. Add a frame, pose the bones below, add the next frame, and pose again. Play blends from one frame to the next." />
+              <ListBox ItemsSource="{Binding Frames}" SelectedItem="{Binding SelectedFrame}" MinHeight="48" MaxHeight="150" />
+              <WrapPanel Classes="flow">
+                <Button Classes="icon" Content="&#xE892;" Command="{Binding PreviousFrameCommand}" ToolTip.Tip="Previous frame" />
+                <Button Classes="icon" Content="&#xE893;" Command="{Binding NextFrameCommand}" ToolTip.Tip="Next frame" />
+                <Button Classes="accent tool" Command="{Binding AddFrameCommand}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Classes="icon" Text="&#xE710;" FontSize="12" />
+                    <TextBlock Text="Add frame" />
+                  </StackPanel>
+                </Button>
+                <Button Content="Copy frame" Classes="quiet" Command="{Binding CopyFrameCommand}" />
+                <Button Content="Delete frame" Classes="quiet" Command="{Binding DeleteFrameCommand}" />
+              </WrapPanel>
+              <WrapPanel Classes="flow">
+                <Button Content="Insert halfway" Classes="quiet small" Command="{Binding InsertHalfwayCommand}" ToolTip.Tip="Adds the blend between this frame and the next as a new frame" />
+                <Button Content="Swap with previous" Classes="quiet small" Command="{Binding SwapWithPreviousCommand}" />
+                <Button Content="Swap with next" Classes="quiet small" Command="{Binding SwapWithNextCommand}" />
+              </WrapPanel>
+              <Grid ColumnDefinitions="*,6,64,6,Auto">
+                <TextBlock Classes="label" Text="Hold this pose for extra frames" VerticalAlignment="Center" />
+                <TextBox Grid.Column="2" Text="{Binding HoldText}" HorizontalContentAlignment="Center" />
+                <Button Grid.Column="4" Content="Hold" Classes="quiet" Command="{Binding HoldFrameCommand}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,6,64">
+                <TextBlock Classes="label" Text="Milliseconds per frame" VerticalAlignment="Center" />
+                <TextBox Grid.Column="2" Text="{Binding FrameMsText}" HorizontalContentAlignment="Center" />
+              </Grid>
+              <WrapPanel Classes="flow">
+                <Button Classes="accent tool" Command="{Binding PlayFramesCommand}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Classes="icon" Text="&#xE768;" FontSize="12" />
+                    <TextBlock Text="Play frames" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="quiet tool" Command="{Binding PauseFramesCommand}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Classes="icon" Text="&#xE769;" FontSize="12" />
+                    <TextBlock Text="Pause" />
+                  </StackPanel>
+                </Button>
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding FrameStatus}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="WHOLE BODY ON THIS FRAME" />
+              <TextBlock Classes="hint" Text="Raise lifts the model on Z, for a jump. Turn swings it around Z, for a spin or a swing." />
+              <Grid ColumnDefinitions="64,*,6,Auto,6,Auto">
+                <TextBlock Classes="label" Text="Raise" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Text="{Binding LiftText}" />
+                <Button Grid.Column="3" Content="Lower" Classes="quiet" Command="{Binding LowerCommand}" />
+                <Button Grid.Column="5" Content="Lift up" Classes="quiet" Command="{Binding LiftUpCommand}" />
+              </Grid>
+              <Grid ColumnDefinitions="64,*,6,Auto,6,Auto">
+                <TextBlock Classes="label" Text="Turn" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Text="{Binding TurnText}" />
+                <Button Grid.Column="3" Content="Left" Classes="quiet" Command="{Binding TurnLeftCommand}" ToolTip.Tip="15 degrees" />
+                <Button Grid.Column="5" Content="Right" Classes="quiet" Command="{Binding TurnRightCommand}" ToolTip.Tip="15 degrees" />
+              </Grid>
+              <WrapPanel Classes="flow">
+                <Button Content="Apply raise and turn" Classes="quiet small" Command="{Binding ApplyFrameBodyCommand}" />
+                <Button Content="Reset raise and turn" Classes="quiet small" Command="{Binding ResetFrameBodyCommand}" />
+                <Button Content="Copy raise and turn to next frame" Classes="quiet small" Command="{Binding CopyBodyToNextCommand}" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="PICK A BONE" />
+              <TextBlock Classes="hint" Text="The list starts with bones that have a key-bone name. Type a name to search, or a number to select that bone." />
+              <WrapPanel Classes="flow">
+                <Button Content="Root" Classes="quiet small" Command="{Binding SelectRootCommand}" />
+                <Button Content="Waist" Classes="quiet small" Command="{Binding SelectWaistCommand}" />
+                <Button Content="Chest" Classes="quiet small" Command="{Binding SelectChestCommand}" />
+                <Button Content="Head" Classes="quiet small" Command="{Binding SelectHeadCommand}" />
+                <Button Content="ShoulderL" Classes="quiet small" Command="{Binding SelectShoulderLCommand}" />
+                <Button Content="ShoulderR" Classes="quiet small" Command="{Binding SelectShoulderRCommand}" />
+                <Button Content="HandL" Classes="quiet small" Command="{Binding SelectHandLCommand}" />
+                <Button Content="HandR" Classes="quiet small" Command="{Binding SelectHandRCommand}" />
+                <Button Content="FootL" Classes="quiet small" Command="{Binding SelectFootLCommand}" />
+                <Button Content="FootR" Classes="quiet small" Command="{Binding SelectFootRCommand}" />
+              </WrapPanel>
+              <Grid ColumnDefinitions="*,6,Auto">
+                <TextBox Classes="search" Watermark="Find a bone, for example Head or 13" Text="{Binding BoneFilter}" />
+                <Button Grid.Column="2" Content="Clear" Classes="quiet" Command="{Binding ClearBoneFilterCommand}" />
+              </Grid>
+              <CheckBox Content="Named bones only" IsChecked="{Binding NamedBonesOnly}" />
+              <ListBox ItemsSource="{Binding FilteredNamedBones}" SelectedItem="{Binding SelectedBone}" MinHeight="48" MaxHeight="150" AutoScrollToSelectedItem="False">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:BoneNode">
+                    <TextBlock Text="{Binding Label}" FontSize="12" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <WrapPanel Classes="flow">
+                <Button Content="Previous named" Classes="quiet small" Command="{Binding PreviousNamedBoneCommand}" />
+                <Button Content="Next named" Classes="quiet small" Command="{Binding NextNamedBoneCommand}" />
+                <Button Content="Parent bone" Classes="quiet small" Command="{Binding SelectParentBoneCommand}" />
+                <Button Content="Frame bone" Classes="quiet small" Click="FrameBone" ToolTip.Tip="Point the camera at this bone's pivot" />
+              </WrapPanel>
+              <Expander Header="Bone tree" HorizontalAlignment="Stretch">
+                <TreeView ItemsSource="{Binding BoneRoots}" SelectedItem="{Binding SelectedBone, Mode=TwoWay}" MaxHeight="220">
+                  <TreeView.DataTemplates>
+                    <TreeDataTemplate DataType="vm:BoneNode" ItemsSource="{Binding Children}">
+                      <TextBlock Text="{Binding Label}" FontSize="12" />
+                    </TreeDataTemplate>
+                  </TreeView.DataTemplates>
+                </TreeView>
+              </Expander>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="POSE THE SELECTED BONE" />
+              <Border Classes="well">
+                <TextBlock Classes="mono" Text="{Binding SelectedBone.Label, FallbackValue='No bone is selected.', TargetNullValue='No bone is selected.'}" TextWrapping="Wrap" />
+              </Border>
+              <Grid Classes="vec" ColumnDefinitions="64,*,6,*,6,*">
+                <TextBlock Text="Rotate" />
+                <TextBox x:Name="BoneRotX" Grid.Column="1" Classes="axis x" Text="{Binding BoneRotationXText, Mode=OneWay}" LostFocus="CommitBone" KeyDown="CommitBoneKey">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding BoneXMinusCommand}" ToolTip.Tip="15 degrees" />
+                      <Button Classes="spin" Content="+" Command="{Binding BoneXPlusCommand}" ToolTip.Tip="15 degrees" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="BoneRotY" Grid.Column="3" Classes="axis y" Text="{Binding BoneRotationYText, Mode=OneWay}" LostFocus="CommitBone" KeyDown="CommitBoneKey">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding BoneYMinusCommand}" ToolTip.Tip="15 degrees" />
+                      <Button Classes="spin" Content="+" Command="{Binding BoneYPlusCommand}" ToolTip.Tip="15 degrees" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="BoneRotZ" Grid.Column="5" Classes="axis z" Text="{Binding BoneRotationZText, Mode=OneWay}" LostFocus="CommitBone" KeyDown="CommitBoneKey">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding BoneZMinusCommand}" ToolTip.Tip="15 degrees" />
+                      <Button Classes="spin" Content="+" Command="{Binding BoneZPlusCommand}" ToolTip.Tip="15 degrees" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+              </Grid>
+              <Grid Classes="vec" ColumnDefinitions="64,*,6,*,6,*">
+                <TextBlock Text="Move" />
+                <TextBox x:Name="BonePosX" Grid.Column="1" Classes="axis x" Text="{Binding BoneTranslationXText, Mode=OneWay}" LostFocus="CommitBone" KeyDown="CommitBoneKey">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding BoneMoveXMinusCommand}" />
+                      <Button Classes="spin" Content="+" Command="{Binding BoneMoveXPlusCommand}" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="BonePosY" Grid.Column="3" Classes="axis y" Text="{Binding BoneTranslationYText, Mode=OneWay}" LostFocus="CommitBone" KeyDown="CommitBoneKey">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding BoneMoveYMinusCommand}" />
+                      <Button Classes="spin" Content="+" Command="{Binding BoneMoveYPlusCommand}" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBox x:Name="BonePosZ" Grid.Column="5" Classes="axis z" Text="{Binding BoneTranslationZText, Mode=OneWay}" LostFocus="CommitBone" KeyDown="CommitBoneKey">
+                  <TextBox.InnerRightContent>
+                    <StackPanel Classes="spins">
+                      <Button Classes="spin" Content="−" Command="{Binding BoneMoveZMinusCommand}" />
+                      <Button Classes="spin" Content="+" Command="{Binding BoneMoveZPlusCommand}" />
+                    </StackPanel>
+                  </TextBox.InnerRightContent>
+                </TextBox>
+              </Grid>
+              <WrapPanel Classes="flow">
+                <Button Content="Copy bone to next frame" Classes="quiet small" Command="{Binding CopyBoneToNextCommand}" />
+                <Button Content="Reset bone" Classes="quiet small" Command="{Binding ResetBoneCommand}" />
+                <Button Content="Reset frame bones" Classes="quiet small" Command="{Binding ResetFrameBonesCommand}" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding BoneStatus}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- RACIAL -->
+    <TabItem Header="Racial">
+      <ScrollViewer Classes="pane">
+        <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="FIND A SPELL" />
+              <TextBlock Classes="hint" Text="Retail reads spell names from this WoW client. Server searches a SQL file you choose. Client DBC opens a DBC or DB2 you already have." />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <TextBox Classes="search" Watermark="Name or id to find" Text="{Binding SpellQuery}" />
+                <Button Grid.Column="2" Content="Clear" Classes="quiet" Command="{Binding ClearSpellQueryCommand}" />
+              </Grid>
+              <WrapPanel Classes="flow">
+                <Button Content="Retail client" Classes="accent" Command="{Binding LoadRetailSpellsCommand}" />
+                <Button Content="Server SQL" Classes="quiet" Click="OpenSpellSql" />
+                <Button Content="Client DBC" Classes="quiet" Click="OpenSpellDbc" />
+              </WrapPanel>
+              <ListBox ItemsSource="{Binding SpellHits}" SelectedItem="{Binding SelectedSpellHit}" MinHeight="60" MaxHeight="190" />
+              <Button Content="Copy selected spell to this race" Classes="accent" HorizontalAlignment="Left" Command="{Binding CopySpellCommand}" />
+              <TextBlock Classes="status" Text="{Binding SpellStatus}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="SPELLS SAVED FOR THIS RACE" />
+              <ListBox ItemsSource="{Binding RacialList}" SelectedItem="{Binding SelectedRacial}" MinHeight="48" MaxHeight="150" />
+              <Grid ColumnDefinitions="*,8,*" RowDefinitions="Auto,4,Auto">
+                <TextBlock Classes="label" Text="Spell id" />
+                <TextBlock Grid.Column="2" Classes="label" Text="Visual spell id" />
+                <TextBox Grid.Row="2" Text="{Binding RacialId}" />
+                <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding RacialVisual}" />
+              </Grid>
+              <TextBlock Classes="label" Text="Notes" />
+              <TextBox Text="{Binding RacialNotes}" />
+              <TextBlock Classes="label" Text="Copied row, editable" />
+              <TextBox Classes="log" Text="{Binding RacialRow}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" VerticalContentAlignment="Top" />
+              <WrapPanel Classes="flow">
+                <Button Content="Save racial list" Classes="accent" Command="{Binding SaveRacialCommand}" />
+                <Button Content="Remove selected spell" Classes="quiet" Command="{Binding RemoveRacialCommand}" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- SOUND -->
+    <TabItem Header="Sound">
+      <ScrollViewer Classes="pane">
+        <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="DOES THE MODEL HAVE SOUNDS?" />
+              <TextBlock Classes="hint" Text="Check what the open model file carries before you fill the list below." />
+              <Button Content="Check this model" Classes="quiet" HorizontalAlignment="Left" Command="{Binding CheckModelSoundsCommand}" ToolTip.Tip="Read the sound cues stored in the model file and count what is still missing" />
+              <TextBlock Classes="status" Text="{Binding SoundModelReport}" IsVisible="{Binding SoundModelReport, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="RACE SOUNDS" />
+              <TextBlock Classes="hint" Text="Select what the race is doing, then choose a wav or ogg for it. The file is copied into the project." />
+              <ListBox AutoScrollToSelectedItem="False" ItemsSource="{Binding SoundRows}" SelectedItem="{Binding SelectedSoundRow}" MinHeight="80" MaxHeight="300" IsEnabled="{Binding CanAssignSound}" ToolTip.Tip="A check mark means the event has a sound file" />
+              <WrapPanel Classes="flow">
+                <Button Content="Choose wav or ogg" Classes="accent" Click="ChooseSound" IsEnabled="{Binding CanAssignSound}" ToolTip.Tip="Pick the sound file for the selected event" />
+                <Button Classes="quiet tool" Command="{Binding PlaySoundCommand}" ToolTip.Tip="Play the sound assigned to the selected event">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Classes="icon" Text="&#xE768;" FontSize="12" />
+                    <TextBlock Text="Play" />
+                  </StackPanel>
+                </Button>
+                <Button Content="Clear" Classes="quiet" Command="{Binding ClearSoundCommand}" ToolTip.Tip="Remove the sound from the selected event" />
+                <Button Content="Undo" Classes="quiet" Command="{Binding UndoSoundCommand}" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding SoundStatus}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- GUIDE -->
+    <TabItem Header="Help">
+      <TabControl SelectedIndex="{Binding HelpPage}" Margin="6,6,6,0">
+        <TabItem Header="How it works">
+          <ScrollViewer Classes="pane">
+            <ItemsControl ItemsSource="{Binding GuideSections}" Margin="4,8,4,14">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:GuideSection">
+                  <Border Classes="card" Margin="0,0,0,10">
+                    <StackPanel Spacing="6">
+                      <TextBlock Classes="section" Text="{Binding Title}" />
+                      <TextBlock Text="{Binding Body}" TextWrapping="Wrap" LineHeight="19" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Keybinds">
+          <ScrollViewer Classes="pane">
+            <ItemsControl ItemsSource="{Binding Keybinds}" Margin="4,8,4,14">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:KeybindGroup">
+                  <Border Classes="card" Margin="0,0,0,10">
+                    <StackPanel Spacing="6">
+                      <TextBlock Classes="section" Text="{Binding Title}" />
+                      <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="vm:KeybindRow">
+                            <Grid ColumnDefinitions="170,*" Margin="0,3">
+                              <Border Background="{StaticResource Ink0}" BorderBrush="{StaticResource Line1}" BorderThickness="1"
+                                      CornerRadius="5" Padding="7,3" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,10,0">
+                                <TextBlock Text="{Binding Keys}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource StudioGold}" />
+                              </Border>
+                              <TextBlock Grid.Column="1" Text="{Binding Action}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </TabItem>
+      </TabControl>
+    </TabItem>
+  </TabControl>
+</UserControl>

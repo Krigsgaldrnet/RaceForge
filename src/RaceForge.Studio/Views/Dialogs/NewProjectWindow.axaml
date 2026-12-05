@@ -1,0 +1,31 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RaceForge.Studio.Views.Dialogs.NewProjectWindow"
+        Title="New race project"
+        Width="640"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{StaticResource StudioGraphite}">
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock Text="Creates Project.json and the Phase 1 folder layout in a new folder."
+               TextWrapping="Wrap"
+               Foreground="{StaticResource StudioMuted}" />
+    <TextBlock Text="Name" />
+    <TextBox x:Name="NameBox" />
+    <TextBlock Text="Parent folder" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBox x:Name="FolderBox" />
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowse" />
+    </Grid>
+    <TextBlock Text="ChrRaces id (leave blank if unknown)" />
+    <TextBox x:Name="RaceIdBox" />
+    <TextBlock Text="Notes" />
+    <TextBox x:Name="NotesBox" AcceptsReturn="True" Height="72" />
+    <TextBlock x:Name="ErrorText" Foreground="{StaticResource StudioWarn}" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Cancel" Classes="quiet" MinWidth="96" Click="OnCancel" />
+      <Button Content="Create" Classes="accent" MinWidth="96" Click="OnCreate" />
+    </StackPanel>
+  </StackPanel>
+</Window>

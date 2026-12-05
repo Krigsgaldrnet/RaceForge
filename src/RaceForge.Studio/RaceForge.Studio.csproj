@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\raceforge.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <RootNamespace>RaceForge.Studio</RootNamespace>
+    <AssemblyName>RaceForge.Studio</AssemblyName>
+    <Version>0.1.0</Version>
+    <Description>WoW RaceForge Studio, Phase 1</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Data\CustomRaceLibrary.json">
+      <LogicalName>RaceForge.Studio.CustomRaceLibrary.json</LogicalName>
+    </EmbeddedResource>
+    <AvaloniaResource Include="Assets\raceforge-banner.png" />
+    <AvaloniaResource Include="Assets\raceforge-emblem.png" />
+    <AvaloniaResource Include="Assets\raceforge-icon.png" />
+    <AvaloniaResource Include="Assets\discord-emblem.png" />
+    <AvaloniaResource Include="Assets\raceforge-wordmark.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+    <PackageReference Include="Dock.Avalonia" Version="11.3.12.1" />
+    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="11.3.12.1" />
+    <PackageReference Include="Dock.Model.Mvvm" Version="11.3.12.1" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Silk.NET.OpenGL" Version="2.22.0" />
+    <PackageReference Include="War3Net.IO.Mpq" Version="6.0.3" />
+    <PackageReference Include="WiseOwl.Casc" Version="0.8.0" />
+  </ItemGroup>
+</Project>

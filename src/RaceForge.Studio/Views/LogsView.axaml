@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             x:Class="RaceForge.Studio.Views.LogsView"
+             x:DataType="vm:LogsViewModel"
+             Background="{StaticResource StudioCharcoal}">
+  <Grid ColumnDefinitions="280,4,*">
+    <DockPanel Grid.Column="0">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="8,6">
+        <Button Classes="icon" Content="&#xE72C;" Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh the list of log files" />
+        <Button Content="Open folder" Classes="quiet small" Command="{Binding OpenFolderCommand}" />
+      </StackPanel>
+      <ListBox Classes="flush" ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}" />
+    </DockPanel>
+    <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+    <TextBox Grid.Column="2"
+             Classes="log"
+             Margin="6"
+             IsReadOnly="True"
+             AcceptsReturn="True"
+             Text="{Binding Preview}" />
+  </Grid>
+</UserControl>

@@ -1,0 +1,185 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RaceForge.Studio.ViewModels"
+        xmlns:dock="using:Dock.Avalonia.Controls"
+        x:Class="RaceForge.Studio.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="WoW RaceForge Studio"
+        Icon="avares://RaceForge.Studio/Assets/raceforge-icon.png"
+        Width="1600"
+        Height="940"
+        MinWidth="1100"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource StudioGraphite}">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+    <KeyBinding Gesture="F1" Command="{Binding HelpKeysCommand}" />
+  </Window.KeyBindings>
+  <Window.Styles>
+    <Style Selector="WrapPanel.tools > Button">
+      <Setter Property="Margin" Value="0,2,6,2" />
+    </Style>
+    <Style Selector="WrapPanel.tools > Border.vrule">
+      <Setter Property="Margin" Value="4,2,10,2" />
+      <Setter Property="Height" Value="20" />
+    </Style>
+    <Style Selector="Button.discord">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.discord /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.discord Image">
+      <Setter Property="RenderTransform" Value="scale(1) rotate(0deg)" />
+      <Setter Property="Opacity" Value="0.92" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="BackEaseOut" />
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.discord:pointerover Image">
+      <Setter Property="RenderTransform" Value="scale(1.22) rotate(-6deg)" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.discord:pressed Image">
+      <Setter Property="RenderTransform" Value="scale(0.86) rotate(5deg)" />
+    </Style>
+  </Window.Styles>
+  <DockPanel>
+    <!-- Brand row: logo, menu, open project -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource HeaderFace}" Padding="14,6,14,6">
+      <Grid ColumnDefinitions="Auto,18,Auto,*,Auto">
+        <Image Height="52" Stretch="Uniform" VerticalAlignment="Center"
+               RenderOptions.BitmapInterpolationMode="HighQuality"
+               Source="avares://RaceForge.Studio/Assets/raceforge-banner.png"
+               ToolTip.Tip="WoW RaceForge Studio" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <Menu VerticalAlignment="Center" Background="Transparent">
+          <MenuItem Header="File">
+            <MenuItem Header="New project" Command="{Binding NewProjectCommand}" />
+            <MenuItem Header="Open project" Command="{Binding OpenProjectCommand}" />
+            <MenuItem Header="Save project" Command="{Binding SaveCommand}" HotKey="Ctrl+S" />
+            <Separator />
+            <MenuItem Header="Import model" Command="{Binding ImportModelCommand}" />
+            <MenuItem Header="Import texture" Command="{Binding ImportTextureCommand}" />
+            <Separator />
+            <MenuItem Header="Settings" Command="{Binding SettingsCommand}" />
+            <Separator />
+            <MenuItem Header="Exit" Command="{Binding ExitCommand}" />
+          </MenuItem>
+          <MenuItem Header="Project">
+            <MenuItem Header="Index files" Command="{Binding IndexCommand}" />
+            <MenuItem Header="Create a playable race" Command="{Binding PlayableRaceCommand}" />
+            <MenuItem Header="Create from selected race" Command="{Binding CreateFromRaceCommand}" />
+            <Separator />
+            <MenuItem Header="Export project files" Command="{Binding ExportProjectCommand}" />
+            <MenuItem Header="Export client package" Command="{Binding ExportClientCommand}" />
+            <MenuItem Header="Export server SQL" Command="{Binding ExportServerCommand}" />
+            <Separator />
+            <MenuItem Header="Open project folder" Command="{Binding OpenProjectFolderCommand}" />
+            <MenuItem Header="Check configured paths" Command="{Binding CheckPathsCommand}" />
+          </MenuItem>
+          <MenuItem Header="Help">
+            <MenuItem Header="How every feature works" Command="{Binding HelpGuideCommand}" />
+            <MenuItem Header="Keybinds" Command="{Binding HelpKeysCommand}" InputGesture="F1" />
+            <Separator />
+            <MenuItem Header="What this build does" Command="{Binding AboutCommand}" />
+          </MenuItem>
+        </Menu>
+        <Button Classes="quiet" Command="{Binding BuyCoffeeCommand}"
+                ToolTip.Tip="Opens buymeacoffee.com/ilusixne in your browser">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="&#x2615;" FontSize="15" VerticalAlignment="Center" />
+            <TextBlock Text="Buy me a coffee" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="discord" Command="{Binding JoinDiscordCommand}" VerticalAlignment="Center"
+                ToolTip.Tip="Join the RaceForge Discord (opens discord.gg/CkV2EYxfMj in your browser)">
+          <Image Source="avares://RaceForge.Studio/Assets/discord-emblem.png" Height="26" RenderTransformOrigin="50%,50%" />
+        </Button>
+        </StackPanel>
+        <Border Grid.Column="4" VerticalAlignment="Center" Padding="12,6" CornerRadius="8"
+                Background="{StaticResource Ink0}" BorderBrush="{StaticResource Line1}" BorderThickness="1"
+                ToolTip.Tip="{Binding Status}">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Classes="icon" Text="&#xE8B7;" Foreground="{StaticResource StudioGold}" FontSize="14" VerticalAlignment="Center" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="PROJECT" FontSize="9" FontWeight="SemiBold" LetterSpacing="1" Foreground="{StaticResource StudioDim}" />
+              <TextBlock Text="{Binding ProjectName}" FontWeight="SemiBold" FontSize="13" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Border Classes="badge ok" VerticalAlignment="Center" IsVisible="{Binding ProjectSaved}">
+              <TextBlock Text="{Binding ProjectState}" />
+            </Border>
+            <Border Classes="badge open" VerticalAlignment="Center" IsVisible="{Binding ProjectDirty}">
+              <TextBlock Text="{Binding ProjectState}" />
+            </Border>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+    <Border DockPanel.Dock="Top" Height="2" Background="{StaticResource GoldRule}" />
+
+    <!-- Command row -->
+    <Border DockPanel.Dock="Top" Classes="bar" Padding="12,5">
+      <WrapPanel Classes="tools" Orientation="Horizontal">
+        <Button Classes="accent tool" Command="{Binding NewProjectCommand}" ToolTip.Tip="Start a new race project">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE710;" /><TextBlock Text="New" /></StackPanel>
+        </Button>
+        <Button Classes="quiet tool" Command="{Binding OpenProjectCommand}" ToolTip.Tip="Open a race project folder">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE8E5;" /><TextBlock Text="Open" /></StackPanel>
+        </Button>
+        <Button Classes="accent tool" Command="{Binding SaveCommand}" ToolTip.Tip="Save the open project. Ctrl+S does the same">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE74E;" /><TextBlock Text="Save" /></StackPanel>
+        </Button>
+        <Border Classes="vrule" />
+        <Button Classes="quiet tool" Command="{Binding ImportModelCommand}" ToolTip.Tip="Open an .m2, .obj, or .stl of your own">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE8B5;" /><TextBlock Text="Import model" /></StackPanel>
+        </Button>
+        <Button Classes="quiet tool" Command="{Binding ImportTextureCommand}" ToolTip.Tip="Bring a texture into the project">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE8B9;" /><TextBlock Text="Import texture" /></StackPanel>
+        </Button>
+        <Button Classes="quiet tool" Command="{Binding IndexCommand}" ToolTip.Tip="Index the files in the configured folders">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE721;" /><TextBlock Text="Index files" /></StackPanel>
+        </Button>
+        <Border Classes="vrule" />
+        <Button Classes="quiet tool" Command="{Binding PlayableRaceCommand}" ToolTip.Tip="Step by step: turn a model into a playable race">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE77B;" /><TextBlock Text="Create playable race" /></StackPanel>
+        </Button>
+        <Border Classes="vrule" />
+        <Button Classes="quiet tool" Command="{Binding ExportProjectCommand}" ToolTip.Tip="Write the project files">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xEDE1;" /><TextBlock Text="Export files" /></StackPanel>
+        </Button>
+        <Button Classes="quiet tool" Command="{Binding ExportClientCommand}" ToolTip.Tip="Write the client package">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE7F8;" /><TextBlock Text="Export client" /></StackPanel>
+        </Button>
+        <Button Classes="quiet tool" Command="{Binding ExportServerCommand}" ToolTip.Tip="Write the server SQL">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE968;" /><TextBlock Text="Export server" /></StackPanel>
+        </Button>
+        <Border Classes="vrule" />
+        <Button Classes="quiet tool" Command="{Binding CheckPathsCommand}" ToolTip.Tip="Check the folders set in Settings">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE73E;" /><TextBlock Text="Check paths" /></StackPanel>
+        </Button>
+        <Button Classes="quiet tool" Command="{Binding SettingsCommand}" ToolTip.Tip="Client, server, and tool folders">
+          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE713;" /><TextBlock Text="Settings" /></StackPanel>
+        </Button>
+      </WrapPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Ink0}" Padding="12,5" BorderBrush="{StaticResource Line1}" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="Auto,8,*,Auto">
+        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource StudioGood}" IsVisible="{Binding ProjectSaved}" />
+        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource StudioWarn}" IsVisible="{Binding ProjectDirty}" />
+        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource StudioDim}" IsVisible="{Binding !HasProject}" />
+        <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="12" Foreground="{StaticResource StudioMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="3" Text="RaceForge Studio 0.1.0" FontSize="11" Foreground="{StaticResource StudioDim}" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+    <dock:DockControl Layout="{Binding Layout}" Margin="0" />
+  </DockPanel>
+</Window>

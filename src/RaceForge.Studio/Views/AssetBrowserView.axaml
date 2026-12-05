@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:RaceForge.Studio.Models"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             x:Class="RaceForge.Studio.Views.AssetBrowserView"
+             x:DataType="vm:AssetBrowserViewModel"
+             Background="{StaticResource StudioCharcoal}">
+  <UserControl.Styles>
+    <Style Selector="WrapPanel.flow > Button">
+      <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
+    <Style Selector="WrapPanel.flow">
+      <Setter Property="Margin" Value="0,0,-6,-6" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="10,10,10,8">
+      <Grid ColumnDefinitions="Auto,8,*">
+        <TextBlock Classes="label" Text="Source" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="2" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" HorizontalAlignment="Stretch" />
+      </Grid>
+
+      <StackPanel IsVisible="{Binding IsCasc}" Spacing="8">
+        <Grid ColumnDefinitions="*,6,Auto">
+          <TextBox Classes="search" Watermark="Search models, for example dragon or human" Text="{Binding CascQuery}" />
+          <Button Grid.Column="2" Content="Clear" Classes="quiet" Command="{Binding ClearModelSearchCommand}" />
+        </Grid>
+        <Grid ColumnDefinitions="*,6,*,6,Auto">
+          <ComboBox ItemsSource="{Binding ModelKinds}" SelectedItem="{Binding ModelKind}" HorizontalAlignment="Stretch" ToolTip.Tip="Show only one type: playable races, NPCs, mounts, armor pieces, weapons, or world objects" />
+          <ComboBox Grid.Column="2" ItemsSource="{Binding ModelFolders}" SelectedItem="{Binding ModelFolder}" HorizontalAlignment="Stretch" PlaceholderText="Every folder" />
+          <Button Grid.Column="4" Content="All" Classes="quiet" Command="{Binding AllFoldersCommand}" ToolTip.Tip="Every folder and every type" />
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Button Classes="accent tool" Command="{Binding OpenCascCommand}" ToolTip.Tip="Read the model list from the WoW client set in Settings">
+            <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE8B7;" /><TextBlock Text="Open WoW client" /></StackPanel>
+          </Button>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+            <Button Classes="icon" Content="&#xEDE1;" Command="{Binding ExportCascModelCommand}" ToolTip.Tip="Export the selected model as an .obj" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <StackPanel IsVisible="{Binding IsLocal}" Spacing="8">
+        <TextBox Classes="search" Watermark="Search name or path" Text="{Binding Search}" />
+        <ComboBox ItemsSource="{Binding LocalFilters}" SelectedItem="{Binding LocalFilter}" HorizontalAlignment="Stretch" />
+        <WrapPanel Classes="flow">
+          <Button Content="Scan asset folder" Classes="accent" Command="{Binding ScanCommand}" />
+          <Button Content="Refresh" Classes="quiet" Command="{Binding RefreshCommand}" />
+          <Button Content="Copy into project" Classes="quiet" Command="{Binding ImportCommand}" />
+        </WrapPanel>
+      </StackPanel>
+
+      <StackPanel IsVisible="{Binding IsProject}" Spacing="8">
+        <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" HorizontalAlignment="Stretch" />
+        <Button Content="Refresh from database" Classes="quiet" HorizontalAlignment="Left" Command="{Binding RefreshCommand}" />
+      </StackPanel>
+
+      <StackPanel IsVisible="{Binding IsCdn}" Spacing="8">
+        <WrapPanel Classes="flow">
+          <Button Content="Load builds" Classes="accent" Command="{Binding LoadBuildsCommand}" />
+          <Button Content="Look up key" Classes="quiet" Command="{Binding LookupCommand}" />
+        </WrapPanel>
+        <ComboBox ItemsSource="{Binding Builds}" SelectedItem="{Binding SelectedBuild}" HorizontalAlignment="Stretch">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="models:CdnBuild">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBox Watermark="32-character hex encoding key" Text="{Binding CdnKey}" />
+        <WrapPanel Classes="flow">
+          <Button Content="List .m2 files" Classes="accent" Command="{Binding ListCdnModelsCommand}" />
+          <Button Content="Open in viewport" Classes="quiet" Command="{Binding OpenCdnModelCommand}" />
+          <Button Content="Export OBJ" Classes="quiet" Command="{Binding ExportCdnModelCommand}" />
+        </WrapPanel>
+      </StackPanel>
+
+      <StackPanel IsVisible="{Binding IsMpq}" Spacing="8">
+        <Border Classes="well">
+          <TextBlock Classes="mono" Text="{Binding MpqPath}" TextWrapping="Wrap" />
+        </Border>
+        <TextBox Classes="search" Watermark="Filter listfile names" Text="{Binding MpqQuery}" />
+        <WrapPanel Classes="flow">
+          <Button Content="Open" Classes="accent" Command="{Binding OpenMpqEntryCommand}" />
+          <Button Content="Export OBJ" Classes="quiet" Command="{Binding ExportMpqModelCommand}" />
+        </WrapPanel>
+      </StackPanel>
+
+      <TextBlock Classes="status" Text="{Binding Status}" />
+    </StackPanel>
+    <Border DockPanel.Dock="Top" Classes="rule" />
+    <ListBox Classes="flush" ItemsSource="{Binding Visible}" SelectedItem="{Binding Selected}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="models:BrowserRow">
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,1">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0">
+              <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{StaticResource StudioGold}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Kind}" FontSize="11" Foreground="{StaticResource StudioDim}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"
+                       Foreground="{StaticResource StudioMuted}" ToolTip.Tip="{Binding Detail}" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RaceForge.Studio.Views.Dialogs.NoticeWindow"
+        Width="640"
+        SizeToContent="Height"
+        MinHeight="180"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Icon="avares://RaceForge.Studio/Assets/raceforge-icon.png"
+        Background="{StaticResource StudioGraphite}"
+        ExtendClientAreaToDecorationsHint="False">
+  <DockPanel Margin="20">
+    <Button DockPanel.Dock="Bottom"
+            HorizontalAlignment="Right"
+            MinWidth="96"
+            Margin="0,16,0,0"
+            Classes="accent"
+            Content="OK"
+            Click="OnOk" />
+    <Image x:Name="Emblem"
+           DockPanel.Dock="Top"
+           Height="220"
+           Margin="0,0,0,16"
+           Stretch="Uniform"
+           IsVisible="False"
+           Source="avares://RaceForge.Studio/Assets/raceforge-emblem.png" />
+    <TextBlock x:Name="Body"
+               TextWrapping="Wrap"
+               Foreground="{StaticResource StudioText}"
+               FontSize="14" />
+  </DockPanel>
+</Window>

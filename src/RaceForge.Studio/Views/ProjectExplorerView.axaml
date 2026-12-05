@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             xmlns:m="using:RaceForge.Studio.Models"
+             x:Class="RaceForge.Studio.Views.ProjectExplorerView"
+             x:DataType="vm:ProjectExplorerViewModel"
+             Background="{StaticResource StudioCharcoal}">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="10,10,10,8" Spacing="8">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Classes="icon" Content="&#xE72C;" Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh the project tree" />
+        <Button Content="Index files" Classes="quiet" Command="{Binding IndexCommand}" ToolTip.Tip="Index the files in the configured folders" />
+        <Button Content="Show in Explorer" Classes="quiet" Command="{Binding RevealCommand}" ToolTip.Tip="Open the selected item's folder in Windows Explorer" />
+      </StackPanel>
+      <TextBlock Classes="status" Text="{Binding Status}" />
+    </StackPanel>
+    <Border DockPanel.Dock="Top" Classes="rule" />
+    <TreeView Classes="flush" ItemsSource="{Binding Nodes}" SelectedItem="{Binding SelectedNode}">
+      <TreeView.ItemTemplate>
+        <TreeDataTemplate DataType="m:ExplorerNode" ItemsSource="{Binding Children}">
+          <TextBlock Text="{Binding Label}" />
+        </TreeDataTemplate>
+      </TreeView.ItemTemplate>
+    </TreeView>
+  </DockPanel>
+</UserControl>

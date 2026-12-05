@@ -1,0 +1,55 @@
+namespace RaceForge.Studio.Services;
+
+public sealed class StudioSession
+{
+    public StudioSession()
+    {
+        Log = new LogService();
+        Settings = new SettingsService(Log);
+        Database = new DatabaseService(Log);
+        Projects = new ProjectService(Log, Database);
+        LocalAssets = new LocalAssetLibrary(Log, Database);
+        Cdn = new CdnService(Log, Database);
+        CdnModels = new CdnModelCatalog(Cdn);
+        Casc = new CascLocalService();
+        Selection = new SelectionService();
+    }
+
+    public LogService Log { get; }
+    public SettingsService Settings { get; }
+    public DatabaseService Database { get; }
+    public ProjectService Projects { get; }
+    public LocalAssetLibrary LocalAssets { get; }
+    public CdnService Cdn { get; }
+    public CdnModelCatalog CdnModels { get; }
+    public CascLocalService Casc { get; }
+    public SelectionService Selection { get; }
+    /// <summary>Every named .m2 in the open WoW client, once the Models list or the Armor tab has read it.</summary>
+    public IReadOnlyList<Models.CascFileEntry> CascModels { get; set; } = [];
+    /// <summary>The model on screen in the 3D view, or null.</summary>
+    public string? CurrentModelPath { get; set; }
+    public Func<string, string, Task>? Notify { get; set; }
+    public Func<Data.CustomRaceRecord?, Task>? CreateProject { get; set; }
+    public event Action? RaceFileChanged;
+    public event Action<string>? OpenMpqRequested;
+    public event Action? ReloadModelRequested;
+    /// <summary>Help menu: true opens the keybinds page, false the feature guide.</summary>
+    public event Action<bool>? HelpRequested;
+
+    public void NotifyRaceFileChanged() => RaceFileChanged?.Invoke();
+
+    public void RequestOpenMpq(string path) => OpenMpqRequested?.Invoke(path);
+
+    public void RequestReloadModel() => ReloadModelRequested?.Invoke();
+
+    public void RequestHelp(bool keybinds) => HelpRequested?.Invoke(keybinds);
+
+    public void Start()
+    {
+        Directory.CreateDirectory(AppPaths.Root);
+        Log.Info("RaceForge Studio starting.");
+        Settings.Load();
+        Database.Initialize();
+        Log.Info($"Log file: {AppPaths.LogFile}");
+    }
+}

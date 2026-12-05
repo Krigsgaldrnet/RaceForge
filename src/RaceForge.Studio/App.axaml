@@ -1,0 +1,55 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dockTheme="using:Dock.Avalonia.Themes.Fluent"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             xmlns:views="using:RaceForge.Studio.Views"
+             x:Class="RaceForge.Studio.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://RaceForge.Studio/Styles/StudioPalette.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark"
+                               Accent="#E3B15C"
+                               RegionColor="#0C1221"
+                               AltHigh="#070B15"
+                               AltMediumHigh="#CC070B15"
+                               AltMedium="#99070B15"
+                               AltMediumLow="#66070B15"
+                               AltLow="#33070B15"
+                               BaseHigh="#EEE7D8"
+                               BaseMediumHigh="#CCE6E1D6"
+                               BaseMedium="#99C5CEE2"
+                               BaseMediumLow="#66AEBAD6"
+                               BaseLow="#339DB0D8"
+                               ChromeAltLow="#EEE7D8"
+                               ChromeBlackHigh="#FF000000"
+                               ChromeBlackMedium="#CC000000"
+                               ChromeBlackMediumLow="#66000000"
+                               ChromeBlackLow="#33000000"
+                               ChromeDisabledHigh="#27324F"
+                               ChromeDisabledLow="#6E7994"
+                               ChromeGray="#7C87A1"
+                               ChromeHigh="#3A4B74"
+                               ChromeMedium="#131C31"
+                               ChromeMediumLow="#17223B"
+                               ChromeLow="#0E1526"
+                               ChromeWhite="#F4EFE4"
+                               ListLow="#1F9DB0D8"
+                               ListMedium="#339DB0D8" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <dockTheme:DockFluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
+    <StyleInclude Source="avares://RaceForge.Studio/Styles/StudioTheme.axaml" />
+  </Application.Styles>
+  <Application.DataTemplates>
+    <views:StudioViewLocator />
+  </Application.DataTemplates>
+</Application>

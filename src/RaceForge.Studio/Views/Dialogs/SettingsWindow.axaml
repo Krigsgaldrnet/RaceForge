@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RaceForge.Studio.Views.Dialogs.SettingsWindow"
+        Title="Settings"
+        Width="680"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{StaticResource StudioGraphite}">
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock Text="Paths are saved in your local application data. Nothing here is written into the program."
+               TextWrapping="Wrap"
+               Foreground="{StaticResource StudioMuted}" />
+    <TextBlock Text="WoW client install" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBox x:Name="ClientBox" />
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseClient" />
+    </Grid>
+    <TextBlock Text="WoW server install" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBox x:Name="ServerBox" />
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseServer" />
+    </Grid>
+    <TextBlock Text="Local asset folder" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBox x:Name="AssetsBox" />
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseAssets" />
+    </Grid>
+    <TextBlock Text="Default project directory" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBox x:Name="ProjectsBox" />
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseProjects" />
+    </Grid>
+    <Border Classes="rule" />
+    <CheckBox x:Name="TooltipsBox" Content="Show an explanation when the pointer rests on a button or a field" IsChecked="True" />
+    <TextBlock Text="Turn this off once you know the tools. It can be turned back on here at any time."
+               TextWrapping="Wrap"
+               Foreground="{StaticResource StudioMuted}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Cancel" Classes="quiet" MinWidth="96" Click="OnCancel" />
+      <Button Content="Save" Classes="accent" MinWidth="96" Click="OnSave" />
+    </StackPanel>
+  </StackPanel>
+</Window>

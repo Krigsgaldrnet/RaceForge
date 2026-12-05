@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RaceForge.Studio.Views.Dialogs.SavePromptWindow"
+        Title="Unsaved changes"
+        Width="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Icon="avares://RaceForge.Studio/Assets/raceforge-icon.png"
+        Background="{StaticResource StudioGraphite}">
+  <DockPanel Margin="20">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,18,0,0">
+      <Button Content="Save" Classes="accent" MinWidth="120" Click="OnSave" />
+      <Button Content="Close without saving" Classes="quiet" MinWidth="120" Click="OnDiscard" />
+      <Button Content="Cancel" Classes="quiet" MinWidth="96" Click="OnCancel" />
+    </StackPanel>
+    <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource StudioText}"
+               Text="You have unsaved changes. If you close now, you will lose them. Save first? This is the project name, the ChrRaces id, and the notes. Paint, armor, assets, and the other files already stored in the project folder stay either way." />
+  </DockPanel>
+</Window>

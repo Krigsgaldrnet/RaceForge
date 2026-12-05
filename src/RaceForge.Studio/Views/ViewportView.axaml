@@ -1,0 +1,137 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:RaceForge.Studio.Views"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             x:Class="RaceForge.Studio.Views.ViewportView"
+             x:DataType="vm:ViewportViewModel"
+             Background="{StaticResource StudioGraphite}">
+  <UserControl.Styles>
+    <Style Selector="WrapPanel.shelf > StackPanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="4" />
+      <Setter Property="Margin" Value="0,3,14,3" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.group">
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1" />
+      <Setter Property="Foreground" Value="{StaticResource StudioDim}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <Border Grid.Row="0" Classes="bar" Padding="10,4">
+      <WrapPanel Classes="shelf" Orientation="Horizontal">
+        <StackPanel>
+          <TextBlock Classes="group" Text="RACE BODY" />
+          <Button Content="Use as male body" Classes="accent small" Command="{Binding UseMaleCommand}" ToolTip.Tip="Store this model as the male body of the open race" />
+          <Button Content="Use as female body" Classes="accent small" Command="{Binding UseFemaleCommand}" ToolTip.Tip="Store this model as the female body of the open race" />
+          <Button Content="SD" Classes="quiet small" Classes.on="{Binding !EditingHd}" Command="{Binding EditSdCommand}" ToolTip.Tip="The body buttons store the standard detail paths" />
+          <Button Content="HD" Classes="quiet small" Classes.on="{Binding EditingHd}" Command="{Binding EditHdCommand}" ToolTip.Tip="The body buttons store the high detail paths. HD is optional" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="group" Text="SHOW" />
+          <ToggleButton Classes="chip" Content="Texture" IsChecked="{Binding ShowWithTexture}" ToolTip.Tip="Draw the model's texture on the mesh" />
+          <ToggleButton Classes="chip" Content="Wireframe" IsChecked="{Binding Wireframe}" ToolTip.Tip="Gold triangle edges on top of the textured model" />
+          <ToggleButton Classes="chip" Content="Triangles" IsChecked="{Binding ShowTriangles}" ToolTip.Tip="Filled triangles. Off shows vertices only" />
+          <ToggleButton Classes="chip" Content="Skeleton" IsChecked="{Binding ShowSkeleton}" ToolTip.Tip="A line from each bone to its parent" />
+          <ToggleButton Classes="chip" Content="Mesh" IsChecked="{Binding MeshVisible}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="The body mesh" />
+          <ToggleButton Classes="chip" Content="Armor" IsChecked="{Binding ShowArmor}" ToolTip.Tip="Placed armor pieces and attached assets" />
+          <ToggleButton Classes="chip" Content="Paint" IsChecked="{Binding ShowPaint}" ToolTip.Tip="Paint and 3D shapes drawn on the model" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="group" Text="VIEW" />
+          <Button Content="Front" Classes="quiet small" Click="LookFront" />
+          <Button Content="Side" Classes="quiet small" Click="LookSide" />
+          <Button Content="Back" Classes="quiet small" Click="LookBack" />
+          <Button Content="Above" Classes="quiet small" Click="LookAbove" />
+          <Button Content="Reset" Classes="quiet small" Command="{Binding ResetCameraCommand}" ToolTip.Tip="Frame the whole model again" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="group" Text="FILE" />
+          <Button Classes="icon" Content="&#xE72C;" Command="{Binding ReloadCommand}" ToolTip.Tip="Reload the file from disk" />
+          <Button Content="Export OBJ" Classes="quiet small" Command="{Binding ExportObjCommand}" ToolTip.Tip="Write the mesh as an .obj" />
+          <Button Content="Export posed OBJ" Classes="quiet small" Command="{Binding ExportPosedObjCommand}" ToolTip.Tip="Write the mesh in the pose on screen" />
+          <Button Content="Export to WoW 3.3.5" Classes="accent small" Command="{Binding ExportToGameCommand}" ToolTip.Tip="Write this race body as a model the 3.3.5 client loads: paint baked into its textures, drawn armor, placed pieces, assets, effects, and 3D lines added to it, packed into a patch MPQ in the project's Export folder" />
+        </StackPanel>
+      </WrapPanel>
+    </Border>
+
+    <Grid Grid.Row="1" ClipToBounds="True">
+      <Grid Background="Transparent"
+            PointerPressed="OnViewPressed"
+            PointerMoved="OnViewMoved"
+            PointerReleased="OnViewReleased"
+            PointerWheelChanged="OnViewWheel">
+        <views:ModelViewport x:Name="Surface" IsHitTestVisible="False" />
+      </Grid>
+
+      <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="10,7"
+              Background="#B00C1221" BorderBrush="{StaticResource Line1}" BorderThickness="1" CornerRadius="6"
+              IsHitTestVisible="False" IsVisible="{Binding HasMesh}">
+        <StackPanel Spacing="2">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{Binding ModelTitle}" FontWeight="SemiBold" FontSize="13" />
+            <Border Classes="badge ok" VerticalAlignment="Center">
+              <TextBlock Text="{Binding ModelDetailChip}" />
+            </Border>
+          </StackPanel>
+          <TextBlock Classes="mono" Text="{Binding ModelStats}" Foreground="{StaticResource StudioMuted}" FontSize="11" />
+        </StackPanel>
+      </Border>
+
+      <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Padding="10,7"
+              Background="#900C1221" BorderBrush="{StaticResource Line1}" BorderThickness="1" CornerRadius="6"
+              IsHitTestVisible="False">
+        <StackPanel Spacing="2">
+          <TextBlock FontSize="11" Foreground="{StaticResource StudioMuted}" Text="Left drag   turn" />
+          <TextBlock FontSize="11" Foreground="{StaticResource StudioMuted}" Text="Right drag   slide" />
+          <TextBlock FontSize="11" Foreground="{StaticResource StudioMuted}" Text="Wheel   zoom" />
+        </StackPanel>
+      </Border>
+
+      <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12" Padding="12,7"
+              Background="#D00C1221" BorderBrush="{StaticResource StudioBronze}" BorderThickness="1" CornerRadius="6"
+              IsHitTestVisible="False" IsVisible="{Binding HasToolHint}">
+        <TextBlock FontSize="12" Text="{Binding ToolHint}" />
+      </Border>
+
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="460"
+                  IsHitTestVisible="False" IsVisible="{Binding NoMesh}">
+        <TextBlock Classes="icon" Text="&#xF158;" FontSize="44" HorizontalAlignment="Center" Foreground="{StaticResource StudioBronze}" />
+        <TextBlock Classes="title" Text="No model is open" HorizontalAlignment="Center" />
+        <TextBlock Classes="hint" TextAlignment="Center"
+                   Text="Pick a creature, NPC, or character in the Models panel on the left, or use Import Model for an .m2, .obj, or .stl of your own. Any of them can become the body of a race." />
+      </StackPanel>
+    </Grid>
+
+    <Border Grid.Row="2" Classes="bar" Padding="10,6" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="Auto,10,Auto,12,*,12,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="icon" Content="&#xE892;" Command="{Binding PreviousSequenceCommand}" ToolTip.Tip="Previous sequence" />
+          <Button Classes="accent icon" Width="44" Content="{Binding PlayGlyph}" Command="{Binding TogglePlayCommand}" ToolTip.Tip="{Binding PlayTip}" />
+          <Button Classes="icon" Content="&#xE71A;" Command="{Binding StopSequenceCommand}" ToolTip.Tip="Stop and go back to the pose you edit" />
+          <Button Classes="icon" Content="&#xE893;" Command="{Binding NextSequenceCommand}" ToolTip.Tip="Next sequence" />
+        </StackPanel>
+        <ComboBox Grid.Column="2" Width="250" VerticalAlignment="Center"
+                  ItemsSource="{Binding FilteredSequences}" SelectedItem="{Binding SelectedSequence}"
+                  PlaceholderText="Choose an animation" ToolTip.Tip="Sequences stored in this model" />
+        <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="4">
+          <ProgressBar Classes="thin" Minimum="0" Maximum="1" Value="{Binding PlaybackProgress}" />
+          <TextBlock Text="{Binding FileSequenceNote}" FontSize="11" Foreground="{StaticResource StudioMuted}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileSequenceNote}" />
+        </StackPanel>
+        <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Classes="mono" Text="{Binding PlaybackClock}" VerticalAlignment="Center" MinWidth="96" TextAlignment="Right" />
+          <CheckBox Content="Loop" IsChecked="{Binding LoopSequence}" VerticalAlignment="Center" />
+          <ComboBox Width="78" ItemsSource="{Binding PlaybackSpeeds}" SelectedItem="{Binding PlaybackSpeedLabel}" VerticalAlignment="Center" ToolTip.Tip="Playback speed" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="3" Background="{StaticResource Ink0}" Padding="12,4">
+      <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource StudioMuted}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+    </Border>
+  </Grid>
+</UserControl>

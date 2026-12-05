@@ -1,0 +1,37 @@
+# Project export
+
+Export project files writes a new folder under the open project's `Exports/` directory. The folder name is the local time, `yyyyMMdd-HHmmss-fff`. The export copies only files that are already on disk. It does not download a race archive, open an MPQ, or rewrite the library snapshot.
+
+## Files that are copied
+
+When the file exists, the export copies:
+
+- `Metadata/race.json`
+- `Armor/slot-offsets.json`
+- `Metadata/model-edits.json`
+
+It also copies the male model, the female model, and each slot model whose path is stored in `slot-offsets.json`, but only when that path is a file on disk. A path is checked as written, then inside the project folder, then inside the configured WoW client folder. The copy keeps the file name under `Models/male`, `Models/female`, or `Models/slots/<slot>`.
+
+A path that is not a file is not copied. The validation report lists it as missing. Source model files are not modified.
+
+## validation.txt
+
+Each export folder contains `validation.txt`.
+
+- The first line is `Result: Ok` or `Result: Failed`.
+- Copied files are listed with their path inside the export folder.
+- Missing required models are the male and female paths from `race.json` that are not files on disk.
+- Missing slot models are stored slot paths that are not files on disk. A missing slot model does not, by itself, make the result Failed.
+- Missing textures are `.blp` paths stored on the race that are not files on disk. Texture files are not copied.
+- Animations are the stored race value. In the library that value is `Unknown`, and the report says `Unknown`. It does not say the animations are present.
+- Missing client dependencies and missing server dependencies are the stored dependency paths that are not files on disk. A stored value of `Unknown` is reported as `Unknown`.
+
+## When the result is Failed
+
+The result is Failed when the project has no `Metadata/race.json`, when that file cannot be read, or when the male or female model path is missing. A Failed export still writes `validation.txt` and still copies the files it does have. Its result line is `Result: Failed`. It does not say success.
+
+The result is Ok only when `race.json` was read and neither required model path is missing.
+
+## Not written
+
+This pass does not write DBC, MPQ, SQL, or C++ files. Client package export and server data export are unchanged and still do not run. The three GitHub source repositories are not modified.
