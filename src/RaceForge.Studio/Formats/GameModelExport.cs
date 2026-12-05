@@ -39,7 +39,8 @@ public static class GameModelExport
         IReadOnlyList<ExportPart> parts,
         string outDirectory,
         string stem,
-        IReadOnlyDictionary<int, uint>? kinds = null)
+        IReadOnlyDictionary<int, uint>? kinds = null,
+        IReadOnlyList<BoneAdjustment>? boneEdits = null)
     {
         var written = new List<string>();
         var md20 = M2Extras.Md20(modelPath, out var tail);
@@ -284,6 +285,58 @@ public static class GameModelExport
         Arr(skinOut, 36, batches.Count, Append(skinOut, batches.SelectMany(item => item).ToArray(), 4));
         U32(skinOut, 44, boneCountMax);
 
+        // ---- external animations, read first so skeleton edits can be written into them
+        var animFiles = new List<(string Name, List<byte> Data, byte[] Original, ushort Id, ushort Sub)>();
+        var missingAnims = 0;
+        if (chunks.TryGetValue("AFID", out var afid))
+        {
+            for (var at = 0; at + 8 <= afid.Length; at += 8)
+            {
+                var animId = BinaryPrimitives.ReadUInt16LittleEndian(afid.AsSpan(at));
+                var subId = BinaryPrimitives.ReadUInt16LittleEndian(afid.AsSpan(at + 2));
+                var id = BinaryPrimitives.ReadUInt32LittleEndian(afid.AsSpan(at + 4));
+                if (id == 0)
+                    continue;
+                var data = fileData(id);
+                var raw = data is null ? null : AnimData(data);
+                if (raw is null)
+                {
+                    missingAnims++;
+                    continue;
+                }
+                animFiles.Add(($"{stem}{animId:D4}-{subId:D2}.anim", [.. raw], raw, animId, subId));
+            }
+        }
+        else
+        {
+            // A 3.3.5 model already names its .anim files after itself (name0004-00.anim): copied under the new name.
+            var folder = Path.GetDirectoryName(modelPath) ?? "";
+            var source = Path.GetFileNameWithoutExtension(modelPath);
+            foreach (var file in Directory.EnumerateFiles(folder, source + "*.anim"))
+            {
+                var suffix = Path.GetFileName(file)[source.Length..];
+                var raw = File.ReadAllBytes(file);
+                ushort.TryParse(suffix.AsSpan(0, Math.Min(4, suffix.Length)), out var animId);
+                ushort.TryParse(suffix.Length >= 7 ? suffix.AsSpan(5, 2) : "", out var subId);
+                animFiles.Add((stem + suffix, [.. raw], raw, animId, subId));
+            }
+        }
+
+        // ---- skeleton edits from the Skeleton tab, written into every animation
+        var baked = "";
+        if (boneEdits is { Count: > 0 } && boneEdits.Any(edit => !edit.IsBindPose))
+        {
+            var sequences = M2Parser.Parse(modelPath).Mesh?.Sequences ?? [];
+            var (changed, note) = SkeletonBake.Apply(m, md20, boneEdits, sequences, index =>
+            {
+                var sequence = sequences[index];
+                var file = animFiles.FindIndex(item => item.Id == sequence.Id && item.Sub == sequence.VariationIndex);
+                return file < 0 ? null : (animFiles[file].Original, animFiles[file].Data);
+            });
+            if (changed > 0)
+                baked = $", skeleton edits written into {changed} bone track(s){note}";
+        }
+
         // ---- bounds, then write
         var min = new Vector3(float.MaxValue);
         var max = new Vector3(float.MinValue);
@@ -310,51 +363,20 @@ public static class GameModelExport
         written.Add(outModel);
         written.Add(outSkin);
 
-        // ---- external animations
-        var anims = 0;
-        var missingAnims = 0;
-        if (chunks.TryGetValue("AFID", out var afid))
+        foreach (var anim in animFiles)
         {
-            for (var at = 0; at + 8 <= afid.Length; at += 8)
-            {
-                var animId = BinaryPrimitives.ReadUInt16LittleEndian(afid.AsSpan(at));
-                var subId = BinaryPrimitives.ReadUInt16LittleEndian(afid.AsSpan(at + 2));
-                var id = BinaryPrimitives.ReadUInt32LittleEndian(afid.AsSpan(at + 4));
-                if (id == 0)
-                    continue;
-                var data = fileData(id);
-                var raw = data is null ? null : AnimData(data);
-                if (raw is null)
-                {
-                    missingAnims++;
-                    continue;
-                }
-                var file = Path.Combine(outDirectory, $"{stem}{animId:D4}-{subId:D2}.anim");
-                File.WriteAllBytes(file, raw);
-                written.Add(file);
-                anims++;
-            }
+            var file = Path.Combine(outDirectory, anim.Name);
+            File.WriteAllBytes(file, anim.Data.ToArray());
+            written.Add(file);
         }
-        else
-        {
-            // A 3.3.5 model already names its .anim files after itself: copy them under the new name.
-            var folder = Path.GetDirectoryName(modelPath) ?? "";
-            var source = Path.GetFileNameWithoutExtension(modelPath);
-            foreach (var file in Directory.EnumerateFiles(folder, source + "*.anim"))
-            {
-                var target = Path.Combine(outDirectory, stem + Path.GetFileName(file)[source.Length..]);
-                File.Copy(file, target, overwrite: true);
-                written.Add(target);
-                anims++;
-            }
-        }
+        var anims = animFiles.Count;
 
         var check = M2Parser.Parse(outModel);
         if (check.Mesh is null || check.Mesh.VertexCount != vertexCount + extraVertices)
             return (false, $"The written model did not read back. {check.Message}", written);
         var message = $"{Path.GetFileName(outModel)}: version 264, {vertexCount + extraVertices:N0} vertices ({extraVertices:N0} added in {parts.Count} parts), {records.Count} textures, {anims} .anim files"
             + (missingAnims > 0 ? $" ({missingAnims} animation files were not in the client and are left out)" : "")
-            + (removed > 0 ? $", {removed} hidden triangles left out" : "") + ".";
+            + (removed > 0 ? $", {removed} hidden triangles left out" : "") + baked + ".";
         return (true, message, written);
     }
 
@@ -418,7 +440,7 @@ public static class GameModelExport
     }
 
     /// <summary>Adds bytes at the end, aligned, and returns where they start.</summary>
-    private static int Append(List<byte> target, byte[] data, int align = 16)
+    internal static int Append(List<byte> target, byte[] data, int align = 16)
     {
         while (target.Count % align != 0)
             target.Add(0);

@@ -1343,6 +1343,25 @@ public static class SmokeTest
             Fail("a skeleton edit was not laid over the playing sequence");
             return false;
         }
+        // Written into the model with a move and a turn (as Export to WoW 3.3.5 does), it plays exactly what the view shows: the translation keys
+        // are shifted, and the bone that had no rotation keys gets one.
+        BoneAdjustment[] bake = [new BoneAdjustment { Index = 0, TranslationX = 0.5f, RotationZ = 30 }];
+        var trackedBytes = File.ReadAllBytes(Path.Combine(folder, "tracked.m2"));
+        var bakedBytes = new List<byte>(trackedBytes);
+        var baked = SkeletonBake.Apply(bakedBytes, trackedBytes, bake, parsed.Mesh.Sequences, _ => null);
+        File.WriteAllBytes(Path.Combine(folder, "baked.m2"), bakedBytes.ToArray());
+        File.Copy(Path.Combine(folder, "tracked00.skin"), Path.Combine(folder, "baked00.skin"), overwrite: true);
+        var bakedMesh = M2Parser.Parse(Path.Combine(folder, "baked.m2")).Mesh;
+        foreach (var ms in new uint[] { 0, 400, 1000 })
+        {
+            var want = BoneTrackPlayback.At(parsed.Mesh, 0, ms, bake);
+            var got = bakedMesh is null ? null : BoneTrackPlayback.At(bakedMesh, 0, ms);
+            if (baked.Tracks != 2 || want is null || got is null || want.Positions.Zip(got.Positions).Any(pair => MathF.Abs(pair.First - pair.Second) > 0.002f))
+            {
+                Fail($"the exported model does not play the skeleton edit as the view does at {ms} ms ({baked.Tracks} tracks).");
+                return false;
+            }
+        }
         var lines = SkeletonMarks.Lines(parsed.Mesh.Bones, end.Joints, [new Vector3(1f, 0f, 0f)]);
         if (lines.Length < 12)
         {

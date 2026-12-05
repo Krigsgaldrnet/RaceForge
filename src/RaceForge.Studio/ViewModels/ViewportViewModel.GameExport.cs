@@ -198,7 +198,9 @@ public sealed partial class ViewportViewModel
                 AddMeshPart(parts, mesh, world, anchor, $"{clientFolder}\\{stem}_asset{asset.Id}.blp", asset.Effect, Disk);
             }
 
-            var result = GameModelExport.Write(_path, FileData, names, _erased, parts, outDirectory, stem, kinds);
+            // The bone moves saved on the Skeleton tab go into every animation, as the view plays them.
+            var boneEdits = SkeletonPose.Load(_session.Projects.DirectoryPath, _path);
+            var result = GameModelExport.Write(_path, FileData, names, _erased, parts, outDirectory, stem, kinds, boneEdits);
             if (!result.Ok)
             {
                 GameExportStatus = result.Message;
