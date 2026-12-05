@@ -5,18 +5,16 @@ client's own `Character\Human\Male\HumanMale.m2` (v264, from `C:\Ascension Local
 
 ## 1. Skin colors, and equipped gear on the body (most important)
 
-**Now:** the export turns texture kind 1 (body skin) and 6 (hair) into fixed files. That also stops the 3.3.5 client
-from painting equipped chest, legs, gloves, boots and bracers onto the body, because it composes those item textures into
-the kind 1 skin.
+**Done (December 5):** the export keeps kinds 1 (body skin) and 6 (hair) as the client fills them, like the 3.3.5
+client's own races, so skin colors and equipped chest, legs, gloves, boots and bracers still show on the body. Retail
+kinds above 13 now point at kind 1 as well.
+- Paint on the skin or hair is baked into every color the client has for that texture (the Skin variation list) and
+  written as `Character\<Race>\<Gender>\<Race><Gender>Skin00_<NN>.blp` (or `Hair00_<NN>`), packed in the same MPQ.
+- With no paint, nothing is written for them: CharSections can point at an existing race's skins.
 
-**Fix:** keep kinds 1 and 6 as the game fills them, and give the client the skins through `CharSections.dbc` instead:
-- For every skin color the body has (the Skin variation list), bake the visible paint into that color's skin and write it as
-  `Character\<Race>\<Gender>\<Race><Gender>Skin00_<NN>.blp`; the same for face, hair, and underwear sections when painted.
-- Write the matching CharSections rows (race, sex, section, variation, color, texture paths) when the DBC export runs.
-- The texture layout is the same: the Classic and 3.3.5 bodies share one UV layout, so a 512 or 1024 skin composes the same
-  as the 256 one the old client ships.
-
-Needs the DBC step (not written yet, by choice).
+**Still to do:** write the matching CharSections rows (race, sex, section, variation, color, texture paths) when the DBC
+export runs. Face and underwear sections are composed over the skin by the client, so paint under them is hidden in game.
+The Classic and 3.3.5 bodies share one UV layout, so a 512 or 1024 skin composes the same as the 256 one the old client ships.
 
 ## 2. Race data rows
 

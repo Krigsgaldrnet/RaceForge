@@ -75,7 +75,7 @@ public sealed partial class ViewportViewModel
     private static string DefaultShapeFor(string slotId) => slotId switch
     {
         "head" => "helmet",
-        "shoulder" => "shoulder",
+        "shoulder" or "shoulder-right" => "shoulder",
         "waist" => "buckle",
         "mainhand" or "ranged" or "sheath-main" or "sheath-hip-left" or "sheath-hip-right" => "sword",
         "offhand" or "sheath-off" or "sheath-shield" => "shield",
@@ -88,6 +88,7 @@ public sealed partial class ViewportViewModel
         var wanted = DefaultShapeFor(_selectedSlot.Id);
         SelectedTestShape = TestShapes.All.First(shape => shape.Id == wanted);
         OnPropertyChanged(nameof(SlotIsSheath));
+        OnPropertyChanged(nameof(SlotIsShoulder));
         NotifyArmorFields();
     }
 

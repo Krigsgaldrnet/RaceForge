@@ -37,6 +37,7 @@ public sealed class CascLocalService : IDisposable
     private readonly object _gate = new();
     private CascStorage? _storage;
     private byte[]? _rootBytes;
+    private string? _dataDir;
     private Dictionary<string, CascFileEntry> _byName = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, CascFileEntry> _byId = new(StringComparer.OrdinalIgnoreCase);
 
@@ -70,6 +71,7 @@ public sealed class CascLocalService : IDisposable
             }
 
             _storage = storage;
+            _dataDir = Path.Combine(installPath, "Data", "data");
             if (storage.Config.VfsRoot is null)
             {
                 var version = storage.Build.Version;
@@ -175,6 +177,40 @@ public sealed class CascLocalService : IDisposable
                 }
             }
             return present;
+        }
+    }
+
+    /// <summary>
+    /// The bytes of <paramref name="fileDataId"/> with every encrypted BLTE chunk left as zeros, for tables such as
+    /// ItemDisplayInfo whose newest rows are encrypted. WdcTable skips the encrypted sections, so the zeros are never read.
+    /// </summary>
+    public byte[]? ReadSkippingEncrypted(uint fileDataId)
+    {
+        lock (_gate)
+        {
+            if (_storage is null || _rootBytes is null || _dataDir is null)
+                return null;
+            foreach (var content in WoWRoot.ContentKeysFor(_rootBytes, fileDataId) ?? [])
+            {
+                if (!TryEncoding(content, out var encoding) || !_storage.Contains(encoding))
+                    continue;
+                try
+                {
+                    return _storage.Read(encoding);
+                }
+                catch (CascEncryptedContentException)
+                {
+                }
+                if (!_storage.Index.TryGetLocation(encoding, out var at))
+                    return null;
+                var archive = Path.Combine(_dataDir, $"data.{at.ArchiveIndex:D3}");
+                using var stream = File.OpenRead(archive);
+                stream.Position = at.Offset;
+                var envelope = new byte[at.Size];
+                stream.ReadExactly(envelope);
+                return BlteChunks.Decode(envelope.AsSpan(30).ToArray());
+            }
+            return null;
         }
     }
 

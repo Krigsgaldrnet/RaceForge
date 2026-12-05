@@ -13,7 +13,7 @@ public static class AutoAttach
     /// <summary>Slots that hold a 3D piece in the game, plus the belt buckle.</summary>
     public static IReadOnlyList<string> Slots { get; } =
     [
-        "head", "shoulder", "back", "chest", "waist", "mainhand", "offhand", "ranged",
+        "head", "shoulder", "shoulder-right", "back", "chest", "waist", "mainhand", "offhand", "ranged",
         "sheath-main", "sheath-off", "sheath-shield", "sheath-hip-left", "sheath-hip-right"
     ];
 
@@ -21,6 +21,7 @@ public static class AutoAttach
     {
         "head" => "Head",
         "shoulder" => "ShoulderL",
+        "shoulder-right" => "ShoulderR",
         "waist" => "Waist",
         _ => null
     };
@@ -119,6 +120,7 @@ public static class AutoAttach
         {
             "head" => Band(0.9f, 1f, 0, 0),
             "shoulder" => Band(0.74f, 0.84f, 1, 0),
+            "shoulder-right" => Band(0.74f, 0.84f, -1, 0),
             "chest" => Band(0.62f, 0.74f, 0, 1),
             "back" or "sheath-main" or "sheath-off" or "sheath-shield" => Band(0.6f, 0.78f, 0, -1),
             "waist" => Band(0.5f, 0.57f, 0, 1),

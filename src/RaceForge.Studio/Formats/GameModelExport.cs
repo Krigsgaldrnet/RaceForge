@@ -38,7 +38,8 @@ public static class GameModelExport
         IReadOnlySet<TriangleKey>? erased,
         IReadOnlyList<ExportPart> parts,
         string outDirectory,
-        string stem)
+        string stem,
+        IReadOnlyDictionary<int, uint>? kinds = null)
     {
         var written = new List<string>();
         var md20 = M2Extras.Md20(modelPath, out var tail);
@@ -101,6 +102,8 @@ public static class GameModelExport
             var name = length > 1 && nameAt + length <= md20.Length ? Encoding.ASCII.GetString(md20, nameAt, length - 1) : "";
             if (textureNames.TryGetValue(i, out var given))
                 records.Add((0, flags, given));
+            else if (kinds is not null && kinds.TryGetValue(i, out var kind))
+                records.Add((kind, flags, "")); // a texture the client fills in, such as the body skin
             else
                 records.Add((type, flags, name));
         }

@@ -41,6 +41,7 @@ public static class M2Extras
     {
         "head" => 11,
         "shoulder" => 6,
+        "shoulder-right" => 5,
         "back" => 12,
         "chest" => 34,
         "mainhand" => 1,

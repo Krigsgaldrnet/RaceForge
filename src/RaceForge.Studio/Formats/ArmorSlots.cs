@@ -35,7 +35,8 @@ public sealed record ArmorSlot(string Id, string Label)
         new("sheath-off", "Sheath: off hand on the back"),
         new("sheath-shield", "Sheath: shield on the back"),
         new("sheath-hip-left", "Sheath: left hip"),
-        new("sheath-hip-right", "Sheath: right hip")
+        new("sheath-hip-right", "Sheath: right hip"),
+        new("shoulder-right", "Shoulder: second (right)")
     ];
 
     public bool IsSheath => Id.StartsWith("sheath-", StringComparison.Ordinal);

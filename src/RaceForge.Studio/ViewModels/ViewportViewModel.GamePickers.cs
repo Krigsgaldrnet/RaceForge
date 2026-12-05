@@ -65,7 +65,7 @@ public sealed partial class ViewportViewModel
         "wrist" => "tex:wrist",
         "hands" => "tex:hands",
         "head" => "item/objectcomponents/head/",
-        "shoulder" => "item/objectcomponents/shoulder/",
+        "shoulder" or "shoulder-right" => "item/objectcomponents/shoulder/",
         "waist" => "item/objectcomponents/waist/",
         "back" => "item/objectcomponents/cape/",
         "offhand" or "sheath-off" or "sheath-shield" => "item/objectcomponents/shield/",
@@ -147,6 +147,8 @@ public sealed partial class ViewportViewModel
             _showArmor = true;
             OnPropertyChanged(nameof(ShowArmor));
         }
+        if (slot.Id == "shoulder" && TwoShoulders)
+            PairShoulder(replaceModel: true);
         RefreshSlotFields();
         SceneChanged?.Invoke();
         SlotStatus = swapping
@@ -206,7 +208,7 @@ public sealed partial class ViewportViewModel
         if (found is null && GameModelPickerViewModel.SaveTextureBeside(_session, modelPath))
             found = BlpImage.Decode(sibling).Image;
         // A miss is only final once the client's name list is read.
-        if (found is not null || GameTextures.IsReady)
+        if (found is not null || (GameTextures.IsReady && ItemTextures.IsReady))
             _pieceTextures[modelPath] = found;
         return found;
     }

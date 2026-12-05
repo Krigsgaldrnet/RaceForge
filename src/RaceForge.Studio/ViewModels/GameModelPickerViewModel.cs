@@ -228,8 +228,11 @@ public sealed class GameModelPickerViewModel : ObservableObject
     private DecodedTexture? PreviewTextureFor(string name, string local)
     {
         var sibling = Path.ChangeExtension(local, ".blp");
+        // An item's own texture from the display table replaces an older guess saved beside it.
+        if (ItemTextures.ForNow(_session, local).Count > 0 && SaveTextureBeside(_session, local, wait: true))
+            return BlpImage.Decode(sibling).Image;
         var image = File.Exists(sibling) ? BlpImage.Decode(sibling).Image : null;
-        return image ?? (SaveTextureBeside(_session, local) ? BlpImage.Decode(sibling).Image : null);
+        return image ?? (SaveTextureBeside(_session, local, wait: true) ? BlpImage.Decode(sibling).Image : null);
     }
 
     /// <summary>
@@ -237,12 +240,13 @@ public sealed class GameModelPickerViewModel : ObservableObject
     /// and a copy into the project find it too: first a texture stored in the model, then ones named like it.
     /// A name is skipped when this client does not hold the file. False when none is found.
     /// </summary>
-    public static bool SaveTextureBeside(StudioSession session, string local)
+    public static bool SaveTextureBeside(StudioSession session, string local, bool wait = false)
     {
         if (!session.Casc.CanExtract)
             return false;
         GameTextures.Warm();
         var tries = M2Parser.TextureFiles(local).Select(stored => new ModelName(stored.FileDataId, $"{Path.GetFileNameWithoutExtension(local)}.txid{stored.Slot}.blp")).Take(4).ToList();
+        tries.InsertRange(0, (wait ? ItemTextures.ForNow(session, local) : ItemTextures.For(session, local)).Take(4));
         if (GameTextures.GamePath(local) is { } game)
             tries.AddRange(GameTextures.NamedLike(game).Take(16));
         foreach (var file in tries)

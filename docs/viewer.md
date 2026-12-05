@@ -89,3 +89,14 @@ Help in the Inspector has a How it works page for every feature and a Keybinds p
 - The asset move arrows are 9% of the model's size (were 22%).
 - Export to WoW 3.3.5 (`Formats/GameModelExport.cs`, `ViewModels/ViewportViewModel.GameExport.cs`) writes `Export/Client/Creature/<Project><Male|Female>/`: a version 264 MD20 (a retail MD21 is unwrapped; particles and ribbons are dropped), one skin with the body's submeshes plus one submesh, bone combo range, and batch per added part, `.anim` files (retail AFM2 payloads), and full-color BLP textures (encoding 3) with the paint baked in. Drawn armor vertices copy the bone weights of the body vertex under them; placed pieces and assets are held by one body vertex; 3D lines by the nearest one. Erased triangles stay out. Everything is packed into `Export/patch-<name>.MPQ`.
 - Checked: the human male export read back with the app's parser, an offline structure check (array bounds, skin indices, bone combos, batch references), all 15,458 external animation tracks inside their .anim files, and the MPQ read back byte for byte. Not checked: loading it in the 3.3.5 client. Retail texture kinds above 13 wear the body skin. The model's own Position/Rotation/Scale edits are not applied to the export, and the CreatureDisplayInfo and CreatureModelData rows are not written.
+
+## Helm, shoulder and creature textures; two shoulders (December 5, later)
+
+- Helms, shoulders, weapons and creature models from the client now get the texture the game gives them. The app reads
+  ItemDisplayInfo (ModelResourcesID and ModelMaterialResourcesID), ModelFileData, TextureFileData, CreatureDisplayInfo and
+  CreatureModelData straight from the local CASC archives. Those tables have encrypted sections; `BlteChunks` decodes the
+  blob with the encrypted chunks left as zeros, and WdcTable already skips encrypted sections, so every other row is read.
+  The newest (encrypted) items still fall back to a texture named like the model.
+- Armor tab, Shoulder: choose 1 or 2 shoulders. The second one is the new `shoulder-right` slot (attachment 5, ShoulderR),
+  filled with the game's matching rshoulder/lshoulder model at the mirrored spot, or a mirror of the same model.
+  It is stored, drawn, checked and exported like every other slot.

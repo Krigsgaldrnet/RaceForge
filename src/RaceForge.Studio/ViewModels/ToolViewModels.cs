@@ -1734,7 +1734,7 @@ public sealed partial class ViewportViewModel : Document
         }
     }
 
-    public bool UsesAttachPoint => _selectedSlot.Id is "head" or "shoulder";
+    public bool UsesAttachPoint => _selectedSlot.Id is "head" or "shoulder" or "shoulder-right";
 
     public float[] SkeletonLines => _showSkeleton ? _skeletonLines : [];
 

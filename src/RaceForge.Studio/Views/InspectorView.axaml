@@ -336,6 +336,13 @@
               <TextBlock Classes="section" Text="ARMOR PIECE" />
               <ComboBox ItemsSource="{Binding ArmorSlotChoices}" SelectedItem="{Binding SelectedArmorSlot, Mode=TwoWay}" IsEnabled="{Binding CanEditSlots}" />
               <TextBlock Classes="hint" Text="{Binding SlotHelp}" />
+              <StackPanel Spacing="4" IsVisible="{Binding SlotIsShoulder}">
+                <TextBlock Classes="hint" Text="Shoulder pieces on this race: 1 (left only) or 2 (left and right). With 2, the right one is the game's matching right piece, or a mirror of the left one." />
+                <WrapPanel Classes="flow">
+                  <RadioButton GroupName="ShoulderCount" Content="1 shoulder" IsChecked="{Binding OneShoulder}" Margin="0,0,18,0" />
+                  <RadioButton GroupName="ShoulderCount" Content="2 shoulders" IsChecked="{Binding TwoShoulders}" />
+                </WrapPanel>
+              </StackPanel>
             </StackPanel>
           </Border>
 

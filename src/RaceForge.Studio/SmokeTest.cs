@@ -1757,6 +1757,32 @@ public static class SmokeTest
             Fail("the game model list matched the wrong names: " + string.Join(", ", pickerMatches));
             return false;
         }
+        // BLTE: a plain chunk, a zlib chunk and an encrypted chunk that reads as zeros.
+        static byte[] BlteChunk(char mode, byte[] body) => [(byte)mode, .. body];
+        var zipped = new MemoryStream();
+        using (var z = new System.IO.Compression.ZLibStream(zipped, System.IO.Compression.CompressionLevel.Fastest, true))
+            z.Write("xyz"u8);
+        var blteChunks = new[] { BlteChunk('N', "ab"u8.ToArray()), BlteChunk('Z', zipped.ToArray()), BlteChunk('E', new byte[9]) };
+        var blteDecoded = new[] { 2, 3, 4 };
+        var blte = new List<byte>("BLTE"u8.ToArray());
+        var blteHeader = 12 + 24 * blteChunks.Length;
+        blte.AddRange([(byte)(blteHeader >> 24), (byte)(blteHeader >> 16), (byte)(blteHeader >> 8), (byte)blteHeader, 0x0F, 0, 0, (byte)blteChunks.Length]);
+        for (var i = 0; i < blteChunks.Length; i++)
+        {
+            var sizes = new byte[24];
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(sizes, (uint)blteChunks[i].Length);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(sizes.AsSpan(4), (uint)blteDecoded[i]);
+            blte.AddRange(sizes);
+        }
+        foreach (var chunk in blteChunks)
+            blte.AddRange(chunk);
+        var blteOut = BlteChunks.Decode([.. blte]);
+        if (!blteOut.SequenceEqual("abxyz\0\0\0\0"u8.ToArray()))
+        {
+            Fail("BLTE decode with an encrypted chunk gave " + Convert.ToHexString(blteOut));
+            return false;
+        }
+
         var armorPieces = new[]
         {
             "item/texturecomponents/torsouppertexture/leather_raid_q_01_black_chest_tu_m.blp",

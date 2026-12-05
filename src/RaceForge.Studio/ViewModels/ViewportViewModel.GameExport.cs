@@ -36,7 +36,9 @@ public sealed partial class ViewportViewModel
             GameExportStatus = "Open a project and its race body first.";
             return;
         }
-        var stem = SafeName(Path.GetFileName(project.TrimEnd('\\', '/'))).Replace(" ", "") + (BodyGender() == 'f' ? "Female" : "Male");
+        var race = SafeName(Path.GetFileName(project.TrimEnd('\\', '/'))).Replace(" ", "");
+        var gender = BodyGender() == 'f' ? "Female" : "Male";
+        var stem = race + gender;
         var clientFolder = $"Creature\\{stem}";
         var clientRoot = Path.Combine(project, "Export", "Client");
         var outDirectory = Path.Combine(clientRoot, "Creature", stem);
@@ -44,6 +46,9 @@ public sealed partial class ViewportViewModel
         {
             if (Directory.Exists(outDirectory))
                 Directory.Delete(outDirectory, recursive: true);
+            var colorFolder = Path.Combine(clientRoot, "Character", race, gender);
+            if (Directory.Exists(colorFolder))
+                Directory.Delete(colorFolder, recursive: true);
             Directory.CreateDirectory(outDirectory);
             string Disk(string clientPath) => Path.Combine(clientRoot, clientPath.Replace('\\', Path.DirectorySeparatorChar));
             byte[]? FileData(uint id)
@@ -58,8 +63,18 @@ public sealed partial class ViewportViewModel
             var names = new Dictionary<int, string>();
             var layers = _paint.Layers.Where(layer => layer.Visible && !layer.IsEmpty).ToList();
             var painted = layers.Count == 0 ? [] : _paint.PaintedCells(layers).ToHashSet();
+            var kinds = new Dictionary<int, uint>();
+            var colorFiles = new List<string>();
             foreach (var texture in _mesh.Textures)
             {
+                // The body skin (1) and hair (6) stay filled in by the client, which also paints worn gear into the skin.
+                // Paint on them goes into one file per skin or hair color, for CharSections rows to name later.
+                if (texture.FileDataId == 0 && texture.Type is 1 or 6)
+                {
+                    if (painted.Contains(texture.Index + 1))
+                        colorFiles.AddRange(BakeColors(texture, layers, race, gender, Disk));
+                    continue;
+                }
                 var name = $"{clientFolder}\\{stem}_tex{texture.Index}.blp";
                 var image = _slotByTexture.TryGetValue(texture.Index, out var slot) && slot < _partTextures.Count ? _partTextures[slot].Image : null;
                 if (image is not null && painted.Contains(texture.Index + 1))
@@ -79,12 +94,8 @@ public sealed partial class ViewportViewModel
             }
 
             // Retail texture kinds above 13 (extra skins) are unknown to the 3.3.5 client: they wear the body skin instead.
-            var skinName = _mesh.Textures.Where(texture => texture.Type == 1 && names.ContainsKey(texture.Index)).Select(texture => names[texture.Index]).FirstOrDefault();
             foreach (var texture in _mesh.Textures.Where(texture => texture.Type > 13 && !names.ContainsKey(texture.Index)))
-            {
-                if (skinName is not null)
-                    names[texture.Index] = skinName;
-            }
+                kinds[texture.Index] = 1;
 
             var parts = new List<ExportPart>();
             var rest = _mesh.Positions;
@@ -187,7 +198,7 @@ public sealed partial class ViewportViewModel
                 AddMeshPart(parts, mesh, world, anchor, $"{clientFolder}\\{stem}_asset{asset.Id}.blp", asset.Effect, Disk);
             }
 
-            var result = GameModelExport.Write(_path, FileData, names, _erased, parts, outDirectory, stem);
+            var result = GameModelExport.Write(_path, FileData, names, _erased, parts, outDirectory, stem, kinds);
             if (!result.Ok)
             {
                 GameExportStatus = result.Message;
@@ -204,13 +215,47 @@ public sealed partial class ViewportViewModel
             {
             }
             GameExportStatus = $"{result.Message} Packed {files.Count} files into Export\\patch-{stem}.MPQ. Put it in the client's Data folder (rename it so it loads last, such as patch-Z.MPQ) and point the race's CreatureModelData row at {clientFolder}\\{stem}.mdx. "
-                + "Textures are fixed in the model, so the creation screen's skin colors do not change it. Particles are not exported.";
+                + "The body skin and hair are left to the client, like the game's own races, so skin colors and worn gear still show. "
+                + (colorFiles.Count > 0
+                    ? $"The paint on them was baked into {colorFiles.Count} color files ({string.Join(", ", colorFiles.Take(2))}{(colorFiles.Count > 2 ? ", ..." : "")}); CharSections rows must name them, which this export does not write yet. "
+                    : "Nothing was painted on them, so the client's skins show as they are. ")
+                + "Particles are not exported.";
             _session.Log.Info(GameExportStatus);
         }
         catch (Exception ex)
         {
             GameExportStatus = $"The export stopped: {ex.Message}";
         }
+    }
+
+    /// <summary>
+    /// Bakes the visible paint into every color the client has for a skin (1) or hair (6) texture and writes each one where
+    /// a CharSections row can name it: Character\Race\Gender\RaceGenderSkin00_NN.blp, or ...Hair00_NN.blp.
+    /// Without the client's color files, the shown texture is baked once as color 00.
+    /// </summary>
+    private List<string> BakeColors(ModelTexture texture, IReadOnlyList<PaintLayer> layers, string race, string gender, Func<string, string> disk)
+    {
+        var written = new List<string>();
+        var game = _path is null ? null : GameTextures.GamePath(_path);
+        var choices = game is null ? [] : GameTextures.Choices(game, texture.Type);
+        var bases = new List<DecodedTexture>();
+        foreach (var choice in choices)
+        {
+            var extracted = _session.Casc.CanExtract ? _session.Casc.ExtractFileData(choice.Id, choice.Path) : null;
+            if (extracted is { Ok: true, CachePath: not null } && BlpImage.Decode(extracted.CachePath).Image is { } decoded)
+                bases.Add(decoded);
+        }
+        if (bases.Count == 0 && _slotByTexture.TryGetValue(texture.Index, out var slot) && slot < _partTextures.Count)
+            bases.Add(_partTextures[slot].Image);
+        var section = texture.Type == 6 ? "Hair" : "Skin";
+        for (var color = 0; color < bases.Count; color++)
+        {
+            var flat = _paint.Flatten(layers, texture.Index + 1, bases[color]);
+            var name = $"Character\\{race}\\{gender}\\{race}{gender}{section}00_{color:D2}.blp";
+            BlpImage.WriteBgra(disk(name), flat.Width, flat.Height, flat.Rgba);
+            written.Add(name);
+        }
+        return written;
     }
 
     /// <summary>Adds a placed model: moved into place, held by one body vertex, with its own texture or a plain gray.</summary>
