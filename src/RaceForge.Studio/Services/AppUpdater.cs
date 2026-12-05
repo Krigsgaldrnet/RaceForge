@@ -43,10 +43,12 @@ public static class AppUpdater
                 return (null, "The published version number could not be read. Nothing was changed.");
             if (version <= Current)
                 return (null, $"You have the latest version ({Current.ToString(3)}).");
+            // The same cache skip, so the installer matches the version just read.
+            var installer = $"{InstallerUrl}?v={version.ToString(3)}&t={DateTime.UtcNow.Ticks}";
             long size = 0;
-            using (var head = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, InstallerUrl), cancel))
+            using (var head = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, installer), cancel))
                 size = head.Content.Headers.ContentLength ?? 0;
-            return (new Release(version, "v" + version.ToString(3), InstallerName, InstallerUrl, size, ""),
+            return (new Release(version, "v" + version.ToString(3), InstallerName, installer, size, ""),
                 $"Version {version.ToString(3)} is available (this is {Current.ToString(3)}).");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
