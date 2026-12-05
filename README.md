@@ -2,6 +2,8 @@
   <img src="docs/media/raceforge-logo.png" alt="RaceForge" width="560">
 </p>
 
+<h3 align="center"><a href="https://github.com/ilusixn/RaceForge/raw/main/download/RaceForge-Setup.exe">⬇️ Download RaceForge Studio for Windows (installer)</a></h3>
+
 <p align="center">
   <b>Make your own playable World of Warcraft race, from body to game files, in one desktop app.</b><br>
   Free to use &middot; Windows &middot; <a href="https://discord.gg/CkV2EYxfMj">RaceForge Discord</a> &middot; <a href="https://buymeacoffee.com/ilusixne">Buy me a coffee</a>
@@ -72,12 +74,12 @@ Click a preview to open the full video.
 
 ### App
 - Projects that remember everything per model, undo and redo, keybinds (F1), and hover tips.
-- **Update** button that installs the newest release.
+- **Update** button that installs the newest GitHub release, once versions are published as releases.
 - Optional Discord status that shows RaceForge Studio on your profile (turn it off in Settings).
 
 ## Install
 
-Download `RaceForge-Setup-<version>.exe` from the [releases](https://github.com/ilusixn/RaceForge/releases) and run it. It installs for your Windows user only, with no admin prompt. On the way it asks for your World of Warcraft folder (retail or your own client); press **Skip** if you want to set it later in Settings.
+[Download RaceForge-Setup.exe](https://github.com/ilusixn/RaceForge/raw/main/download/RaceForge-Setup.exe) (it is kept up to date in [`download/`](download)) and run it. It installs for your Windows user only, with no admin prompt. On the way it asks for your World of Warcraft folder (retail or your own client); press **Skip** if you want to set it later in Settings.
 
 Windows may say "Windows protected your PC" because the installer is not code-signed yet: click **More info**, then **Run anyway**.
 
@@ -108,6 +110,6 @@ RaceForge Studio is **free**. If it helps you, a donation keeps it going: [Buy m
 
 ## License
 
-Copyright (c) 2026 ilusixn. RaceForge Studio is free to use and **source-available, not open source**: republishing it (re-uploads, mirrors, repacks, forks distributed as builds) and monetizing it in any way need **written permission from [ilusixn](https://github.com/ilusixn)**. Get it only from this repository's releases. Full terms in [LICENSE](LICENSE); third-party components in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Copyright (c) 2026 ilusixn. RaceForge Studio is free to use and **source-available, not open source**: republishing it (re-uploads, mirrors, repacks, forks distributed as builds) and monetizing it in any way need **written permission from [ilusixn](https://github.com/ilusixn)**. Get it only from this repository. Full terms in [LICENSE](LICENSE); third-party components in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 RaceForge Studio is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and its assets belong to Blizzard Entertainment, Inc.; RaceForge does not include game files and reads only the client you already have.

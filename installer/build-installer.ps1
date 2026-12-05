@@ -12,3 +12,9 @@ $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFile
 if (-not $iscc) { throw "Inno Setup 6 is not installed: winget install JRSoftware.InnoSetup" }
 & $iscc "/DAppVersion=$version" "/DPublishDir=$((Resolve-Path $PublishDir).Path)" (Join-Path $PSScriptRoot "RaceForge.iss")
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
+# The README links download\RaceForge-Setup.exe on main, so the newest installer is kept there under a fixed name.
+$built = Join-Path $PSScriptRoot "..\artifacts\RaceForge-Setup-$version.exe"
+$download = Join-Path $PSScriptRoot "..\download"
+New-Item -ItemType Directory -Force $download | Out-Null
+Copy-Item $built (Join-Path $download "RaceForge-Setup.exe") -Force
+"Copied to download\RaceForge-Setup.exe. Commit and push it to update the README's download link."

@@ -28,6 +28,8 @@ gh release create v0.2.0 "C:\raceforge creator app\artifacts\RaceForge-win-x64.z
 
 The zip is what the Update button installs; the Setup exe is what new users download.
 
+The README's download link points at `download/RaceForge-Setup.exe` on main. `build-installer.ps1` copies each new installer there; commit and push it to publish it (each copy adds about 40 MB to the repository's history).
+
 ## The installer (RaceForge-Setup-<version>.exe)
 
 `installer\build-installer.ps1` builds it from `artifacts\win-x64` with Inno Setup 6 (`winget install JRSoftware.InnoSetup`), reading the version from the csproj; the script is `installer\RaceForge.iss`. The installer:
