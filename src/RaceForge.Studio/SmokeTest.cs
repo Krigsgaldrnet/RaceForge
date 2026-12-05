@@ -1828,18 +1828,11 @@ public static class SmokeTest
             Fail("a piece following the body does not move with its vertices");
             return false;
         }
-        // The updater reads a GitHub "latest release" answer: version from the tag, the win-x64 zip on github.com only.
-        var releaseJson = """
-            {"tag_name":"v9.4.1","draft":false,"body":"notes","assets":[
-              {"name":"source.tar.gz","browser_download_url":"https://github.com/ilusixn/RaceForge/releases/download/v9.4.1/source.tar.gz","size":5},
-              {"name":"other.zip","browser_download_url":"https://evil.example/other.zip","size":7},
-              {"name":"RaceForge-win-x64.zip","browser_download_url":"https://github.com/ilusixn/RaceForge/releases/download/v9.4.1/RaceForge-win-x64.zip","size":42}]}
-            """;
-        var found = AppUpdater.Parse(releaseJson);
-        if (found is null || found.Version != new Version(9, 4, 1, 0) || found.AssetName != "RaceForge-win-x64.zip" || found.Version <= AppUpdater.Current
-            || AppUpdater.Parse("""{"tag_name":"beta","assets":[]}""") is not null)
+        // The updater reads download/version.txt on main: a version on the first line, with or without a v.
+        if (AppUpdater.ParseVersion("v9.4.1\r\n") != new Version(9, 4, 1, 0) || AppUpdater.ParseVersion("﻿0.2") != new Version(0, 2, 0, 0)
+            || AppUpdater.ParseVersion("beta") is not null || AppUpdater.ParseVersion("v9.4.1")! <= AppUpdater.Current)
         {
-            Fail("the update check did not read a GitHub release right");
+            Fail("the update check did not read the published version right");
             return false;
         }
         // A number typed beside a slider: units and either decimal mark are fine, text without a number changes nothing.

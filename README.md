@@ -74,7 +74,7 @@ Click a preview to open the full video.
 
 ### App
 - Projects that remember everything per model, undo and redo, keybinds (F1), and hover tips.
-- **Update** button that installs the newest GitHub release, once versions are published as releases.
+- **Update** button that installs the newest version from this repository, then restarts the app.
 - Optional Discord status that shows RaceForge Studio on your profile (turn it off in Settings).
 
 ## Install

@@ -12,21 +12,19 @@ Output: `C:\raceforge creator app\artifacts\win-x64\RaceForge.Studio.exe`
 
 The program icon, the window header, and Help → What this build does use the hammer-and-anvil RaceForge logo. The icon sits on the night-blue field. The header and the help dialog show the same logo with the checkerboard removed. The window colors are the same night blue and gold. There is still no setup wizard. The icon is on the published exe.
 
-## Publishing a release (what the in-app Update button installs)
+## Publishing an update (what the README link and the in-app Update button install)
 
-The Update button (top bar, and Help > Check for updates) reads the latest release of https://github.com/ilusixn/RaceForge through the public GitHub API. It installs the first `.zip` asset of that release whose name contains `win-x64` (else the first `.zip`), and only from `github.com`. For it to find anything the repository, or at least its releases, must be public.
+Updates live on the main branch, in `download/`: `RaceForge-Setup.exe` is the installer the README links, and `version.txt` holds its version. The Update button (top bar, and Help > Check for updates) reads `version.txt` from https://raw.githubusercontent.com/ilusixn/RaceForge/main/download/ and, when it is newer than the running app, installs that `RaceForge-Setup.exe`. No GitHub release is needed.
 
-1. Raise `<Version>` in `src/RaceForge.Studio/RaceForge.Studio.csproj` (for example `0.2.0`). The app compares its own version with the release tag, so the tag must be the same number with a `v`: `v0.2.0`.
-2. Publish (command above), close any running copy first.
-3. Zip the folder's contents and create the release:
+1. Raise `<Version>` in `src/RaceForge.Studio/RaceForge.Studio.csproj` (for example `0.2.0`). The app compares its own version with `version.txt`.
+2. Publish (command above); close any running copy first.
+3. Build the installer; it copies itself to `download/RaceForge-Setup.exe` and writes `download/version.txt`:
 
 ```powershell
-Compress-Archive -Path "C:\raceforge creator app\artifacts\win-x64\*" -DestinationPath "C:\raceforge creator app\artifacts\RaceForge-win-x64.zip" -Force
 & "C:\raceforge creator app\installer\build-installer.ps1"
-gh release create v0.2.0 "C:\raceforge creator app\artifacts\RaceForge-win-x64.zip" "C:\raceforge creator app\artifacts\RaceForge-Setup-0.2.0.exe" -R ilusixn/RaceForge --title "RaceForge Studio 0.2.0" --notes "What changed"
 ```
 
-The zip is what the Update button installs; the Setup exe is what new users download.
+4. Commit `download/` and push to main. Each new installer adds about 40 MB to the repository's history.
 
 The README's download link points at `download/RaceForge-Setup.exe` on main. `build-installer.ps1` copies each new installer there; commit and push it to publish it (each copy adds about 40 MB to the repository's history).
 
@@ -41,7 +39,7 @@ The README's download link points at `download/RaceForge-Setup.exe` on main. `bu
 
 Silent install: `RaceForge-Setup-0.2.0.exe /VERYSILENT /WOWFOLDER="C:\Program Files (x86)\World of Warcraft"` (or `/SKIPWOW`).
 
-When someone presses Update, the app downloads the zip to `%TEMP%\RaceForgeUpdate\<tag>`, unpacks it, asks to save the project, closes, and a small script copies the new files over the app folder and starts it again. Settings and projects live in `%LOCALAPPDATA%\RaceForgeStudio` and in the project folders, so they are not touched. If the app folder cannot be written to (for example under Program Files), it says so and points to the releases page instead.
+When someone presses Update, the app downloads `RaceForge-Setup.exe` to `%TEMP%\RaceForgeUpdate\<version>`, checks it is a Windows program, asks to save the project and closes. A small script then runs the installer silently (`/SILENT /SKIPWOW`) into the app's own folder, so a copy run from any folder updates in place, and starts the app again. Settings and projects live in `%LOCALAPPDATA%\RaceForgeStudio` and in the project folders, so they are not touched. If the app folder cannot be written to (for example under Program Files), it says so and points to the download folder instead.
 
 ## How to run
 

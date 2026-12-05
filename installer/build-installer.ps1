@@ -17,4 +17,6 @@ $built = Join-Path $PSScriptRoot "..\artifacts\RaceForge-Setup-$version.exe"
 $download = Join-Path $PSScriptRoot "..\download"
 New-Item -ItemType Directory -Force $download | Out-Null
 Copy-Item $built (Join-Path $download "RaceForge-Setup.exe") -Force
-"Copied to download\RaceForge-Setup.exe. Commit and push it to update the README's download link."
+# The app's Update button compares this with its own version, so raise <Version> in the csproj for each update.
+Set-Content -Path (Join-Path $download "version.txt") -Value $version -Encoding ascii
+"Copied to download\RaceForge-Setup.exe and wrote download\version.txt ($version). Commit and push both to publish the update."

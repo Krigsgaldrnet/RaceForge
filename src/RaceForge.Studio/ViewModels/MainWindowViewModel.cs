@@ -63,7 +63,7 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
     public IRelayCommand ExitCommand { get; }
     public IAsyncRelayCommand CheckUpdatesCommand { get; }
 
-    /// <summary>Looks for a newer release on GitHub and, if you agree, installs it and restarts the app.</summary>
+    /// <summary>Looks for a newer version on GitHub (download/ on main) and, if you agree, installs it and restarts the app.</summary>
     private async Task CheckUpdatesAsync()
     {
         Status = "Checking GitHub for a newer version...";
