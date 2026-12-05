@@ -22,8 +22,22 @@ The Update button (top bar, and Help > Check for updates) reads the latest relea
 
 ```powershell
 Compress-Archive -Path "C:\raceforge creator app\artifacts\win-x64\*" -DestinationPath "C:\raceforge creator app\artifacts\RaceForge-win-x64.zip" -Force
-gh release create v0.2.0 "C:\raceforge creator app\artifacts\RaceForge-win-x64.zip" -R ilusixn/RaceForge --title "RaceForge Studio 0.2.0" --notes "What changed"
+& "C:\raceforge creator app\installer\build-installer.ps1"
+gh release create v0.2.0 "C:\raceforge creator app\artifacts\RaceForge-win-x64.zip" "C:\raceforge creator app\artifacts\RaceForge-Setup-0.2.0.exe" -R ilusixn/RaceForge --title "RaceForge Studio 0.2.0" --notes "What changed"
 ```
+
+The zip is what the Update button installs; the Setup exe is what new users download.
+
+## The installer (RaceForge-Setup-<version>.exe)
+
+`installer\build-installer.ps1` builds it from `artifacts\win-x64` with Inno Setup 6 (`winget install JRSoftware.InnoSetup`), reading the version from the csproj; the script is `installer\RaceForge.iss`. The installer:
+
+- installs for the current user only, into `%LOCALAPPDATA%\Programs\RaceForge Studio`, with no admin prompt, so the Update button can write over it;
+- shows the license, the install folder, a desktop-shortcut choice, and a WoW folder page: retail World of Warcraft (found and filled in when it is in Program Files) or the user's own client, or Skip. Picking `_retail_` is fixed to its parent, the folder with `.build.info`;
+- hands the WoW folder to the app through `installer-wow-folder.txt` in `%LOCALAPPDATA%\RaceForgeStudio`; the app takes it into Settings on its next start and deletes the file;
+- adds a Start menu shortcut and an uninstall entry in Windows Settings; uninstalling leaves settings and projects alone.
+
+Silent install: `RaceForge-Setup-0.2.0.exe /VERYSILENT /WOWFOLDER="C:\Program Files (x86)\World of Warcraft"` (or `/SKIPWOW`).
 
 When someone presses Update, the app downloads the zip to `%TEMP%\RaceForgeUpdate\<tag>`, unpacks it, asks to save the project, closes, and a small script copies the new files over the app folder and starts it again. Settings and projects live in `%LOCALAPPDATA%\RaceForgeStudio` and in the project folders, so they are not touched. If the app folder cannot be written to (for example under Program Files), it says so and points to the releases page instead.
 
