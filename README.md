@@ -1,11 +1,87 @@
-# WoW RaceForge Studio
+<p align="center">
+  <img src="docs/media/raceforge-logo.png" alt="RaceForge" width="560">
+</p>
 
-> **License:** RaceForge Studio is free to use, and contributions (issues, pull requests) are welcome. It is **source-available, not open source**: republishing it (re-uploads, mirrors, repacks, forks distributed as builds) and monetizing it in any way (selling, paywalls, paid tiers, ads, bundling with paid services) are **not allowed without written permission from [ilusixn](https://github.com/ilusixn)**. Get it only from this repository's releases. Read the full terms in [LICENSE](LICENSE); third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Not affiliated with Blizzard Entertainment.
+<p align="center">
+  <b>Make your own playable World of Warcraft race, from body to game files, in one desktop app.</b><br>
+  Free to use &middot; Windows &middot; <a href="https://discord.gg/CkV2EYxfMj">RaceForge Discord</a> &middot; <a href="https://buymeacoffee.com/ilusixne">Buy me a coffee</a>
+</p>
 
+> [!NOTE]
+> **RaceForge Studio is still in development.** Things change often, some parts are rough, and bugs are expected. Reports and pull requests are very welcome (see [Contributing](#contributing)).
 
-Phase 1 is a .NET 8 Avalonia desktop app for creating and indexing a race project. The Models list shows the `.m2` names in the local WoW client. Click a row to draw it in the center view, then export OBJ or use it as a race body. Sequence and bone records are read for M2 version 264 and newer when the records fit. Custom frames can lift, turn, and pose bones. The app does not play bone tracks from an `.anim` file, pack an MPQ, or invent missing race columns.
+RaceForge Studio reads the models of a World of Warcraft client you already have (retail, or your own client such as 3.3.5a, Ascension, or CoA), lets you shape a race on top of one (paint, armor, horns, skeleton, animations, sounds, racials) and writes it out as files the 3.3.5a client loads.
 
-## Build and run
+## See it in action
+
+| Paint and image stamps (tattoos, marks, logos) | Painting on a creature |
+|---|---|
+| ![An ice troll with the RaceForge logo stamped on its back](docs/media/paint-image-stamp.png) | ![A lion with hand-painted marks](docs/media/paint-lion.png) |
+
+| Trying gloves from the game ([video](docs/media/game-gloves.mp4)) | Any model, any animation ([video](docs/media/model-turn.mp4)) |
+|---|---|
+| [![Gloves from the game on a model](docs/media/game-gloves.gif)](docs/media/game-gloves.mp4) | [![A model turning while it animates](docs/media/model-turn.gif)](docs/media/model-turn.mp4) |
+
+| Drawing armor on the body ([video](docs/media/draw-armor.mp4)) | Posing a custom animation ([video](docs/media/custom-animation.mp4)) |
+|---|---|
+| [![Drawing armor plates on an imp](docs/media/draw-armor.gif)](docs/media/draw-armor.mp4) | [![Posing a lion's bones frame by frame](docs/media/custom-animation.gif)](docs/media/custom-animation.mp4) |
+
+Click a preview to open the full video.
+
+## Features
+
+### Find and view models
+- Search every model in your WoW client by name: races, NPCs and creatures, mounts, armor, weapons, spell effects, world objects. Your own `.m2`, `.obj` and `.stl` files work too.
+- Reads retail (CASC) and older (MPQ) clients, retail `MD21` and 3.3.5 `MD20` models, BLP textures, and race and creature skins from the game tables.
+- 3D view with turn, slide, zoom, WASD flying, Front / Side / Back / Above views, wireframe, skeleton, and a T-pose button.
+- Plays the animations stored in the model, with loop and speed.
+- Character look: hair, facial hair, ears and the other customization groups, skin and hair color, like the character creation screen.
+
+### Paint
+- Brush, eraser and color picker, painted straight on the model, with size, opacity, hard edge and matte, metallic or glowing finishes.
+- Mirror left and right, paint through to the far side, layers (skin variations, armor areas, customization choices), soften and sharpen.
+- **Image stamps:** place any PNG, JPG, WebP, BMP or BLP on the body as a tattoo, mark, rune or logo, with size and rotate.
+- 3D lines and spikes for horns, fins and ridges that stand off the body.
+- Right-drag left/right to resize the brush, and type an exact value next to any slider.
+- Save the paint as skin variations (PNG and BLP).
+
+### Armor
+- **Draw armor** on the body: the area you cover becomes a raised plate that follows the body when it moves, with game armor textures on it.
+- Wear items and sets from the game by name or id: helms, shoulders, belts and weapons on their spots, and chests, legs, boots, gloves and bracers painted into the skin the way the game does it.
+- NPC looks for the body's race, Wowhead dressing-room links and WoW Model Viewer `.chr` files.
+- Place and move pieces in the view with arrows and rings, one or two shoulders, and auto attach to the model's attach points.
+
+### Assets and effects
+- Add horns, tusks, tails and other parts from the client or from your own files, and spell effects on the hands, head, chest, back, waist or feet.
+
+### Skeleton and animation
+- Move joints in the view; the skin follows, and your changes play on top of the model's animations.
+- Borrow a race's skeleton and animations for your own body.
+- **Auto animations:** 29 starting animations (stand, walk, run, jump, attacks, and more) made from the skeleton.
+- **Custom animations** frame by frame: move bones by hand or by numbers, save each pose to a frame, then play, insert halfway, hold and reorder frames.
+- Animation roles: assign which sequence the race uses for each action.
+
+### Racials and sounds
+- Find racial spells in the client, a server `.sql` or a `.dbc`/`.db2`, and keep your picks in the project.
+- Give a sound to each voice event (attack, wound, laugh, roar, jump, and the rest).
+
+### Export
+- **Export to WoW 3.3.5:** a version 264 model with its skin and `.anim` files, your paint baked into its textures, drawn armor, pieces, assets, effects and 3D lines added as parts that bend with the bones, your skeleton edits written into every animation, and a `patch-*.MPQ` ready for the client's Data folder.
+- Export GLB (with skeleton and animations), OBJ and posed OBJ.
+- Create playable race: a guided path through the race name, bodies, death sound and export. Export client package and server SQL write the race's files once its data is complete.
+
+### App
+- Projects that remember everything per model, undo and redo, keybinds (F1), and hover tips.
+- **Update** button that installs the newest release.
+- Optional Discord status that shows RaceForge Studio on your profile (turn it off in Settings).
+
+## Install
+
+Download `RaceForge-Setup-<version>.exe` from the [releases](https://github.com/ilusixn/RaceForge/releases) and run it. It installs for your Windows user only, with no admin prompt. On the way it asks for your World of Warcraft folder (retail or your own client); press **Skip** if you want to set it later in Settings.
+
+Windows may say "Windows protected your PC" because the installer is not code-signed yet: click **More info**, then **Run anyway**.
+
+### Build from source
 
 Requires the .NET 8 SDK.
 
@@ -14,56 +90,24 @@ dotnet build RaceForge.Studio.sln
 dotnet run --project src\RaceForge.Studio\RaceForge.Studio.csproj
 ```
 
-The solution file is `RaceForge.Studio.sln`. A headless check of project create, save, reopen, the race index, a temp-folder asset scan, and the M2 fixture parser is:
+A headless self-check:
 
 ```powershell
 dotnet run --project src\RaceForge.Studio\RaceForge.Studio.csproj -- --smoke
 ```
 
-A separate check loads the public NGDP build lists and downloads the current US `wow` build config. It needs the network:
+Settings, the database and logs live in `%LOCALAPPDATA%\RaceForgeStudio`. Building a release and the installer is described in [docs/release.md](docs/release.md); more notes are in [docs](docs).
 
-```powershell
-dotnet run --project src\RaceForge.Studio\RaceForge.Studio.csproj -- --cdn-smoke
-```
+## Contributing
 
-Settings, `raceforge.db`, and `logs\raceforge.log` are stored under `%LOCALAPPDATA%\RaceForgeStudio`. Set `RACEFORGE_APPDATA` to point that folder somewhere else. No machine path is compiled into the app.
+Pull requests are welcome: fixes, features, docs, or just a bug report as an issue. Talk ideas through on the [RaceForge Discord](https://discord.gg/CkV2EYxfMj). By sending a contribution you agree it can be used under the project's license (see [LICENSE](LICENSE)).
 
-## What was verified in the three sources
+## Support the project
 
-Read only. Nothing in those repositories was modified.
-
-- `ilusixn/CustomRacesCoa` (default branch): client source under `WoW/Source`, `CoA`, and `Engine`. `WoW/Source/DB/Rec/ChrRacesRec.h` says ChrRaces has 69 columns and a 276-byte row. `RACES.md` lists ChrRaces ids, including Gilgoblin as id 105, Horde, "New in V1.1". Snagtooth is not named in that file. A path search of the tree found no `Gilgoblin` or `Snagtooth` file name.
-- `ilusixn/Custom-Race-3.3.5a` tag `races-1.9.9-v1.1`: the git tree splits `client/` (models, textures, DBC, glue Lua) from `server/` (`sql/`, `dbc/`, `core/` racial C++). Both `ChrRaces.dbc` files are WDBC with 111 records. Ids 94 and 105 are absent. The release assets `Gilgoblin-V1.1.zip` and `Snagtooth-V1.1.zip` were listed and opened. Gilgoblin's own ChrRaces row is id 105, client file string `Unshackled`, `m_alliance` 1. Snagtooth's row is id 94, client file string `Snagtooth`, `m_alliance` 0, display 999401 for both sexes. Each zip has `client/Data/patch-ZR*.MPQ`, `client/dbc-rows/`, `server/dbc-rows/`, `server/sql/`, and `server/core/`.
-- `ilusixn/azerothcore-wotlk-coa`: `coa-custom-1.9.1` is commit `1b4f337` (2026-10-25). `modules/` has no custom-race module. `apps/coa-custom` is the installer notes. Code search on that default branch returned no `Gilgoblin`, `Snagtooth`, or `CoaCustomRacials`. The README says that branch carries custom races up to 128; that sentence was not re-checked against a ChrRaces file in that repo.
-
-`RACES.md` side and the tag DBC `m_alliance` column disagree for some ids (Taunka 17, Northrend Skeleton 42, Leper Troll 45, Troglodyte 46, Orc id 52, Lost One 125). The app stores the numeric `m_alliance` column and does not rename it to a side.
-
-## My Custom Races
-
-The race library lists 99 rows from the 81 per-race `*-V1.1.zip` files on release `races-1.9.9-v1.1`. Each row keeps the ChrRaces id from that zip. Detail fields are name, race id, faction, male model, female model, model references, animations, customization, armor, armor fit, voice, racial abilities, client dependencies, server dependencies, source files, and compatibility. A missing value is the text `Unknown`. The original JSON for each package key is stored once in SQLite and shown read-only. Opening a race copies that stored snapshot into the open project's `Metadata/race.json`. What can be edited is in `docs/race-fields.md`.
-
-Gilgoblin (`Gilgoblin-V1.1#105`) is id 105, faction id 2, `m_alliance` 1, male model `Character\Unshackled\Male\UnshackledMale.mdx`, female model `Character\Unshackled\Female\UnshackledFemale.mdx`. Racial spells 15001051–15001055 are named in `spell_dbc`. Animations and armor fit are Unknown. The zip's MPQ was not opened.
-
-Snagtooth (`Snagtooth-V1.1#94`) is id 94, faction id 115, `m_alliance` 0. `README.txt` says Alliance and male only. Both display ids are 999401 and both model fields are `custom\snagtooth\snagtooth.mdx`. Armor fit is `client/Data/Retail/Assets/EquipmentFitting/92-0.bin`. Racial spells 15000941–15000945 are Springheel, Snaggletooth Roar, Twitchy, Scurry, and Burrow Hardened. Animations are Unknown.
-
-Animations are Unknown on every row. Armor-fit paths exist for five rows only (Worgen 13, Mag'har Orc 49, Dracthyr 54 and 58, Snagtooth 94); the bins were not parsed. `HD*.dbc` files and every MPQ were not decoded. Release `RACES.md` names Skyborne ids 72 and 77, and those ids have no per-race zip. The full list is in `docs/custom-race-library.md`.
-
-## Asset pipeline
-
-The asset browser can scan a folder chosen in Settings, search that SQLite index offline, and look up a 32-character CDN encoding key for a build returned by `us.version.battle.net`. What that path can and cannot do is in `docs/asset-pipeline.md`.
-
-## Viewport
-
-The Models list searches the local WoW client and draws the model you click, including a retail `MD21` mesh and its sibling skin. Version 264 and newer also read sequence and bone records when the records fit. The Move tab can hide a submesh. Show with texture uses a sibling BLP or a file id stored in the model. Orbit, pan, zoom, a grid, one directional light, and a wireframe toggle are in the viewport. Show mesh, position, rotation, and scale are draw-time edits stored outside the file. Armor slots from Head through Ranged, with Tabard after Ranged, store offsets in the open project and can draw a second model parented to that mesh. Limits are in `docs/viewport.md`, `docs/see-export.md`, `docs/model-editor.md`, and `docs/armor-slots.md`. A generated cube is in `fixtures/wotlk-cube`.
-
-## Export
-
-Export project files writes `Exports/<timestamp>/` in the open project. It copies `Metadata/race.json`, `Armor/slot-offsets.json`, and `Metadata/model-edits.json` when those files exist, and it copies a male, female, or slot model only when that path is a file on disk. `validation.txt` lists the copies and everything missing. Animations stay `Unknown`. The result is Failed when `race.json` is absent or a male or female model path is missing. This pass does not write DBC, MPQ, SQL, or C++ files. Details are in `docs/export.md`.
-
-## What this build does not do
-
-Import model, import texture, armor placement, and skeleton posing work on files already on disk. The Models list reads unencrypted files from the local WoW client. There is no GitHub race-archive download, and no MPQ writer. Encrypted BLTE is reported and not decrypted. Export server writes `race.sql` only when the required columns are already in `race.json`. Copying a model into `Exports/` happens only when that model file is already on disk, as described in `docs/export.md`.
+RaceForge Studio is **free**. If it helps you, a donation keeps it going: [Buy me a coffee](https://buymeacoffee.com/ilusixne). Thank you!
 
 ## License
 
-Copyright (c) 2026 ilusixn. Free to use; republishing and monetization need written permission from ilusixn. See [LICENSE](LICENSE) for the full terms and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the components it uses.
+Copyright (c) 2026 ilusixn. RaceForge Studio is free to use and **source-available, not open source**: republishing it (re-uploads, mirrors, repacks, forks distributed as builds) and monetizing it in any way need **written permission from [ilusixn](https://github.com/ilusixn)**. Get it only from this repository's releases. Full terms in [LICENSE](LICENSE); third-party components in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+RaceForge Studio is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and its assets belong to Blizzard Entertainment, Inc.; RaceForge does not include game files and reads only the client you already have.
