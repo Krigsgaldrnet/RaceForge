@@ -104,6 +104,8 @@ public sealed partial class ViewportViewModel
         OnPropertyChanged(nameof(ArmorTexSizeLabel));
         OnPropertyChanged(nameof(ArmorTexShiftXLabel));
         OnPropertyChanged(nameof(ArmorTexShiftYLabel));
+        OnPropertyChanged(nameof(ArmorTexTurn));
+        OnPropertyChanged(nameof(ArmorTexTurnLabel));
         OnPropertyChanged(nameof(ArmorThickness));
         OnPropertyChanged(nameof(ArmorThicknessLabel));
         OnPropertyChanged(nameof(ArmorSmooth));

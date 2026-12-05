@@ -1503,6 +1503,7 @@ public sealed partial class ViewportViewModel : Document
         _session.RaceFileChanged += () => Dispatcher.UIThread.Post(RefreshModelDetail);
         _session.Casc.RootReady += OnCascRootReady;
         GameTextures.Ready += OnCascRootReady;
+        ItemTextures.Ready += OnItemTexturesReady;
         BindArmor();
         BindSequences();
         BindSounds();
@@ -2039,6 +2040,10 @@ public sealed partial class ViewportViewModel : Document
     private void RefreshTextureChoices(string modelPath)
     {
         var stored = M2Parser.TextureFiles(modelPath);
+        // When the parts name their own textures (a skin, a dress, a hat), one stored file stretched over the whole mesh
+        // is never right, so the box only offers it for models whose parts name none.
+        if (_mesh is not null && _mesh.SubmeshMaterials.Any(material => material.TextureIndex >= 0))
+            stored = [];
         TextureChoices = stored.Count > 1
             ? [new M2Parser.StoredTexture(M2Parser.StoredTexture.EachPart, 0), .. stored]
             : stored;
@@ -2161,19 +2166,55 @@ public sealed partial class ViewportViewModel : Document
         }
     }
 
-    private void RefreshSkinChoices(ModelMesh mesh)
+    /// <summary>
+    /// The files the game can fill a texture type with, one per skin choice. A creature's skins (11 to 13) come from
+    /// CreatureDisplayInfo when a row names the model, the way wow.export lists them; otherwise from the model's folder,
+    /// without the textures the model stores itself (reflection maps and the like).
+    /// </summary>
+    private IReadOnlyList<ModelName> FilledChoices(uint type, string game)
+    {
+        if (type is 11 or 12 or 13 && _path is not null)
+        {
+            var skins = ItemTextures.CreatureSkins(_session, _path);
+            if (skins.Count > 0)
+            {
+                var slot = (int)type - 11;
+                return skins.Select(variation => slot < variation.Length && variation[slot].Id != 0 ? variation[slot] : variation.First(file => file.Id != 0)).ToList();
+            }
+            var own = M2Parser.TextureFiles(_path).Select(stored => stored.FileDataId).ToHashSet();
+            return GameTextures.Choices(game, type).Where(file => !own.Contains(file.Id)).ToList();
+        }
+        return GameTextures.Choices(game, type);
+    }
+
+    private bool RefreshSkinChoices(ModelMesh mesh)
     {
         var main = mesh.Textures.FirstOrDefault(texture => texture.FileDataId == 0 && texture.Type is 1 or 11);
         var game = _path is null ? null : GameTextures.GamePath(_path);
-        var files = main is null || game is null ? [] : GameTextures.Choices(game, main.Type);
+        var files = main is null || game is null ? [] : FilledChoices(main.Type, game);
         if (files.Count == _skinFiles.Count && files.SequenceEqual(_skinFiles))
-            return;
+            return false;
         _skinFiles = files;
         _skinIndex = 0;
         SkinChoices = files.Select(GameTextures.Label).ToList();
         OnPropertyChanged(nameof(SkinChoices));
         OnPropertyChanged(nameof(HasSkinChoices));
         OnPropertyChanged(nameof(SelectedSkin));
+        return true;
+    }
+
+    /// <summary>The creature tables finished loading: a creature opened before gets the skins the game gives it.</summary>
+    private void OnItemTexturesReady()
+    {
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (_mesh is null || !_mesh.Textures.Any(texture => texture.FileDataId == 0 && texture.Type is 11 or 12 or 13))
+                return;
+            RefreshSkinChoices(_mesh);
+            LoadPartTextures();
+            OnPropertyChanged(nameof(PartTextures));
+            SceneChanged?.Invoke();
+        });
     }
 
     /// <summary>The local file for a texture the game fills in, or null. Sets the waiting flag when the index or client is not ready yet.</summary>
@@ -2182,13 +2223,13 @@ public sealed partial class ViewportViewModel : Document
         var game = _path is null ? null : GameTextures.GamePath(_path);
         if (game is null)
             return null;
-        if (!GameTextures.IsReady)
+        if (!GameTextures.IsReady && !(texture.Type is 11 or 12 or 13 && _path is not null && ItemTextures.CreatureSkins(_session, _path).Count > 0))
         {
             GameTextures.Warm();
             _partsWaiting = true;
             return null;
         }
-        var choices = GameTextures.Choices(game, texture.Type);
+        var choices = FilledChoices(texture.Type, game);
         if (choices.Count == 0)
             return null;
         var pick = texture.Type is 1 or 11 or 12 or 13 ? choices[Math.Clamp(_skinIndex, 0, choices.Count - 1)]
@@ -3144,6 +3185,7 @@ public sealed partial class ViewportViewModel : Document
         StopFrameClock();
         _sequenceDuration = 0;
         ShowClock(0);
+        ForgetTPose();
         _adjustments.Clear();
         _adjustments.AddRange(SkeletonPose.Load(_session.Projects.DirectoryPath, _path));
         _skeletonUndo.Clear();
@@ -3164,6 +3206,7 @@ public sealed partial class ViewportViewModel : Document
 
     private void StorePose()
     {
+        ForgetTPose(); // the arms are saved with the edit now
         var directory = _session.Projects.DirectoryPath;
         if (directory is null || _path is null)
             BoneStatus = "The pose is on screen. It is not saved, because no project is open. Import the model to create one.";

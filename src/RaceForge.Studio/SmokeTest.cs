@@ -1777,6 +1777,16 @@ public static class SmokeTest
         foreach (var chunk in blteChunks)
             blte.AddRange(chunk);
         var blteOut = BlteChunks.Decode([.. blte]);
+        // T-pose degrees must rebuild the same turn the way SkeletonPose applies them (Z, then Y, then X).
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.Normalize(new Vector3(0.3f, -0.8f, 0.5f)), 1.1f);
+        var degrees = TPose.Adjustment(0, turn);
+        var rebuilt = Matrix4x4.CreateRotationZ(degrees.RotationZ * MathF.PI / 180) * Matrix4x4.CreateRotationY(degrees.RotationY * MathF.PI / 180) * Matrix4x4.CreateRotationX(degrees.RotationX * MathF.PI / 180);
+        var probe = new Vector3(0.2f, 0.7f, -0.4f);
+        if (Vector3.Distance(Vector3.Transform(probe, rebuilt), Vector3.Transform(probe, turn)) > 1e-4f)
+        {
+            Fail("T-pose bone angles do not rebuild the turn");
+            return false;
+        }
         // Salsa20 keystream for key 00..0f and nonce 01 02 03 04 00 00 00 00, from wow.export's salsa20.js.
         var salsaKey = Convert.FromHexString("000102030405060708090a0b0c0d0e0f");
         var stream = Salsa20.Xor(salsaKey, [1, 2, 3, 4, 0, 0, 0, 0], new byte[80]);

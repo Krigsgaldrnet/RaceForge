@@ -342,14 +342,16 @@ public sealed partial class ModelViewport : OpenGlControlBase
             DeleteSlot(slot);
         _slotGpu.Clear();
         DeleteGrid();
-        if (_arrow is not null)
+        foreach (var shape in new[] { _arrow, _ring })
         {
-            _gl.DeleteVertexArray(_arrow.Vao);
-            _gl.DeleteBuffer(_arrow.Vertices);
-            _gl.DeleteBuffer(_arrow.Triangles);
-            _gl.DeleteBuffer(_arrow.Edges);
-            _arrow = null;
+            if (shape is null)
+                continue;
+            _gl.DeleteVertexArray(shape.Vao);
+            _gl.DeleteBuffer(shape.Vertices);
+            _gl.DeleteBuffer(shape.Triangles);
+            _gl.DeleteBuffer(shape.Edges);
         }
+        _arrow = _ring = null;
         if (_lineProgram != 0)
             _gl.DeleteProgram(_lineProgram);
         if (_backProgram != 0)
@@ -1537,6 +1539,8 @@ public sealed partial class ModelViewport : OpenGlControlBase
     // ---------- move arrows for a selected asset ----------
 
     private Geometry? _arrow;
+    private Geometry? _ring;
+    private const float RingRadius = 0.72f; // share of the arrow length
     private Vector3? _gizmoCenter;
     private float _gizmoLength = 1f;
     private int _gizmoHot = -1;
@@ -1554,13 +1558,66 @@ public sealed partial class ModelViewport : OpenGlControlBase
 
     private static Vector3 GizmoAxis(int axis) => axis == 0 ? Vector3.UnitX : axis == 1 ? Vector3.UnitY : Vector3.UnitZ;
 
-    /// <summary>The arrow within 10 pixels of the pointer: 0 for X, 1 for Y, 2 for Z, or -1.</summary>
+    /// <summary>A point on the ring that turns about <paramref name="axis"/> (0 X, 1 Y, 2 Z), at an angle; increasing angles turn right-handed.</summary>
+    private Vector3 RingPoint(Vector3 center, int axis, float angle)
+    {
+        var u = GizmoAxis((axis + 1) % 3);
+        var v = GizmoAxis((axis + 2) % 3);
+        return center + (u * MathF.Cos(angle) + v * MathF.Sin(angle)) * (_gizmoLength * RingRadius);
+    }
+
+    /// <summary>The ring sample nearest the pointer on screen: its angle and pixel distance.</summary>
+    private (float Angle, double Distance) NearestOnRing(Vector3 center, int axis, Point pointer)
+    {
+        const int samples = 64;
+        var best = (Angle: 0f, Distance: double.MaxValue);
+        Point? last = null;
+        var lastAngle = 0f;
+        for (var i = 0; i <= samples; i++)
+        {
+            var angle = i * MathF.Tau / samples;
+            if (!TryProject(RingPoint(center, axis, angle), out var b))
+            {
+                last = null;
+                continue;
+            }
+            if (last is { } a)
+            {
+                var dx = b.X - a.X;
+                var dy = b.Y - a.Y;
+                var lengthSquared = dx * dx + dy * dy;
+                var t = lengthSquared < 1e-6 ? 0 : Math.Clamp(((pointer.X - a.X) * dx + (pointer.Y - a.Y) * dy) / lengthSquared, 0, 1);
+                var px = a.X + dx * t - pointer.X;
+                var py = a.Y + dy * t - pointer.Y;
+                var distance = Math.Sqrt(px * px + py * py);
+                if (distance < best.Distance)
+                    best = (lastAngle + (float)t * (angle - lastAngle), distance);
+            }
+            last = b;
+            lastAngle = angle;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// The handle within 10 pixels of the pointer: 0, 1, 2 for the X, Y, Z arrows, 3, 4, 5 for the rings that turn
+    /// about X, Y, Z, or -1.
+    /// </summary>
     public int GizmoAxisAt(Point pointer)
     {
         if (_gizmoCenter is not { } center || !TryProject(center, out var a))
             return -1;
         var best = -1;
         var bestDistance = 10.0;
+        for (var axis = 0; axis < 3; axis++)
+        {
+            var distance = NearestOnRing(center, axis, pointer).Distance;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = axis + 3;
+            }
+        }
         for (var axis = 0; axis < 3; axis++)
         {
             if (!TryProject(center + GizmoAxis(axis) * _gizmoLength, out var b))
@@ -1595,29 +1652,80 @@ public sealed partial class ModelViewport : OpenGlControlBase
         return GizmoAxis(axis) * (float)(along * _gizmoLength);
     }
 
+    /// <summary>How many degrees a drag from <paramref name="from"/> to <paramref name="to"/> turns a ring handle (3, 4, 5 for X, Y, Z).</summary>
+    public float GizmoTurn(int handle, Point from, Point to)
+    {
+        var axis = handle - 3;
+        if (_gizmoCenter is not { } center || axis is < 0 or > 2)
+            return 0f;
+        var angle = NearestOnRing(center, axis, from).Angle;
+        // The ring's direction on screen where it was grabbed: a drag along it turns the same way.
+        const float step = 0.05f;
+        if (!TryProject(RingPoint(center, axis, angle - step), out var a) || !TryProject(RingPoint(center, axis, angle + step), out var b))
+            return 0f;
+        var tx = (b.X - a.X) / (2 * step);
+        var ty = (b.Y - a.Y) / (2 * step);
+        var lengthSquared = tx * tx + ty * ty;
+        if (lengthSquared < 1)
+            return 0f;
+        var radians = ((to.X - from.X) * tx + (to.Y - from.Y) * ty) / lengthSquared;
+        return (float)(radians * 180 / Math.PI);
+    }
+
     private unsafe void DrawGizmo(GL gl, Matrix4x4 viewProjection)
     {
         if (_gizmoCenter is not { } center)
             return;
         _arrow ??= BuildArrow(gl);
+        _ring ??= BuildRing(gl);
         gl.Disable(GLEnum.DepthTest);
         gl.Uniform1(_useTexLoc, 0);
         gl.Uniform1(_litLoc, 0);
         BindPaint(gl, false);
-        gl.BindVertexArray(_arrow.Vao);
-        gl.BindBuffer(GLEnum.ElementArrayBuffer, _arrow.Triangles);
-        for (var axis = 0; axis < 3; axis++)
+        for (var handle = 0; handle < 6; handle++)
         {
+            var axis = handle % 3;
+            var shape = handle < 3 ? _arrow : _ring;
+            var size = handle < 3 ? _gizmoLength : _gizmoLength * RingRadius;
             var turn = axis == 0 ? Matrix4x4.Identity : axis == 1 ? Matrix4x4.CreateRotationZ(MathF.PI / 2f) : Matrix4x4.CreateRotationY(-MathF.PI / 2f);
-            var model = Matrix4x4.CreateScale(_gizmoLength) * turn * Matrix4x4.CreateTranslation(center) * _modelMatrix;
+            var model = Matrix4x4.CreateScale(size) * turn * Matrix4x4.CreateTranslation(center) * _modelMatrix;
+            gl.BindVertexArray(shape.Vao);
+            gl.BindBuffer(GLEnum.ElementArrayBuffer, shape.Triangles);
             UniformMat(_mvpLoc, model * viewProjection);
             UniformMat(_modelLoc, MeshEdit.NormalMatrix(model));
             UniformMat(_worldLoc, model);
-            var color = axis == _gizmoHot ? new Vector3(1f, 0.86f, 0.3f) : axis == 0 ? new Vector3(0.94f, 0.3f, 0.3f) : axis == 1 ? new Vector3(0.36f, 0.86f, 0.42f) : new Vector3(0.3f, 0.5f, 1f);
+            var color = handle == _gizmoHot ? new Vector3(1f, 0.86f, 0.3f) : axis == 0 ? new Vector3(0.94f, 0.3f, 0.3f) : axis == 1 ? new Vector3(0.36f, 0.86f, 0.42f) : new Vector3(0.3f, 0.5f, 1f);
             gl.Uniform3(_colorLoc, color.X, color.Y, color.Z);
-            gl.DrawElements(GLEnum.Triangles, (uint)_arrow.IndexCount, GLEnum.UnsignedInt, (void*)0);
+            gl.DrawElements(GLEnum.Triangles, (uint)shape.IndexCount, GLEnum.UnsignedInt, (void*)0);
         }
         gl.Enable(GLEnum.DepthTest);
+    }
+
+    /// <summary>A thin unit ring in the YZ plane, the one that turns about X.</summary>
+    private Geometry BuildRing(GL gl)
+    {
+        const int around = 64, sides = 6;
+        const float tube = 0.025f;
+        var positions = new List<float>();
+        var indices = new List<uint>();
+        for (var i = 0; i < around; i++)
+        {
+            var a = i * MathF.Tau / around;
+            var radial = new Vector3(0, MathF.Cos(a), MathF.Sin(a));
+            for (var j = 0; j < sides; j++)
+            {
+                var b = j * MathF.Tau / sides;
+                var p = radial * (1f + tube * MathF.Cos(b)) + Vector3.UnitX * (tube * MathF.Sin(b));
+                positions.AddRange([p.X, p.Y, p.Z]);
+                var ni = (i + 1) % around;
+                var nj = (j + 1) % sides;
+                indices.AddRange([(uint)(i * sides + j), (uint)(ni * sides + j), (uint)(ni * sides + nj), (uint)(i * sides + j), (uint)(ni * sides + nj), (uint)(i * sides + nj)]);
+            }
+        }
+        var normals = new float[positions.Count];
+        for (var i = 0; i < normals.Length; i += 3)
+            normals[i] = 1f;
+        return UploadGeometry(gl, positions.ToArray(), normals, indices.ToArray());
     }
 
     /// <summary>A unit arrow along +X: a thin shaft and a cone tip.</summary>

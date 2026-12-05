@@ -473,6 +473,11 @@
                   <Slider Grid.Column="1" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="5" Value="{Binding ArmorTexShiftY}" />
                   <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorTexShiftYLabel}" TextAlignment="Right" />
                 </Grid>
+                <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Turn the armor texture on the plate">
+                  <TextBlock Text="Rotate" />
+                  <Slider Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="15" Value="{Binding ArmorTexTurn}" />
+                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding ArmorTexTurnLabel}" TextAlignment="Right" />
+                </Grid>
                 <WrapPanel Classes="flow">
                   <Button Content="Fit to drawn armor" Classes="quiet small" Command="{Binding FitArmorTextureCommand}" ToolTip.Tip="Stretch the armor texture so it covers all of this piece's drawn plate" />
                   <Button Content="Game layout" Classes="quiet small" Command="{Binding ResetArmorTextureCommand}" ToolTip.Tip="Put the texture back where the game lays it on a playable race's body" />

@@ -178,6 +178,13 @@ public sealed class ArmorSlotHistory
         return true;
     }
 
+    /// <summary>Shows a state while a handle is dragged: no undo step and no save until <see cref="Commit"/>.</summary>
+    public void Preview(string slotId, ArmorSlotState state)
+    {
+        if (!_blocked && ArmorSlot.IsKnown(slotId))
+            _slots[slotId] = state;
+    }
+
     public bool Undo()
     {
         if (!CanUndo)

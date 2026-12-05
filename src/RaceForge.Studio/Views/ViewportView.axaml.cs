@@ -189,6 +189,12 @@ public partial class ViewportView : UserControl
                 e.Handled = true;
                 return;
             }
+            if (NearestSlot(where) is { } piece)
+            {
+                _model.PickSlot(piece);
+                e.Handled = true;
+                return;
+            }
         }
         if (_model is not null && point.Properties.IsLeftButtonPressed && _model.ToolWantsPointer && !e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
@@ -219,7 +225,10 @@ public partial class ViewportView : UserControl
         if (_movingAxis >= 0 && _model is not null)
         {
             var where = e.GetPosition(Surface);
-            _model.MoveAsset(Surface.GizmoStep(_movingAxis, _assetLast, where));
+            if (_movingAxis >= 3)
+                _model.TurnAsset(_movingAxis - 3, Surface.GizmoTurn(_movingAxis, _assetLast, where));
+            else
+                _model.MoveAsset(Surface.GizmoStep(_movingAxis, _assetLast, where));
             _assetLast = where;
             e.Handled = true;
             return;
@@ -362,6 +371,27 @@ public partial class ViewportView : UserControl
             {
                 bestDistance = d;
                 best = asset;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>The armor piece whose slot position is within 24 pixels of the pointer, nearest first.</summary>
+    private RaceForge.Studio.Formats.ArmorSlot? NearestSlot(Avalonia.Point pointer)
+    {
+        if (_model is null)
+            return null;
+        RaceForge.Studio.Formats.ArmorSlot? best = null;
+        var bestDistance = 24.0 * 24.0;
+        foreach (var (slot, at) in _model.SlotPoints)
+        {
+            if (!Surface.TryProject(at, out var screen))
+                continue;
+            var d = (screen.X - pointer.X) * (screen.X - pointer.X) + (screen.Y - pointer.Y) * (screen.Y - pointer.Y);
+            if (d < bestDistance)
+            {
+                bestDistance = d;
+                best = slot;
             }
         }
         return best;

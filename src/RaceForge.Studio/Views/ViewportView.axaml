@@ -48,6 +48,7 @@
           <Button Content="Back" Classes="quiet small" Click="LookBack" />
           <Button Content="Above" Classes="quiet small" Click="LookAbove" />
           <Button Content="Reset" Classes="quiet small" Command="{Binding ResetCameraCommand}" ToolTip.Tip="Frame the whole model again" />
+          <ToggleButton Classes="chip" Content="T-pose" IsChecked="{Binding TPoseOn}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Arms straight out to the sides, to help editing. Not saved." />
         </StackPanel>
         <StackPanel>
           <TextBlock Classes="group" Text="FILE" />

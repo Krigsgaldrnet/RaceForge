@@ -34,6 +34,8 @@ public sealed class DrawnArmor
     public float TexSize { get; set; } = 1f;
     public float TexShiftU { get; set; }
     public float TexShiftV { get; set; }
+    /// <summary>How far the textures are turned on the plate, in degrees, around the middle of the drawn area.</summary>
+    public float TexTurn { get; set; }
 }
 
 public static class ArmorShell

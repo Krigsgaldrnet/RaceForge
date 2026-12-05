@@ -224,12 +224,16 @@ public static class ArmorTextures
         var cv = (area.V0 + area.V1) * 0.5f;
         var size = MathF.Max(0.05f, armor.TexSize);
         var mapped = new float[uvs.Length];
+        // shortcut: turns in texture-coordinate space, so a non-square body texture skews a little at odd angles; use the texture's aspect if that shows.
+        var (sin, cos) = MathF.SinCos(-armor.TexTurn * MathF.PI / 180f);
         for (var i = 0; i + 1 < uvs.Length; i += 2)
         {
             var u = uvs[i] * armor.FitScaleU + armor.FitOffsetU;
             var v = uvs[i + 1] * armor.FitScaleV + armor.FitOffsetV;
-            mapped[i] = (u - cu) / size + cu - armor.TexShiftU * (area.U1 - area.U0);
-            mapped[i + 1] = (v - cv) / size + cv - armor.TexShiftV * (area.V1 - area.V0);
+            var du = (u - cu) / size;
+            var dv = (v - cv) / size;
+            mapped[i] = du * cos - dv * sin + cu - armor.TexShiftU * (area.U1 - area.U0);
+            mapped[i + 1] = du * sin + dv * cos + cv - armor.TexShiftV * (area.V1 - area.V0);
         }
         return mapped;
     }
@@ -261,7 +265,7 @@ public static class ArmorTextures
         armor.FitOffsetU = area.U0 - u0 * armor.FitScaleU;
         armor.FitOffsetV = area.V0 - v0 * armor.FitScaleV;
         armor.TexSize = 1f;
-        armor.TexShiftU = armor.TexShiftV = 0f;
+        armor.TexShiftU = armor.TexShiftV = armor.TexTurn = 0f;
         return true;
     }
 

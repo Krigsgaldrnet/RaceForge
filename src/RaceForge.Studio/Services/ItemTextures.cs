@@ -15,6 +15,21 @@ public static class ItemTextures
     private static Dictionary<string, List<ModelName>>? _byModel;
 
     private static Task? _building;
+    private static Dictionary<string, List<ModelName[]>> _creatureSkins = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Raised once the tables are read, so models opened before can pick up their textures.</summary>
+    public static event Action? Ready;
+
+    /// <summary>
+    /// The skins the game gives a creature model, one entry per distinct CreatureDisplayInfo variation: the files for
+    /// texture types 11, 12 and 13 (an id of 0 is unused). Empty while the tables are being read, or when no row names this model.
+    /// </summary>
+    public static IReadOnlyList<ModelName[]> CreatureSkins(StudioSession session, string modelPath)
+    {
+        For(session, modelPath);
+        lock (Gate)
+            return _creatureSkins.TryGetValue(Path.GetFileName(modelPath), out var list) ? list : [];
+    }
 
     public static bool IsReady
     {
@@ -36,7 +51,12 @@ public static class ItemTextures
         {
             map = _byModel;
             if (map is null && (_building is null || _building.IsCompleted))
-                _building = Task.Run(() => Build(session));
+                _building = Task.Run(() =>
+                {
+                    Build(session);
+                    if (IsReady)
+                        Ready?.Invoke();
+                });
         }
         return map is not null && map.TryGetValue(Path.GetFileName(modelPath), out var list) ? list : [];
     }
@@ -96,6 +116,7 @@ public static class ItemTextures
                 }
             }
 
+            var variations = new Dictionary<uint, List<uint[]>>();
             var creatures = Table(session, listfile, "creaturedisplayinfo");
             var creatureModels = Table(session, listfile, "creaturemodeldata", labels: true);
             if (creatures is not null && creatureModels is not null)
@@ -110,9 +131,16 @@ public static class ItemTextures
                         continue;
                     if (!uses.TryGetValue(file, out var counts))
                         uses[file] = counts = [];
-                    foreach (var part in row[^1].Split(','))
-                        if (uint.TryParse(part, out var tex) && tex != 0)
-                            counts[tex] = counts.GetValueOrDefault(tex) + 1;
+                    var variation = row[^1].Split(',').Select(part => uint.TryParse(part, out var tex) ? tex : 0).ToArray();
+                    foreach (var tex in variation.Where(tex => tex != 0))
+                        counts[tex] = counts.GetValueOrDefault(tex) + 1;
+                    if (variation.Any(tex => tex != 0))
+                    {
+                        if (!variations.TryGetValue(file, out var list))
+                            variations[file] = list = [];
+                        if (!list.Any(known => known.SequenceEqual(variation)))
+                            list.Add(variation);
+                    }
                 }
             }
 
@@ -135,6 +163,16 @@ public static class ItemTextures
                     .Select(pair => new ModelName(pair.Key, names.TryGetValue(pair.Key, out var tex) ? tex : $"item/{pair.Key}.blp"))
                     .ToList();
             }
+            var skins = new Dictionary<string, List<ModelName[]>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (model, list) in variations)
+            {
+                if (!names.TryGetValue(model, out var modelPath))
+                    continue;
+                skins[Path.GetFileName(modelPath)] = list
+                    .Select(variation => variation.Select(tex => new ModelName(tex, tex == 0 ? "" : names.GetValueOrDefault(tex) ?? $"creature/{tex}.blp")).ToArray())
+                    .ToList();
+            }
+            _creatureSkins = skins;
             return _byModel = map;
         }
     }

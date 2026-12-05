@@ -159,6 +159,13 @@ public sealed partial class ViewportViewModel
         set => EditArmor(armor => armor.TexShiftV = (float)Math.Clamp(value, -100, 100) / 100f);
     }
 
+    public double ArmorTexTurn
+    {
+        get => Math.Round(CurrentArmor()?.TexTurn ?? 0f);
+        set => EditArmor(armor => armor.TexTurn = (float)Math.Clamp(value, -180, 180));
+    }
+
+    public string ArmorTexTurnLabel => $"{ArmorTexTurn:0}°";
     public string ArmorTexSizeLabel => $"{ArmorTexSize:0}%";
     public string ArmorTexShiftXLabel => $"{ArmorTexShiftX:0}%";
     public string ArmorTexShiftYLabel => $"{ArmorTexShiftY:0}%";
@@ -185,7 +192,7 @@ public sealed partial class ViewportViewModel
         EditArmor(item =>
         {
             item.FitScaleU = item.FitScaleV = item.TexSize = 1f;
-            item.FitOffsetU = item.FitOffsetV = item.TexShiftU = item.TexShiftV = 0f;
+            item.FitOffsetU = item.FitOffsetV = item.TexShiftU = item.TexShiftV = item.TexTurn = 0f;
         });
         SlotStatus = "The armor textures are back where the game lays them on a playable race's body.";
     });

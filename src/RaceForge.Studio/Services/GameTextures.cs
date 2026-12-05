@@ -155,7 +155,8 @@ public static class GameTextures
             6 => hd
                 ? Named($@"^{Regex.Escape(stem)}_hd_hair_color_\d+\.blp$").Concat(Named(@"^hair\d+_\d+_hd\.blp$"))
                 : Named(@"^hair\d+_\d+\.blp$"),
-            11 or 12 or 13 => files,
+            // Reflection and environment maps share creature folders but are never a skin.
+            11 or 12 or 13 => files.Where(file => !Regex.IsMatch(Path.GetFileName(file.Path), "reflect|envmap|_env|_spec|_glow|_emissive", RegexOptions.IgnoreCase)),
             _ => []
         };
         var list = found.Distinct().ToList();
@@ -166,7 +167,10 @@ public static class GameTextures
             list = Named(@"^hair\d+_\d+(_hd)?\.blp$").ToList();
         if (list.Count == 0 && type == 6)
             list = Named(@"hair").ToList();
-        return type is 11 or 12 or 13 ? list.OrderBy(file => file.Path.Length).ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase).ToList() : list;
+        return type is 11 or 12 or 13
+            ? list.OrderBy(file => Path.GetFileName(file.Path).StartsWith(stem, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                .ThenBy(file => file.Path.Length).ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase).ToList()
+            : list;
     }
 
     /// <summary>
