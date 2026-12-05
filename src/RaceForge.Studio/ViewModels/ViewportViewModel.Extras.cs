@@ -89,7 +89,6 @@ public sealed partial class ViewportViewModel
         SelectedTestShape = TestShapes.All.First(shape => shape.Id == wanted);
         OnPropertyChanged(nameof(SlotIsSheath));
         OnPropertyChanged(nameof(SlotIsShoulder));
-        _placingSecondShoulder = false;
         NotifyArmorFields();
     }
 

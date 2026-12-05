@@ -296,7 +296,6 @@ public sealed partial class ViewportViewModel
         get => _tool == ViewTool.PlacePiece;
         set
         {
-            _placingSecondShoulder = false;
             SetTool(ViewTool.PlacePiece, value);
         }
     }
@@ -1321,11 +1320,6 @@ public sealed partial class ViewportViewModel
             SlotStatus = _armor?.LastError ?? "Open a project before placing armor. Placements are stored in the project.";
             return;
         }
-        if (_placingSecondShoulder)
-        {
-            PlaceSecondShoulder(point);
-            return;
-        }
         if (!_slotMeshes.ContainsKey(_selectedSlot.Id))
             UseTestShape();
         if (!ReadSlot(out _, out _, out _, out var rx, out var ry, out var rz, out var sx, out var sy, out var sz))
@@ -1336,15 +1330,15 @@ public sealed partial class ViewportViewModel
             _showArmor = true;
             OnPropertyChanged(nameof(ShowArmor));
         }
+        SetTool(ViewTool.PlacePiece, false);
         if (_selectedSlot.Id == "shoulder" && TwoShoulders)
         {
-            // Two shoulders: the tool stays on so the next click places the right one.
-            _placingSecondShoulder = true;
-            SlotStatus = "Left shoulder placed. Now click the body where the right shoulder goes.";
+            // Two shoulders: the right one lands at once at the mirror of this spot; click either to move it on its own.
+            PairShoulder(replaceModel: false);
+            RefreshSlotFields();
             SceneChanged?.Invoke();
             return;
         }
-        SetTool(ViewTool.PlacePiece, false);
         SlotStatus = $"{_selectedSlot.Label} now sits at {point.X:0.###}, {point.Y:0.###}, {point.Z:0.###}, where you clicked. Fine-tune it with Placement below, or click Place on model again. The source model was not rewritten.";
         SceneChanged?.Invoke();
     }

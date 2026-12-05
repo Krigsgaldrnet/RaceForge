@@ -112,7 +112,7 @@ Help in the Inspector has a How it works page for every feature and a Keybinds p
 - TACT keys: `TactKeys` keeps the community key list in `tactkeys.txt` (fetched once from github.com/wowdev/TACTKeys, the
   list wow.export uses). `BlteChunks` decrypts 'E' chunks with Salsa20 (IV XORed with the chunk index), and WdcTable
   reads an encrypted section whenever its records arrived non-zero. Without a key the section stays zeros and is skipped.
-- Two shoulders with Place on model: the first click places the left shoulder, the second the right one.
+- Two shoulders: placing the left shoulder (Place on model or a game piece; Auto attach uses the body's own right attach point) puts the right one at once at the mirror spot across the body's middle Y; each can then be clicked in the view and moved on its own.
 
 ## wow.export features ported (December 5, night)
 

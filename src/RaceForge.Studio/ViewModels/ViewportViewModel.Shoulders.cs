@@ -11,7 +11,6 @@ namespace RaceForge.Studio.ViewModels;
 public partial class ViewportViewModel
 {
     private bool _wantTwoShoulders;
-    private bool _placingSecondShoulder;
 
     public bool SlotIsShoulder => _selectedSlot.Id is "shoulder" or "shoulder-right";
 
@@ -23,11 +22,10 @@ public partial class ViewportViewModel
             if (value == TwoShoulders || _armor is null || _armor.Blocked)
                 return;
             _wantTwoShoulders = value;
-            _placingSecondShoulder = false;
             if (value && !string.IsNullOrWhiteSpace(_armor.Get("shoulder").ModelPath))
                 PairShoulder(replaceModel: false);
             else if (value)
-                SlotStatus = "Two shoulders: turn on Place on model and click the left shoulder, then the right one. Or pick a game piece below.";
+                SlotStatus = "Two shoulders: place or pick the left shoulder and the right one is mirrored onto the other side for you. Click either one in the view to move it on its own.";
             else
             {
                 _armor.Commit("shoulder-right", _armor.Get("shoulder-right") with { ModelPath = null });
@@ -44,21 +42,6 @@ public partial class ViewportViewModel
     {
         get => !TwoShoulders;
         set => TwoShoulders = !value;
-    }
-
-    /// <summary>The second click of Place on model with two shoulders: the right piece goes where it was clicked.</summary>
-    private void PlaceSecondShoulder(Vector3 point)
-    {
-        _placingSecondShoulder = false;
-        if (_armor is null)
-            return;
-        if (string.IsNullOrWhiteSpace(_armor.Get("shoulder-right").ModelPath))
-            PairShoulder(replaceModel: false);
-        _armor.Commit("shoulder-right", _armor.Get("shoulder-right") with { Position = point });
-        SetTool(ViewTool.PlacePiece, false);
-        RefreshSlotFields();
-        SceneChanged?.Invoke();
-        SlotStatus = $"Both shoulders are placed; the right one sits at {point.X:0.###}, {point.Y:0.###}, {point.Z:0.###}. Pick Shoulder: second (right) to fine-tune it.";
     }
 
     /// <summary>
@@ -80,17 +63,20 @@ public partial class ViewportViewModel
         var pair = PairedShoulder(left.ModelPath);
         var model = pair ?? left.ModelPath;
         var sign = pair is null ? -1f : 1f; // no matching piece: mirror the left one
+        // Mirror across the body's middle (+Y is the model's left), not the origin, in case the body is off-centre.
+        var middle = _mesh is null ? 0f : (_mesh.BoundsMin.Y + _mesh.BoundsMax.Y) * 0.5f;
         var mirrored = new ArmorSlotState(
-            new Vector3(left.Position.X, -left.Position.Y, left.Position.Z),
+            new Vector3(left.Position.X, 2 * middle - left.Position.Y, left.Position.Z),
             new Vector3(-left.RotationDegrees.X, left.RotationDegrees.Y, -left.RotationDegrees.Z),
             left.Scale with { Y = MathF.Abs(left.Scale.Y) * sign },
-            model);
+            model,
+            left.StaysStill);
         _armor.Commit("shoulder-right", keepSpot ? right with { ModelPath = model, Scale = right.Scale with { Y = MathF.Abs(right.Scale.Y) * sign } } : mirrored);
         OnPropertyChanged(nameof(TwoShoulders));
         OnPropertyChanged(nameof(OneShoulder));
         SlotStatus = pair is null
-            ? "Two shoulders: the right one is a mirror of the left piece. Pick the Shoulder: second (right) piece to move it on its own."
-            : $"Two shoulders: the right one is {Path.GetFileName(pair)}, the game's matching piece. Pick the Shoulder: second (right) piece to move it on its own.";
+            ? "Two shoulders: the right one is a mirror of the left piece. Click either shoulder in the view (Armor tab) to move or turn it on its own."
+            : $"Two shoulders: the right one is {Path.GetFileName(pair)}, the game's matching piece. Click either shoulder in the view (Armor tab) to move or turn it on its own.";
     }
 
     /// <summary>The game's other-side model for lshoulder_x.m2 or rshoulder_x.m2, beside it or from the client. Null when there is none.</summary>
