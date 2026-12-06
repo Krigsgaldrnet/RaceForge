@@ -426,6 +426,11 @@ public sealed class AssetBrowserViewModel : Tool
         LoadBuildsCommand = new AsyncRelayCommand(LoadBuildsAsync);
         LookupCommand = new AsyncRelayCommand(LookupAsync);
         OpenCascCommand = new AsyncRelayCommand(OpenCascAsync);
+        GetListfileCommand = new AsyncRelayCommand(async () =>
+        {
+            if (await AskForListfileAsync())
+                await OpenCascAsync();
+        });
         ExtractCascCommand = new AsyncRelayCommand(ExtractCascAsync);
         OpenCascModelCommand = new AsyncRelayCommand(OpenCascModelAsync);
         ExportCascModelCommand = new AsyncRelayCommand(ExportCascModelAsync);
@@ -453,6 +458,26 @@ public sealed class AssetBrowserViewModel : Tool
     public IAsyncRelayCommand LoadBuildsCommand { get; }
     public IAsyncRelayCommand LookupCommand { get; }
     public IAsyncRelayCommand OpenCascCommand { get; }
+
+    /// <summary>Downloads the community listfile, which names the models of retail clients and of custom archives without their own list.</summary>
+    public IAsyncRelayCommand GetListfileCommand { get; }
+
+    /// <summary>Asks to download the community listfile and downloads it. True when it is now in place.</summary>
+    private async Task<bool> AskForListfileAsync()
+    {
+        var question = "RaceForge needs a listfile to name this client's models. The community listfile from github.com/wowdev/wow-listfile "
+            + "lists every known game path. It is about 150 MB and is saved once in RaceForge's data folder.\n\nDownload it now?";
+        if (_session.Confirm is null || !await _session.Confirm("Get model names", question, "Download", "Not now"))
+            return false;
+        var progress = new Progress<double>(share => Status = $"Downloading the community listfile: {share:P0}");
+        Status = "Downloading the community listfile.";
+        var error = await WoWListfile.DownloadAsync(progress);
+        Status = error is null ? $"Listfile saved as {WoWListfile.DownloadPath}." : $"The listfile could not be downloaded: {error}";
+        _session.Log.Info(Status);
+        if (error is not null)
+            await NotifyAsync("Listfile", Status);
+        return error is null;
+    }
     public IAsyncRelayCommand ExtractCascCommand { get; }
     public IAsyncRelayCommand OpenCascModelCommand { get; }
     public IAsyncRelayCommand ExportCascModelCommand { get; }
@@ -841,7 +866,7 @@ public sealed class AssetBrowserViewModel : Tool
         {
             _cascOpened = true;
             _cascModels.Clear();
-            _cascStatus = "No WoW install with a .build.info file was found. Set the client path in Settings, then click Open WoW client.";
+            _cascStatus = "No WoW client was found. In Settings, pick your retail World of Warcraft folder or your own client's folder (the one with Wow.exe and a Data folder of .MPQ files), then click Open WoW client.";
             Status = _cascStatus;
             Reload();
             return;
@@ -852,7 +877,24 @@ public sealed class AssetBrowserViewModel : Tool
         _cascFiles = result.Files;
         _cascModels.Clear();
         var listfile = WoWListfile.Find();
-        if (listfile is null)
+        if (_session.Casc.IsMpqClient)
+        {
+            // An MPQ client (3.3.5a, Ascension, CoA...) names its own files; Open already found its models.
+            _cascModels.AddRange(_session.Casc.MpqModels);
+            _session.CascModels = _cascModels.ToList();
+            _cascStatus = _cascModels.Count > 0
+                ? $"{_cascModels.Count:N0} models from this WoW client. Search or pick a folder, then click a model to see it in 3D."
+                : result.Message;
+            if (listfile is null)
+                _cascStatus += " Models in custom archives that have no listfile of their own show up after you download the community listfile (Get model names).";
+            _session.Log.Info(result.Message);
+        }
+        else if (listfile is null && await AskForListfileAsync())
+        {
+            await OpenCascAsync();
+            return;
+        }
+        else if (listfile is null)
         {
             _cascStatus = result.Message + " This client stores content keys, not model names. No listfile.txt was found next to RaceForge or in the wow.export listfile folder, so no model names are shown.";
             _session.Log.Info(_cascStatus);
@@ -2075,7 +2117,7 @@ public sealed partial class ViewportViewModel : Document
             if (part.TextureIndex < 0 || part.TextureIndex >= mesh.Textures.Count)
                 continue;
             var texture = mesh.Textures[part.TextureIndex];
-            if ((texture.FileDataId != 0 || IsGameFilled(texture.Type)) && !wanted.Contains(texture) && wanted.Count < M2Materials.MaxPartTextures)
+            if ((texture.FileDataId != 0 || IsGameFilled(texture.Type) || NamedInClient(texture)) && !wanted.Contains(texture) && wanted.Count < M2Materials.MaxPartTextures)
                 wanted.Add(texture);
         }
         RefreshSkinChoices(mesh);
@@ -2092,7 +2134,13 @@ public sealed partial class ViewportViewModel : Document
             var beside = Path.Combine(folder, $"{stem}.txid{texture.Index}.blp");
             var sibling = Path.ChangeExtension(_path, ".blp");
             string? file = null;
-            if (texture.FileDataId == 0)
+            if (NamedInClient(texture))
+            {
+                // 3.3.5a and other MPQ clients: the model names its own texture file.
+                var named = _session.Casc.Extract(texture.Name);
+                file = named.Ok ? named.CachePath : null;
+            }
+            else if (texture.FileDataId == 0)
             {
                 // A skin or hair the game picks from a database row: take the chosen variation from the model's folder.
                 file = GameFilledFile(texture);
@@ -2220,6 +2268,8 @@ public sealed partial class ViewportViewModel : Document
     }
 
     /// <summary>The local file for a texture the game fills in, or null. Sets the waiting flag when the index or client is not ready yet.</summary>
+    private bool NamedInClient(ModelTexture texture) => texture.FileDataId == 0 && texture.Type == 0 && texture.Name.Length > 0 && _session.Casc.IsMpqClient;
+
     private string? GameFilledFile(ModelTexture texture)
     {
         var game = _path is null ? null : GameTextures.GamePath(_path);

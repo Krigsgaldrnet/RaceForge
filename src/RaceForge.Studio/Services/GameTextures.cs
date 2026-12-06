@@ -76,10 +76,37 @@ public static class GameTextures
         }
         lock (Gate)
         {
-            _byFolder = index;
+            _byFolder ??= index; // an MPQ client opened meanwhile keeps its own names
             _building = null;
         }
         Ready?.Invoke();
+    }
+
+    /// <summary>
+    /// Uses an MPQ client's own .blp names (3.3.5a, Ascension, CoA) in place of the community listfile. They have no
+    /// file data id (0): they are read by name.
+    /// </summary>
+    public static void UseClientNames(IEnumerable<string> blpPaths)
+    {
+        var index = new Dictionary<string, List<ModelName>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in blpPaths)
+        {
+            var path = name.Replace('\\', '/');
+            var folder = Folder(path);
+            if (!index.TryGetValue(folder, out var list))
+                index[folder] = list = [];
+            list.Add(new ModelName(0, path));
+        }
+        lock (Gate)
+            _byFolder = index;
+        Ready?.Invoke();
+    }
+
+    /// <summary>Drops the index, so the next Warm builds it from the community listfile again (after an MPQ client is closed).</summary>
+    public static void Forget()
+    {
+        lock (Gate)
+            _byFolder = null;
     }
 
     private static string Folder(string path)
@@ -95,6 +122,15 @@ public static class GameTextures
         var full = Path.GetFullPath(localPath);
         if (full.StartsWith(cache + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             return Path.GetRelativePath(cache, full).Replace('\\', '/').ToLowerInvariant();
+        // An MPQ client's cache keeps one folder per client: mpq-cache/<client>/creature/lion/lion.m2.
+        var mpq = Path.GetFullPath(AppPaths.MpqCache);
+        if (full.StartsWith(mpq + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            var inClient = Path.GetRelativePath(mpq, full).Replace('\\', '/');
+            var slash = inClient.IndexOf('/');
+            if (slash > 0)
+                return inClient[(slash + 1)..].ToLowerInvariant();
+        }
         return RaceBodyPath(Path.GetFileName(full));
     }
 

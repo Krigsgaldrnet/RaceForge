@@ -2,6 +2,12 @@
 
 RaceForge Studio is licensed under its own terms (see [LICENSE](LICENSE)). It uses the components below, which keep their own licenses. Nothing in RaceForge Studio's license limits what these licenses allow for these components on their own.
 
+## wow-listfile (downloaded at run time)
+
+When you press Get model names, RaceForge Studio downloads the community listfile (`community-listfile.csv`) from the latest release of wowdev/wow-listfile to name the files of a WoW client. It is not shipped with RaceForge Studio.
+
+https://github.com/wowdev/wow-listfile
+
 ## wow.export
 
 Parts of RaceForge Studio follow the approach and table joins of wow.export (BLTE and Salsa20 decoding, the TACT key list, the root file, the listfile, key bone names, and the item and creature texture joins).

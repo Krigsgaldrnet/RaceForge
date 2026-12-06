@@ -29,6 +29,9 @@ public sealed class StudioSession
     /// <summary>The model on screen in the 3D view, or null.</summary>
     public string? CurrentModelPath { get; set; }
     public Func<string, string, Task>? Notify { get; set; }
+
+    /// <summary>Asks a yes/no question in a dialog (title, message, yes text, no text). Null when no window is up.</summary>
+    public Func<string, string, string, string, Task<bool>>? Confirm { get; set; }
     public Func<Data.CustomRaceRecord?, Task>? CreateProject { get; set; }
     public event Action? RaceFileChanged;
     public event Action<string>? OpenMpqRequested;

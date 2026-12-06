@@ -12,10 +12,12 @@ public static class ModelFiles
             return (true, "");
         var install = CascLocalService.ResolveInstall(session.Settings.Current.WowClientPath);
         if (install is null)
-            return (false, "No WoW install with a .build.info file was found. Set the WoW client in Settings.");
+            return (false, "No WoW client was found (a retail folder with .build.info, or a client with .MPQ files in Data). Set the WoW client in Settings.");
         var opened = session.Casc.Open(install);
         if (!opened.Opened)
             return (false, opened.Message);
+        if (session.Casc.IsMpqClient)
+            return (true, "");
         var root = session.Casc.Extract(".root");
         if (!root.Ok || root.CachePath is null)
             return (false, root.Message);
@@ -31,6 +33,11 @@ public static class ModelFiles
         var ready = EnsureCasc(session);
         if (!ready.Ok)
             return (false, ready.Message, []);
+        if (session.Casc.IsMpqClient)
+        {
+            session.CascModels = session.Casc.MpqModels;
+            return (session.CascModels.Count > 0, "", session.CascModels);
+        }
         var listfile = WoWListfile.Find();
         if (listfile is null)
             return (false, "No listfile.txt was found, so game model names are not known. Put one next to RaceForge.", []);

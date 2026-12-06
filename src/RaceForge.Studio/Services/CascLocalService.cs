@@ -8,14 +8,14 @@ namespace RaceForge.Studio.Services;
 /// Opens the WoW install path from Settings with WiseOwl.Casc. That library reads local
 /// archives only. It does not contact a CDN and it has no TACT key store.
 /// </summary>
-public sealed class CascLocalService : IDisposable
+public sealed partial class CascLocalService : IDisposable
 {
     public const string NoPathMessage = "No WoW install path is set. Nothing is listed.";
     public const string NoDataMessage = "This path has no CASC data. Nothing is listed.";
 
     public static string? ResolveInstall(string? configured)
     {
-        if (HasBuildInfo(configured))
+        if (HasBuildInfo(configured) || HasMpqData(configured))
             return configured;
         foreach (var candidate in StandardInstalls())
         {
@@ -56,6 +56,8 @@ public sealed class CascLocalService : IDisposable
             Close();
         if (string.IsNullOrWhiteSpace(installPath))
             return new CascOpenResult(false, NoPathMessage, []);
+        if (!HasBuildInfo(installPath) && HasMpqData(installPath))
+            return OpenMpq(installPath);
         if (!Directory.Exists(installPath) || !File.Exists(Path.Combine(installPath, ".build.info")))
             return new CascOpenResult(false, NoDataMessage, []);
 
@@ -129,6 +131,8 @@ public sealed class CascLocalService : IDisposable
     {
         lock (_gate)
         {
+            if (_mpq is not null)
+                return (_mpqModels.Count > 0, $"{_mpqModels.Count} models are in this client's MPQ archives.", _mpqModels);
             if (_storage is null)
                 return (false, "Open the install first. No models were listed.", []);
             _rootBytes = root;
@@ -182,7 +186,7 @@ public sealed class CascLocalService : IDisposable
         lock (_gate)
         {
             var present = new HashSet<uint>();
-            if (_storage is null || _rootBytes is null)
+            if (_mpq is not null || _storage is null || _rootBytes is null)
                 return present;
             var read = WoWRoot.Read(_rootBytes, files.Select(file => file.Id).ToHashSet());
             foreach (var pair in read.ContentKeys)
@@ -208,7 +212,7 @@ public sealed class CascLocalService : IDisposable
     {
         lock (_gate)
         {
-            if (_storage is null || _rootBytes is null || _dataDir is null)
+            if (_mpq is not null || _storage is null || _rootBytes is null || _dataDir is null)
                 return null;
             foreach (var content in WoWRoot.ContentKeysFor(_rootBytes, fileDataId) ?? [])
             {
@@ -242,7 +246,7 @@ public sealed class CascLocalService : IDisposable
         get
         {
             lock (_gate)
-                return _storage is not null && _rootBytes is not null;
+                return _mpq is not null || (_storage is not null && _rootBytes is not null);
         }
     }
 
@@ -257,6 +261,9 @@ public sealed class CascLocalService : IDisposable
     {
         lock (_gate)
         {
+            // MPQ clients name every file, so the name the caller would cache it under is the file's own name.
+            if (_mpq is not null)
+                return ExtractMpq(cacheName);
             if (_storage is null || _rootBytes is null)
                 return new CascExtractResult(false, "Open the install first. Nothing was extracted.", null, 0);
             var keys = WoWRoot.ContentKeysFor(_rootBytes, fileDataId);
@@ -294,6 +301,9 @@ public sealed class CascLocalService : IDisposable
     {
         lock (_gate)
         {
+            if (_mpq is not null)
+                return paths.Where(path => !string.IsNullOrWhiteSpace(path) && _mpq.Any(archive => archive.Find(path.Replace('/', '\\')) == WowMpq.Presence.Present))
+                    .Select(path => new CascFileEntry(path, path)).ToList();
             if (_storage is null)
                 return [];
             var found = new List<CascFileEntry>();
@@ -314,6 +324,10 @@ public sealed class CascLocalService : IDisposable
     {
         lock (_gate)
         {
+            if (_mpq is not null)
+                return nameOrId.Trim().Length == 0
+                    ? new CascExtractResult(false, "Type a file name. Nothing was extracted.", null, 0)
+                    : ExtractMpq(nameOrId);
             if (_storage is null)
                 return new CascExtractResult(false, "Open the install first. Nothing was extracted.", null, 0);
             var query = nameOrId.Trim();
@@ -384,6 +398,7 @@ public sealed class CascLocalService : IDisposable
 
     private void Close()
     {
+        CloseMpq();
         _storage?.Dispose();
         _storage = null;
         _rootBytes = null;
@@ -391,7 +406,7 @@ public sealed class CascLocalService : IDisposable
         _byId = new Dictionary<string, CascFileEntry>(StringComparer.OrdinalIgnoreCase);
     }
 
-    private static string CachePath(string name)
+    private static string CachePath(string name, string? root = null)
     {
         var parts = name.Replace('/', '\\').Split('\\', StringSplitOptions.RemoveEmptyEntries);
         var safe = new List<string>();
@@ -405,6 +420,6 @@ public sealed class CascLocalService : IDisposable
         }
         if (safe.Count == 0)
             safe.Add("file");
-        return Path.Combine([AppPaths.CascCache, .. safe]);
+        return Path.Combine([root ?? AppPaths.CascCache, .. safe]);
     }
 }

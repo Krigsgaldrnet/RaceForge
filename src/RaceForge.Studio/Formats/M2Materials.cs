@@ -2,8 +2,11 @@ using System.Buffers.Binary;
 
 namespace RaceForge.Studio.Formats;
 
-/// <summary>One M2Texture record. Type 0 is a file named by the model. Other types are filled in by the game from a database row.</summary>
-public sealed record ModelTexture(int Index, uint Type, uint Flags, uint FileDataId)
+/// <summary>
+/// One M2Texture record. Type 0 is a file named by the model: by FileDataId in TXID (retail), or by Name in the record itself
+/// (3.3.5a and other MPQ clients). Other types are filled in by the game from a database row.
+/// </summary>
+public sealed record ModelTexture(int Index, uint Type, uint Flags, uint FileDataId, string Name = "")
 {
     public bool WrapX => (Flags & 1) != 0;
     public bool WrapY => (Flags & 2) != 0;
@@ -95,10 +98,14 @@ public static class M2Materials
                     break;
                 }
             }
-            list.Add(new ModelTexture(i, type, flags, id));
+            list.Add(new ModelTexture(i, type, flags, id, FileName(md20, at + 8)));
         }
         return list;
     }
+
+    /// <summary>The name in an M2Array of chars, without its closing zero. Empty when there is none.</summary>
+    private static string FileName(byte[] md20, int field) =>
+        Array(md20, field, 1, out var count, out var offset) ? System.Text.Encoding.ASCII.GetString(md20, offset, count).TrimEnd('\0') : "";
 
     private static bool Array(byte[] file, int field, int stride, out int count, out int offset)
     {

@@ -48,6 +48,14 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
         HelpGuideCommand = new RelayCommand(() => session.RequestHelp(false));
         HelpKeysCommand = new RelayCommand(() => session.RequestHelp(true));
         session.Notify = (title, message) => NoticeAsync(title, message);
+        session.Confirm = async (title, message, yes, no) =>
+        {
+            if (_owner is null)
+                return false;
+            var ask = new ConfirmWindow(title, message, yes, no);
+            await ask.ShowDialog(_owner);
+            return ask.Accepted;
+        };
         session.CreateProject = CreateProjectAsync;
         session.Projects.Changed += UpdateStatus;
         UpdateStatus();

@@ -31,6 +31,16 @@ public static class SmokeTest
             session.Settings.Load();
             if (session.Settings.Current.ProjectsDirectory != projects)
                 return Fail("settings did not round-trip");
+            // MPQ clients (3.3.5a, Ascension, CoA): the archive name hash matches the format's published keys, and patches load after base archives.
+            if (WowMpq.HashString("(hash table)", 3) != 0xC3AF3770 || WowMpq.HashString("(block table)", 3) != 0xEC83B3A3)
+                return Fail("the MPQ name hash does not match the format's keys");
+            var mpqClient = Path.Combine(root, "mpq-client", "Data");
+            Directory.CreateDirectory(Path.Combine(mpqClient, "enUS"));
+            foreach (var name in new[] { "patch-3.MPQ", "common.MPQ", "patch.MPQ", "lichking.MPQ", Path.Combine("enUS", "locale-enUS.MPQ"), "patch-A.mpq" })
+                File.WriteAllBytes(Path.Combine(mpqClient, name), []);
+            var order = string.Join(",", CascLocalService.ArchiveOrder(Path.GetDirectoryName(mpqClient)!).Select(Path.GetFileNameWithoutExtension));
+            if (order != "common,lichking,locale-enUS,patch,patch-3,patch-A" || !CascLocalService.HasMpqData(Path.GetDirectoryName(mpqClient)))
+                return Fail("MPQ archives are not loaded in the client's order: " + order);
 
             var created = session.Projects.Create("Smoke Race", projects, 105, "smoke");
             if (!created.Ok || session.Projects.DirectoryPath is null || session.Projects.Current is null)

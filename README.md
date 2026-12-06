@@ -35,6 +35,7 @@ Click a preview to open the full video.
 ### Find and view models
 - Search every model in your WoW client by name: races, NPCs and creatures, mounts, armor, weapons, spell effects, world objects. Your own `.m2`, `.obj` and `.stl` files work too.
 - Reads retail (CASC) and older (MPQ) clients, retail `MD21` and 3.3.5 `MD20` models, BLP textures, and race and creature skins from the game tables.
+- Works with any client: for an MPQ client (3.3.5a, Ascension, CoA, other private-server clients) it reads every archive in the client's own order, patches included, and writes that client's own listfile of models and textures. The [community listfile](https://github.com/wowdev/wow-listfile) is downloaded with one click to name retail files and custom archives that have no list.
 - 3D view with turn, slide, zoom, WASD flying, Front / Side / Back / Above views, wireframe, skeleton, and a T-pose button.
 - Plays the animations stored in the model, with loop and speed.
 - Character look: hair, facial hair, ears and the other customization groups, skin and hair color, like the character creation screen.

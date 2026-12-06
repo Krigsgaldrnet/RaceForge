@@ -1203,7 +1203,9 @@ public sealed partial class ViewportViewModel
                 return (false, "dbfilesclient/spellname.db2 is not in the listfile. No spells were listed.", (IReadOnlyList<SpellHit>)[]);
             var install = CascLocalService.ResolveInstall(_session.Settings.Current.WowClientPath);
             if (install is null)
-                return (false, "No WoW install with a .build.info file was found. No spells were listed.", (IReadOnlyList<SpellHit>)[]);
+                return (false, "No WoW client was found. Set it in Settings. No spells were listed.", (IReadOnlyList<SpellHit>)[]);
+            if (!CascLocalService.HasBuildInfo(install))
+                return (false, "This client keeps its spells in Spell.dbc inside its MPQ archives, not in retail's spellname.db2. Search a Spell.dbc or a server .sql file instead.", (IReadOnlyList<SpellHit>)[]);
             var opened = _session.Casc.Open(install);
             if (!opened.Opened)
                 return (false, opened.Message, (IReadOnlyList<SpellHit>)[]);

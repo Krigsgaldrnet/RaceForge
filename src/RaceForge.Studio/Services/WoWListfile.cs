@@ -21,6 +21,62 @@ public static class WoWListfile
             "listfile.txt");
     }
 
+    /// <summary>The community listfile (wowdev/wow-listfile on GitHub): every known game path with its file id.</summary>
+    public const string CommunityUrl = "https://github.com/wowdev/wow-listfile/releases/latest/download/community-listfile.csv";
+
+    /// <summary>Where a downloaded listfile is kept; <see cref="Find"/> looks here first.</summary>
+    public static string DownloadPath => Path.Combine(AppPaths.Root, "listfile.txt");
+
+    /// <summary>Downloads the community listfile. Returns null when it is in place, else why not.</summary>
+    public static async Task<string?> DownloadAsync(IProgress<double>? progress = null, CancellationToken cancel = default)
+    {
+        var partial = DownloadPath + ".partial";
+        try
+        {
+            Directory.CreateDirectory(AppPaths.Root);
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("RaceForge-Studio");
+            using var response = await http.GetAsync(CommunityUrl, HttpCompletionOption.ResponseHeadersRead, cancel);
+            response.EnsureSuccessStatusCode();
+            var total = response.Content.Headers.ContentLength ?? 0;
+            await using (var from = await response.Content.ReadAsStreamAsync(cancel))
+            await using (var to = File.Create(partial))
+            {
+                var buffer = new byte[1 << 16];
+                long done = 0;
+                int read;
+                while ((read = await from.ReadAsync(buffer, cancel)) > 0)
+                {
+                    await to.WriteAsync(buffer.AsMemory(0, read), cancel);
+                    done += read;
+                    if (total > 0)
+                        progress?.Report(done / (double)total);
+                }
+            }
+            // A listfile is "id;path" lines; an error page is not.
+            using (var check = new StreamReader(partial))
+            {
+                var first = await check.ReadLineAsync(cancel) ?? "";
+                var split = first.IndexOf(';');
+                if (split <= 0 || !uint.TryParse(first.AsSpan(0, split), out _))
+                    throw new InvalidDataException("The download is not a listfile.");
+            }
+            File.Move(partial, DownloadPath, overwrite: true);
+            return null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException or InvalidDataException or UnauthorizedAccessException)
+        {
+            try
+            {
+                File.Delete(partial);
+            }
+            catch (IOException)
+            {
+            }
+            return ex.Message;
+        }
+    }
+
     public static string? Find()
     {
         foreach (var path in CandidatePaths())
