@@ -12,12 +12,58 @@ public static class ClientInstall
     public const string MarkerName = "RaceForge.install.txt";
     public const string StepsName = "RaceForge-install.txt";
 
+    /// <summary>
+    /// The folder that actually holds Data\*.MPQ. A ChromieCraft-style wrapper (one nested install) is accepted.
+    /// </summary>
+    public static string? ResolveClientPath(string? wowClientPath)
+    {
+        if (CascLocalService.HasMpqData(wowClientPath))
+            return wowClientPath;
+        if (string.IsNullOrWhiteSpace(wowClientPath) || !Directory.Exists(wowClientPath))
+            return wowClientPath;
+        try
+        {
+            var hits = Directory.GetDirectories(wowClientPath).Where(CascLocalService.HasMpqData).Take(2).ToArray();
+            return hits.Length == 1 ? hits[0] : wowClientPath;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return wowClientPath;
+        }
+    }
+
     public static string? DataFolder(string? wowClientPath)
     {
-        if (string.IsNullOrWhiteSpace(wowClientPath))
+        var resolved = ResolveClientPath(wowClientPath);
+        if (string.IsNullOrWhiteSpace(resolved))
             return null;
-        var data = Path.Combine(wowClientPath, "Data");
+        var data = Path.Combine(resolved, "Data");
         return Directory.Exists(data) ? data : null;
+    }
+
+    /// <summary>Why Settings' client folder cannot receive a patch. Always names the path.</summary>
+    public static string ExplainMissingClient(string? wowClientPath)
+    {
+        if (string.IsNullOrWhiteSpace(wowClientPath))
+            return "Set the WoW client folder in Settings: the folder with Wow.exe (or Ascension.exe) and a Data folder of .MPQ files. Local asset folder and default project directory can stay empty. Nothing was copied.";
+        if (!Directory.Exists(wowClientPath))
+            return $"The client folder in Settings does not exist ({wowClientPath}). Nothing was copied.";
+        string? nested = null;
+        try
+        {
+            nested = Directory.GetDirectories(wowClientPath).FirstOrDefault(CascLocalService.HasMpqData);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"{wowClientPath} could not be read: {ex.Message} Nothing was copied.";
+        }
+        if (nested is not null && !CascLocalService.HasMpqData(wowClientPath))
+            return $"Settings points at {wowClientPath}, which has no Data\\*.MPQ. The install with Wow.exe is {nested}. Set that inner folder as the WoW client. Nothing was copied.";
+        if (!Directory.Exists(Path.Combine(wowClientPath, "Data")))
+            return $"{wowClientPath} has no Data folder. Pick the folder that contains Wow.exe and Data (for ChromieCraft that is often one folder deeper). Nothing was copied.";
+        if (!CascLocalService.HasMpqData(wowClientPath))
+            return $"{wowClientPath}\\Data has no .MPQ archives. Pick a 3.3.5 client Data folder. Nothing was copied.";
+        return $"Set the WoW client folder in Settings ({wowClientPath}). Nothing was copied.";
     }
 
     /// <summary>True when a Wow.exe (3.3.5) process is running and would lock files in Data.</summary>

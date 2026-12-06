@@ -21,12 +21,12 @@
       <TextBox x:Name="ServerBox" />
       <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseServer" />
     </Grid>
-    <TextBlock Text="Local asset folder" />
+    <TextBlock Text="Local asset folder (optional — not used for Install)" />
     <Grid ColumnDefinitions="*,Auto">
       <TextBox x:Name="AssetsBox" />
       <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseAssets" />
     </Grid>
-    <TextBlock Text="Default project directory" />
+    <TextBlock Text="Default project directory (optional)" />
     <Grid ColumnDefinitions="*,Auto">
       <TextBox x:Name="ProjectsBox" />
       <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseProjects" />

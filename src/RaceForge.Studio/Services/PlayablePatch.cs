@@ -29,9 +29,10 @@ public static class PlayablePatch
         var alliance = twin == 2 ? 1 : 0;
 
         var female = race.Get("bodyGender").Equals("female", StringComparison.OrdinalIgnoreCase);
+        wowClientPath = ClientInstall.ResolveClientPath(wowClientPath);
         if (string.IsNullOrWhiteSpace(wowClientPath) || !CascLocalService.HasMpqData(wowClientPath))
             return WriteSqlOnly(projectDirectory, race, name, twin,
-                "Settings has no 3.3.5 client with Data\\*.MPQ, so ChrRaces was not merged. Set the WoW client folder, then export again.");
+                "Settings has no 3.3.5 client with Data\\*.MPQ, so ChrRaces was not merged. Set the WoW client folder to the one with Wow.exe (ChromieCraft is often one folder deeper), then export again.");
 
         var chrBytes = ReadTable(clientRoot, wowClientPath, "ChrRaces.dbc");
         var modelBytes = ReadTable(clientRoot, wowClientPath, "CreatureModelData.dbc");
@@ -114,15 +115,48 @@ public static class PlayablePatch
             sqlPath, raceId, maleDisplay, femaleDisplay);
     }
 
+    public static bool LooksLikeWorldServer(string? path) =>
+        !string.IsNullOrWhiteSpace(path) && Directory.Exists(path)
+        && (File.Exists(Path.Combine(path, "worldserver.exe"))
+            || Directory.Exists(Path.Combine(path, "data", "sql", "custom", "db_world")));
+
+    public static string? ResolveServerPath(string? serverPath)
+    {
+        if (LooksLikeWorldServer(serverPath))
+            return serverPath;
+        if (string.IsNullOrWhiteSpace(serverPath) || !Directory.Exists(serverPath))
+            return serverPath;
+        var core = Path.Combine(serverPath, "Core");
+        return LooksLikeWorldServer(core) ? core : serverPath;
+    }
+
+    public static string ExplainMissingServer(string? serverPath)
+    {
+        if (string.IsNullOrWhiteSpace(serverPath))
+            return "Set the WoW server folder in Settings: the folder that contains worldserver.exe. That is not the game client. Local asset folder and default project directory can stay empty. Nothing was copied.";
+        if (!Directory.Exists(serverPath))
+            return $"The server folder in Settings does not exist ({serverPath}). Nothing was copied.";
+        var resolved = ResolveServerPath(serverPath);
+        if (LooksLikeWorldServer(resolved))
+            return "";
+        var clientHint = File.Exists(Path.Combine(serverPath, "Ascension.exe"))
+            || File.Exists(Path.Combine(serverPath, "Wow.exe"))
+            || CascLocalService.HasMpqData(serverPath)
+            ? $" {serverPath} is a game client (exe + Data). Put that path in WoW client folder if that is the client you play. "
+            : " ";
+        return $"No worldserver.exe in {serverPath}.{clientHint}The server folder is the emulator Core (worldserver.exe), not Ascension.exe. SQL was not copied.";
+    }
+
     public static OperationResult CopySql(string? sqlPath, string? serverPath, int raceId)
     {
         if (string.IsNullOrWhiteSpace(sqlPath) || !File.Exists(sqlPath))
             return new OperationResult(false, "Server SQL was not written, so nothing was copied to the server. Export again after a race name, faction, start zone, and male/female are set.");
-        if (string.IsNullOrWhiteSpace(serverPath) || !Directory.Exists(serverPath))
-            return new OperationResult(false, "Set the WoW server folder in Settings (the folder with worldserver.exe). Server SQL was not copied. It is still in the project: " + sqlPath);
-        var destDir = Directory.Exists(Path.Combine(serverPath, "data", "sql", "custom", "db_world"))
-            ? Path.Combine(serverPath, "data", "sql", "custom", "db_world")
-            : serverPath;
+        var resolvedServer = ResolveServerPath(serverPath);
+        if (resolvedServer is null || !LooksLikeWorldServer(resolvedServer))
+            return new OperationResult(false, ExplainMissingServer(serverPath) + " It is still in the project: " + sqlPath);
+        var destDir = Directory.Exists(Path.Combine(resolvedServer, "data", "sql", "custom", "db_world"))
+            ? Path.Combine(resolvedServer, "data", "sql", "custom", "db_world")
+            : resolvedServer;
         var dest = Path.Combine(destDir, $"raceforge_race_{raceId}.sql");
         try
         {
