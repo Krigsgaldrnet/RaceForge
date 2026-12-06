@@ -30,24 +30,28 @@ public static class PlayablePatch
 
         var female = race.Get("bodyGender").Equals("female", StringComparison.OrdinalIgnoreCase);
         if (string.IsNullOrWhiteSpace(wowClientPath) || !CascLocalService.HasMpqData(wowClientPath))
-            return WriteSqlOnly(projectDirectory, race, name, twin);
+            return WriteSqlOnly(projectDirectory, race, name, twin,
+                "Settings has no 3.3.5 client with Data\\*.MPQ, so ChrRaces was not merged. Set the WoW client folder, then export again.");
 
         var chrBytes = ReadTable(clientRoot, wowClientPath, "ChrRaces.dbc");
         var modelBytes = ReadTable(clientRoot, wowClientPath, "CreatureModelData.dbc");
         var displayBytes = ReadTable(clientRoot, wowClientPath, "CreatureDisplayInfo.dbc");
         var sectionBytes = ReadTable(clientRoot, wowClientPath, "CharSections.dbc");
         if (chrBytes is null || modelBytes is null || displayBytes is null)
-            return WriteSqlOnly(projectDirectory, race, name, twin);
+            return WriteSqlOnly(projectDirectory, race, name, twin,
+                "ChrRaces.dbc, CreatureModelData.dbc, or CreatureDisplayInfo.dbc was not in the client's Data folder, so character-screen rows were not written. Open a 3.3.5 MPQ client in Settings.");
 
         var chr = WdbcFile.TryRead(chrBytes, out var chrErr);
         var models = WdbcFile.TryRead(modelBytes, out var modelErr);
         var displays = WdbcFile.TryRead(displayBytes, out var displayErr);
         if (chr is null || chr.FieldCount != ChrRacesDbc.ColumnCount || models is null || displays is null)
-            return new PlayablePatchResult(false, "The client's race tables could not be read (" + (chrErr + modelErr + displayErr) + "). The models were still packed.", null, 0, 0, 0);
+            return WriteSqlOnly(projectDirectory, race, name, twin,
+                "The client's race tables could not be read (" + (chrErr + modelErr + displayErr) + "). Character-screen rows were not written.");
 
         var twinRow = chr.IndexOfId(twin);
         if (twinRow < 0)
-            return new PlayablePatchResult(false, $"The client has no race id {twin} to copy fields from (Human for Alliance, Orc for Horde). Vanilla rows are left unchanged.", null, 0, 0, 0);
+            return WriteSqlOnly(projectDirectory, race, name, twin,
+                $"The client has no race id {twin} to copy fields from (Human for Alliance, Orc for Horde). Character-screen rows were not written.");
 
         var raceId = race.RaceId is int stored and >= 12 ? stored : Math.Max(chr.MaxId() + 1, 12);
         if (race.RaceId != raceId)
@@ -102,20 +106,20 @@ public static class PlayablePatch
         WriteDbc(clientRoot, "ChrRaces.dbc", chr.Write());
         WriteDbc(clientRoot, "CreatureModelData.dbc", models.Write());
         WriteDbc(clientRoot, "CreatureDisplayInfo.dbc", displays.Write());
-        PackIcon(clientRoot, race, name);
+        var iconNote = PackIcon(clientRoot, race, name);
         var sqlPath = WriteSql(projectDirectory, race, raceId, twin, maleDisplay, femaleDisplay, name);
         var sexName = female ? "female" : "male";
         return new PlayablePatchResult(true,
-            $"{(created ? "Added" : "Updated")} {name} as race id {raceId} ({sexName} body). Export the other sex on this same id for both. Human/Orc were not replaced. {Disclaimer} Server SQL: {sqlPath}.",
+            $"{(created ? "Added" : "Updated")} {name} as race id {raceId} ({sexName} body). Export the other sex on this same id for both. Human/Orc were not replaced. {iconNote}{Disclaimer} Server SQL: {sqlPath}.",
             sqlPath, raceId, maleDisplay, femaleDisplay);
     }
 
     public static OperationResult CopySql(string? sqlPath, string? serverPath, int raceId)
     {
         if (string.IsNullOrWhiteSpace(sqlPath) || !File.Exists(sqlPath))
-            return new OperationResult(false, "No server SQL was written. Set a race name and faction, then install again.");
+            return new OperationResult(false, "Server SQL was not written, so nothing was copied to the server. Export again after a race name, faction, start zone, and male/female are set.");
         if (string.IsNullOrWhiteSpace(serverPath) || !Directory.Exists(serverPath))
-            return new OperationResult(true, Disclaimer + " Server SQL is in the project: " + sqlPath + " Run it on your world database if that core allows race id 12+.");
+            return new OperationResult(false, "Set the WoW server folder in Settings (the folder with worldserver.exe). Server SQL was not copied. It is still in the project: " + sqlPath);
         var destDir = Directory.Exists(Path.Combine(serverPath, "data", "sql", "custom", "db_world"))
             ? Path.Combine(serverPath, "data", "sql", "custom", "db_world")
             : serverPath;
@@ -126,19 +130,19 @@ public static class PlayablePatch
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new OperationResult(true, $"The SQL could not be copied to {dest}. {ex.Message} It is still at {sqlPath}. {Disclaimer}");
+            return new OperationResult(false, $"Server SQL could not be copied to {dest}: {ex.Message} Close worldserver if it has the file open. The SQL is still at {sqlPath}.");
         }
-        return new OperationResult(true, $"Server SQL was copied to {dest}. Import it on a core that allows race id 12+, then restart worldserver. {Disclaimer}");
+        return new OperationResult(true, $"Server SQL was copied to {dest}. Import that file into the world database if the server does not load data/sql/custom by itself, then restart worldserver.");
     }
 
-    private static PlayablePatchResult WriteSqlOnly(string project, ProjectRace race, string name, int twin)
+    private static PlayablePatchResult WriteSqlOnly(string project, ProjectRace race, string name, int twin, string whyNoDbc)
     {
         var raceId = race.RaceId is int stored and >= 12 ? stored : 12;
         if (race.RaceId != raceId)
             race.ChangeRaceId(raceId);
         var sqlPath = WriteSql(project, race, raceId, twin, 0, 0, name);
         return new PlayablePatchResult(true,
-            $"Server SQL for {name} (id {raceId}) is {sqlPath}. Set Settings to a 64-bit custom-race client with Data\\*.MPQ so the new race row can be merged into ChrRaces. {Disclaimer}",
+            $"Server SQL for {name} (id {raceId}) is {sqlPath}. Character-screen DBC rows were not written: {whyNoDbc} {Disclaimer}",
             sqlPath, raceId, 0, 0);
     }
 
@@ -194,11 +198,13 @@ public static class PlayablePatch
         File.WriteAllBytes(path, bytes);
     }
 
-    private static void PackIcon(string clientRoot, ProjectRace race, string name)
+    private static string PackIcon(string clientRoot, ProjectRace race, string name)
     {
         var source = race.Get("raceIcon");
-        if (source.Length == 0 || !File.Exists(source))
-            return;
+        if (source.Length == 0)
+            return "No character-create icon was chosen, so none was packed. ";
+        if (!File.Exists(source))
+            return $"The icon file was not found ({source}), so none was packed. ";
         byte[]? rgba = null;
         var width = 0;
         var height = 0;
@@ -211,6 +217,8 @@ public static class PlayablePatch
                 height = decoded.Height;
                 rgba = decoded.Rgba;
             }
+            else
+                return $"The icon BLP could not be read ({blp.Message}), so none was packed. ";
         }
         else
         {
@@ -221,16 +229,26 @@ public static class PlayablePatch
                 height = image.Height;
                 rgba = image.Rgba;
             }
+            else
+                return $"The icon image could not be read ({image.Message}), so none was packed. ";
         }
         if (rgba is null || width <= 0 || height <= 0)
-            return;
+            return "The icon image had no pixels, so none was packed. ";
         var file = Sanitize(name) + ".blp";
         var relative = Path.Combine(clientRoot, "Interface", "Glues", "CharacterCreate", file);
-        Directory.CreateDirectory(Path.GetDirectoryName(relative)!);
-        BlpImage.WriteBgra(relative, width, height, rgba);
-        var icons = Path.Combine(clientRoot, "Interface", "ICONS", "INV_Misc_Head_" + file);
-        Directory.CreateDirectory(Path.GetDirectoryName(icons)!);
-        File.Copy(relative, icons, overwrite: true);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(relative)!);
+            BlpImage.WriteBgra(relative, width, height, rgba);
+            var icons = Path.Combine(clientRoot, "Interface", "ICONS", "INV_Misc_Head_" + file);
+            Directory.CreateDirectory(Path.GetDirectoryName(icons)!);
+            File.Copy(relative, icons, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"The icon could not be written: {ex.Message} ";
+        }
+        return $"Create-screen icon packed as Interface\\Glues\\CharacterCreate\\{file}. ";
     }
 
     private static string Sanitize(string name)
