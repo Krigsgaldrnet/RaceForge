@@ -17,6 +17,8 @@ public sealed partial class ViewportViewModel
     private IRelayCommand? _installToClient;
     private string _gameExportStatus = "";
     private string? _lastGameMpq;
+    private string? _lastPlayableSql;
+    private int _lastPlayableRaceId;
 
     public IRelayCommand ExportToGameCommand => _exportToGame ??= new RelayCommand(ExportToGame);
     public IRelayCommand InstallToClientCommand => _installToClient ??= new RelayCommand(() => _ = InstallToClientAsync());
@@ -34,6 +36,7 @@ public sealed partial class ViewportViewModel
     private void ExportToGame()
     {
         _lastGameMpq = null;
+        _lastPlayableSql = null;
         var project = _session.Projects.DirectoryPath;
         if (_mesh is null || string.IsNullOrWhiteSpace(_path) || string.IsNullOrWhiteSpace(project))
         {
@@ -211,6 +214,12 @@ public sealed partial class ViewportViewModel
                 return;
             }
 
+            var mdx = $"{clientFolder}\\{stem}.mdx";
+            var playable = PlayablePatch.Apply(project, _session.Settings.Current.WowClientPath, clientRoot, mdx);
+            _lastPlayableSql = playable.SqlPath;
+            _lastPlayableRaceId = playable.RaceId;
+            _session.Log.Info(playable.Message);
+
             // ---- one patch MPQ with every file, named the way the client looks them up
             var mpq = Path.Combine(project, "Export", $"patch-{stem}.MPQ");
             var files = Directory.EnumerateFiles(clientRoot, "*", SearchOption.AllDirectories).ToList();
@@ -221,12 +230,13 @@ public sealed partial class ViewportViewModel
             {
             }
             _lastGameMpq = mpq;
-            GameExportStatus = $"{result.Message} Packed {files.Count} files into Export\\patch-{stem}.MPQ. Put it in the client's Data folder (rename it so it loads last, such as patch-Z.MPQ) and point the race's CreatureModelData row at {clientFolder}\\{stem}.mdx. "
-                + "Or press Install in my WoW client to copy it there. "
+            GameExportStatus = $"{result.Message} Packed {files.Count} files into Export\\patch-{stem}.MPQ. "
+                + playable.Message + " "
+                + "Install in my WoW client copies the patch into Data and the SQL next to the server if Settings has a worldserver folder. "
                 + "The body skin and hair are left to the client, like the game's own races, so skin colors and worn gear still show. "
                 + (colorFiles.Count > 0
-                    ? $"The paint on them was baked into {colorFiles.Count} color files ({string.Join(", ", colorFiles.Take(2))}{(colorFiles.Count > 2 ? ", ..." : "")}); CharSections rows must name them, which this export does not write yet. "
-                    : "Nothing was painted on them, so the client's skins show as they are. ")
+                    ? $"The paint on them was baked into {colorFiles.Count} color files ({string.Join(", ", colorFiles.Take(2))}{(colorFiles.Count > 2 ? ", ..." : "")}). "
+                    : "Nothing was painted on them, so the twin race's skins show. ")
                 + "Particles are not exported.";
             _session.Log.Info(GameExportStatus);
         }
@@ -263,10 +273,10 @@ public sealed partial class ViewportViewModel
             var go = await _session.Confirm(
                 "Install in my WoW client",
                 running
-                + $"This copies the race's models into:\n{dest}\n\n"
+                + $"This copies the race into the 3.3.5 client (models and character-screen rows):\n{dest}\n\n"
                 + "Close World of Warcraft first. RaceForge will reuse this archive the next time you install, and will not replace patch, patch-2, or patch-3.\n\n"
-                + "This puts the model in the client. It does not add a new race on the character screen by itself: Export server SQL is still needed for a private server.",
-                "Copy into WoW",
+                + "Server: if Settings has your worldserver folder, the SQL that copies Human or Orc create-info onto this race is copied there. Import it into acore_world and restart worldserver. Classes, start zone, and stats match that twin faction.",
+                "Install",
                 "Cancel");
             if (!go)
             {
@@ -275,10 +285,11 @@ public sealed partial class ViewportViewModel
             }
         }
         var copied = ClientInstall.CopyPatch(_lastGameMpq, wow ?? "");
-        GameExportStatus = copied.Message;
-        _session.Log.Info(copied.Message);
+        var sql = PlayablePatch.CopySql(_lastPlayableSql, _session.Settings.Current.WowServerPath, _lastPlayableRaceId);
+        GameExportStatus = copied.Message + " " + sql.Message;
+        _session.Log.Info(GameExportStatus);
         if (_session.Notify is not null)
-            await _session.Notify(copied.Ok ? "Installed in the WoW client" : "The race was not copied into WoW", copied.Message);
+            await _session.Notify(copied.Ok ? "Installed in the WoW client" : "The race was not copied into WoW", GameExportStatus);
     }
 
     /// <summary>

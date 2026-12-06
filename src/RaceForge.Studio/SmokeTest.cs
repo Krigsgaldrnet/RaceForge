@@ -153,6 +153,8 @@ public static class SmokeTest
                 return 1;
             if (!CheckClientPackage(session, root))
                 return 1;
+            if (!CheckPlayablePatch(session, root))
+                return 1;
 
             if (!CheckPreview(session))
                 return 1;
@@ -2284,6 +2286,54 @@ public static class SmokeTest
         for (var i = start + 1; i < lines.Length && lines[i].Length > 0; i++)
             section.Add(lines[i]);
         return section.ToArray();
+    }
+
+    private static bool CheckPlayablePatch(StudioSession session, string root)
+    {
+        var table = new WdbcFile(4);
+        table.Records.Add(new byte[16]);
+        table.Strings.Add(0);
+        table.SetInt(0, 0, 1);
+        table.SetString(0, 2, "HumanMale.mdx");
+        var round = WdbcFile.TryRead(table.Write(), out var error);
+        if (round is null || round.Records.Count != 1 || round.GetInt(0, 0) != 1 || round.GetString(0, 2) != "HumanMale.mdx" || error.Length > 0)
+        {
+            Fail("a WDBC row did not round-trip: " + error);
+            return false;
+        }
+        var projects = Path.Combine(root, "playable-patch-projects");
+        Directory.CreateDirectory(projects);
+        var created = session.Projects.Create("Playable Patch", projects, null, "playable");
+        if (!created.Ok || session.Projects.DirectoryPath is null)
+        {
+            Fail(created.Message);
+            return false;
+        }
+        var directory = session.Projects.DirectoryPath;
+        var imported = ProjectRace.Import(directory, """{"name":"Naiad","faction":"Alliance"}""");
+        var clientRoot = Path.Combine(directory, "Export", "Client");
+        Directory.CreateDirectory(clientRoot);
+        var applied = PlayablePatch.Apply(directory, Path.Combine(root, "missing-client"), clientRoot, @"Creature\NaiadMale\NaiadMale.mdx");
+        var sql = applied.SqlPath is null || !File.Exists(applied.SqlPath) ? "" : File.ReadAllText(applied.SqlPath);
+        if (!imported.IsLoaded || !applied.Ok || applied.RaceId != 50 || !sql.Contains("WHERE `race` = 1", StringComparison.Ordinal)
+            || !sql.Contains("INSERT INTO `playercreateinfo`", StringComparison.Ordinal)
+            || !sql.Contains("Naiad", StringComparison.Ordinal)
+            || Directory.Exists(Path.Combine(clientRoot, "DBFilesClient")))
+        {
+            Fail("playable SQL was not written from Human without a client DBC: " + applied.Message);
+            return false;
+        }
+        var server = Path.Combine(root, "fake-server");
+        Directory.CreateDirectory(Path.Combine(server, "data", "sql", "custom", "db_world"));
+        File.WriteAllText(Path.Combine(server, "worldserver.exe"), "");
+        var copied = PlayablePatch.CopySql(applied.SqlPath, server, applied.RaceId);
+        if (!copied.Ok || !File.Exists(Path.Combine(server, "data", "sql", "custom", "db_world", "raceforge_race_50.sql")))
+        {
+            Fail("server SQL was not copied next to worldserver: " + copied.Message);
+            return false;
+        }
+        Console.WriteLine("Playable patch SQL: Ok");
+        return true;
     }
 
     private static bool CheckClientPackage(StudioSession session, string root)

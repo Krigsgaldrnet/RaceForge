@@ -67,8 +67,7 @@ public static class ClientInstall
             return new OperationResult(false, $"The files could not be written to {dest}. {ex.Message} Close WoW and try again.");
         }
         return new OperationResult(true,
-            $"The race models are in {dest}. The 3.3.5 client loads that archive after the game's own patches. "
-            + "This does not add a new race on the character screen by itself: that still needs the server SQL (Export server SQL) and the race's DBC rows. "
+            $"The race is in {dest} (models and character-screen DBC rows when the export found them). "
             + $"What to do next is written in {Path.Combine(data, StepsName)}.");
     }
 
@@ -93,6 +92,7 @@ public static class ClientInstall
         + "Archive: " + archive + "\r\n\r\n"
         + "1. World of Warcraft must be closed while these files are copied (already done if this file is here).\r\n"
         + "2. Start the client. The model files are loaded from that archive.\r\n"
-        + "3. A new playable race on the character screen also needs the race on the server: in RaceForge use Export server SQL and run that file on the world database, and the race's ChrRaces / display rows (Export client package) when those columns are filled.\r\n"
-        + "4. Installing again from RaceForge overwrites this same archive (the name is stored in " + MarkerName + ").\r\n";
+        + "3. Character screen: the patch includes ChrRaces, CreatureDisplayInfo, CreatureModelData, and CharSections cloned from Human (Alliance) or Orc (Horde).\r\n"
+        + "4. Server: run Export\\raceforge-world.sql on acore_world (copied next to worldserver when Settings has that folder), then restart worldserver. If custom_race_display is missing, comment those two lines out.\r\n"
+        + "5. Installing again from RaceForge overwrites this same archive (the name is stored in " + MarkerName + ").\r\n";
 }
