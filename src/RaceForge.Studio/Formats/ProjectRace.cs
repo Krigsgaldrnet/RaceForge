@@ -120,6 +120,21 @@ public sealed class ProjectRace
         return true;
     }
 
+    /// <summary>Stores export choices (start zone, icon path) that are not the name/model editors.</summary>
+    public bool SetMeta(string field, string value)
+    {
+        if (!IsLoaded || _current is null || string.IsNullOrWhiteSpace(field) || field is "formatVersion" or "original" or "current")
+            return false;
+        value ??= "";
+        if (Get(field) == value)
+            return true;
+        Push();
+        _current[field] = value;
+        Persist();
+        Changed?.Invoke();
+        return true;
+    }
+
     public bool ChangeRaceId(int id)
     {
         if (!IsLoaded || _current is null || id < 0)

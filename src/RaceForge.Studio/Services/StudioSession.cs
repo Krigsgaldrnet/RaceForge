@@ -32,6 +32,8 @@ public sealed class StudioSession
 
     /// <summary>Asks a yes/no question in a dialog (title, message, yes text, no text). Null when no window is up.</summary>
     public Func<string, string, string, string, Task<bool>>? Confirm { get; set; }
+    /// <summary>Alliance/Horde, start zone, and character-create icon before a 3.3.5 export.</summary>
+    public Func<string, Task<bool>>? AskRaceInstall { get; set; }
     public Func<Data.CustomRaceRecord?, Task>? CreateProject { get; set; }
     public event Action? RaceFileChanged;
     public event Action<string>? OpenMpqRequested;

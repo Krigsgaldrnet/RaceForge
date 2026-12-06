@@ -2311,6 +2311,12 @@ public static class SmokeTest
         }
         var directory = session.Projects.DirectoryPath;
         var imported = ProjectRace.Import(directory, """{"name":"Naiad","faction":"Alliance"}""");
+        imported.SetMeta("map", "1");
+        imported.SetMeta("zone", "14");
+        imported.SetMeta("position_x", "-618.518");
+        imported.SetMeta("position_y", "-4251.67");
+        imported.SetMeta("position_z", "38.718");
+        imported.SetMeta("orientation", "0");
         var clientRoot = Path.Combine(directory, "Export", "Client");
         Directory.CreateDirectory(clientRoot);
         var applied = PlayablePatch.Apply(directory, Path.Combine(root, "missing-client"), clientRoot, @"Creature\NaiadMale\NaiadMale.mdx");
@@ -2318,6 +2324,7 @@ public static class SmokeTest
         if (!imported.IsLoaded || !applied.Ok || applied.RaceId != 12 || sql.Contains("USE acore_world", StringComparison.Ordinal)
             || !sql.Contains("INSERT INTO `playercreateinfo`", StringComparison.Ordinal)
             || !sql.Contains("WHERE `race` = 1", StringComparison.Ordinal)
+            || !sql.Contains("1, 14, -618.518", StringComparison.Ordinal)
             || !sql.Contains("64-bit custom-race client", StringComparison.Ordinal)
             || !sql.Contains("-- INSERT INTO `custom_race_display`", StringComparison.Ordinal)
             || !sql.Contains("Naiad", StringComparison.Ordinal)

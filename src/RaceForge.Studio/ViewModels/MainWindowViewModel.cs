@@ -57,6 +57,14 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
             await ask.ShowDialog(_owner);
             return ask.Accepted;
         };
+        session.AskRaceInstall = async project =>
+        {
+            if (_owner is null || string.IsNullOrWhiteSpace(project))
+                return false;
+            var ask = new RaceInstallWindow(project);
+            await ask.ShowDialog(_owner);
+            return ask.Accepted;
+        };
         session.CreateProject = CreateProjectAsync;
         session.Projects.Changed += UpdateStatus;
         UpdateStatus();

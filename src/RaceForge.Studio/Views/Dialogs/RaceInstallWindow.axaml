@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RaceForge.Studio.Views.Dialogs.RaceInstallWindow"
+        Title="Before you export"
+        Width="560"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{StaticResource StudioGraphite}">
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource StudioMuted}"
+               Text="This adds a new race. Human and Orc are not replaced. Your server must already allow race ids of 12 or higher. Use a 64-bit custom-race client (for example CoA x64)." />
+    <TextBlock Text="Alliance or Horde" FontWeight="SemiBold" />
+    <StackPanel Orientation="Horizontal" Spacing="16">
+      <RadioButton x:Name="AllianceBox" GroupName="Side" Content="Alliance" IsChecked="True" Click="OnSide" />
+      <RadioButton x:Name="HordeBox" GroupName="Side" Content="Horde" Click="OnSide" />
+    </StackPanel>
+    <TextBlock Text="Starting zone" FontWeight="SemiBold" />
+    <ComboBox x:Name="ZoneBox" HorizontalAlignment="Stretch" />
+    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+      <TextBlock Text="Map id" />
+      <TextBox x:Name="MapBox" Grid.Column="1" />
+      <TextBlock Grid.Row="1" Text="Zone id" />
+      <TextBox x:Name="AreaBox" Grid.Row="1" Grid.Column="1" />
+      <TextBlock Grid.Row="2" Text="Position X Y Z" />
+      <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+        <TextBox x:Name="XBox" Width="72" />
+        <TextBox x:Name="YBox" Width="72" />
+        <TextBox x:Name="ZBox" Width="72" />
+      </StackPanel>
+      <TextBlock Grid.Row="3" Text="Facing" />
+      <TextBox x:Name="FacingBox" Grid.Row="3" Grid.Column="1" />
+    </Grid>
+    <TextBlock Text="Character-create icon" FontWeight="SemiBold" />
+    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource StudioMuted}" Text="PNG, BMP, or BLP. It is packed into the patch as the race's create-screen icon." />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBox x:Name="IconBox" />
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseIcon" />
+    </Grid>
+    <TextBlock x:Name="ErrorText" Foreground="{StaticResource StudioWarn}" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Cancel" Classes="quiet" MinWidth="96" Click="OnCancel" />
+      <Button Content="Continue" Classes="accent" MinWidth="96" Click="OnContinue" />
+    </StackPanel>
+  </StackPanel>
+</Window>

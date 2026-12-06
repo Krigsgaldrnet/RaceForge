@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using RaceForge.Studio.Formats;
 using RaceForge.Studio.Models;
@@ -99,7 +100,8 @@ public static class PlayablePatch
         WriteDbc(clientRoot, "ChrRaces.dbc", chr.Write());
         WriteDbc(clientRoot, "CreatureModelData.dbc", models.Write());
         WriteDbc(clientRoot, "CreatureDisplayInfo.dbc", displays.Write());
-        var sqlPath = WriteSql(projectDirectory, raceId, twin, maleDisplay, femaleDisplay, name);
+        PackIcon(clientRoot, race, name);
+        var sqlPath = WriteSql(projectDirectory, race, raceId, twin, maleDisplay, femaleDisplay, name);
         return new PlayablePatchResult(true,
             $"Added {name} as race id {raceId} (Human/Orc were not replaced). {Disclaimer} Server SQL: {sqlPath}.",
             sqlPath, raceId, maleDisplay, femaleDisplay);
@@ -131,7 +133,7 @@ public static class PlayablePatch
         var raceId = race.RaceId is int stored and >= 12 ? stored : 12;
         if (race.RaceId != raceId)
             race.ChangeRaceId(raceId);
-        var sqlPath = WriteSql(project, raceId, twin, 0, 0, name);
+        var sqlPath = WriteSql(project, race, raceId, twin, 0, 0, name);
         return new PlayablePatchResult(true,
             $"Server SQL for {name} (id {raceId}) is {sqlPath}. Set Settings to a 64-bit custom-race client with Data\\*.MPQ so the new race row can be merged into ChrRaces. {Disclaimer}",
             sqlPath, raceId, 0, 0);
@@ -189,19 +191,71 @@ public static class PlayablePatch
         File.WriteAllBytes(path, bytes);
     }
 
-    private static string WriteSql(string projectDirectory, int raceId, int twin, int maleDisplay, int femaleDisplay, string name)
+    private static void PackIcon(string clientRoot, ProjectRace race, string name)
+    {
+        var source = race.Get("raceIcon");
+        if (source.Length == 0 || !File.Exists(source))
+            return;
+        byte[]? rgba = null;
+        var width = 0;
+        var height = 0;
+        if (Path.GetExtension(source).Equals(".blp", StringComparison.OrdinalIgnoreCase))
+        {
+            var blp = BlpImage.Decode(source);
+            if (blp.Image is { } decoded)
+            {
+                width = decoded.Width;
+                height = decoded.Height;
+                rgba = decoded.Rgba;
+            }
+        }
+        else
+        {
+            var image = ImageFile.Read(source);
+            if (image.Ok && image.Rgba is not null)
+            {
+                width = image.Width;
+                height = image.Height;
+                rgba = image.Rgba;
+            }
+        }
+        if (rgba is null || width <= 0 || height <= 0)
+            return;
+        var file = Sanitize(name) + ".blp";
+        var relative = Path.Combine(clientRoot, "Interface", "Glues", "CharacterCreate", file);
+        Directory.CreateDirectory(Path.GetDirectoryName(relative)!);
+        BlpImage.WriteBgra(relative, width, height, rgba);
+        var icons = Path.Combine(clientRoot, "Interface", "ICONS", "INV_Misc_Head_" + file);
+        Directory.CreateDirectory(Path.GetDirectoryName(icons)!);
+        File.Copy(relative, icons, overwrite: true);
+    }
+
+    private static string Sanitize(string name)
+    {
+        var chars = name.Where(char.IsLetterOrDigit).ToArray();
+        return chars.Length == 0 ? "Race" : new string(chars);
+    }
+
+    private static string WriteSql(string projectDirectory, ProjectRace race, int raceId, int twin, int maleDisplay, int femaleDisplay, string name)
     {
         var export = Path.Combine(projectDirectory, "Export");
         Directory.CreateDirectory(export);
         var path = Path.Combine(export, SqlFileName);
+        var map = NumberOr(race.Get("map"), "0");
+        var zone = NumberOr(race.Get("zone"), "12");
+        var x = NumberOr(race.Get("position_x"), "-8949.95");
+        var y = NumberOr(race.Get("position_y"), "-132.493");
+        var z = NumberOr(race.Get("position_z"), "83.5312");
+        var facing = NumberOr(race.Get("orientation"), "0");
         var sql = new StringBuilder();
         sql.Append("-- ").Append(Disclaimer).Append("\n");
-        sql.Append("-- Race: ").Append(name).Append(" id ").Append(raceId).Append(" (fields copied from race ").Append(twin).Append(": Human=1 Orc=2). Vanilla races are not updated.\n");
+        sql.Append("-- Race: ").Append(name).Append(" id ").Append(raceId).Append(" (class list copied from race ").Append(twin).Append(": Human=1 Orc=2). Vanilla races are not updated.\n");
+        sql.Append("-- Start: map ").Append(map).Append(" zone ").Append(zone).Append(" (").Append(x).Append(", ").Append(y).Append(", ").Append(z).Append(").\n");
         sql.Append("-- No USE line: run this on your world database (acore_world, world, or whatever your core names it).\n");
         sql.Append("START TRANSACTION;\n");
         sql.Append("DELETE FROM `playercreateinfo` WHERE `race` = ").Append(raceId).Append(";\n");
         sql.Append("INSERT INTO `playercreateinfo` (`race`, `class`, `map`, `zone`, `position_x`, `position_y`, `position_z`, `orientation`)\n");
-        sql.Append("SELECT ").Append(raceId).Append(", `class`, `map`, `zone`, `position_x`, `position_y`, `position_z`, `orientation` FROM `playercreateinfo` WHERE `race` = ").Append(twin).Append(";\n");
+        sql.Append("SELECT ").Append(raceId).Append(", `class`, ").Append(map).Append(", ").Append(zone).Append(", ").Append(x).Append(", ").Append(y).Append(", ").Append(z).Append(", ").Append(facing).Append(" FROM `playercreateinfo` WHERE `race` = ").Append(twin).Append(";\n");
         sql.Append("DELETE FROM `playercreateinfo_item` WHERE `race` = ").Append(raceId).Append(";\n");
         sql.Append("INSERT INTO `playercreateinfo_item` (`race`, `class`, `itemid`, `amount`)\n");
         sql.Append("SELECT ").Append(raceId).Append(", `class`, `itemid`, `amount` FROM `playercreateinfo_item` WHERE `race` = ").Append(twin).Append(";\n");
@@ -223,6 +277,9 @@ public static class PlayablePatch
         File.WriteAllText(path, sql.ToString());
         return path;
     }
+
+    private static string NumberOr(string stored, string fallback) =>
+        double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? stored : fallback;
 
     public static byte[]? ReadClientFile(string installPath, string clientPath)
     {

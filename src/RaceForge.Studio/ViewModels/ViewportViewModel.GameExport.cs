@@ -20,7 +20,7 @@ public sealed partial class ViewportViewModel
     private string? _lastPlayableSql;
     private int _lastPlayableRaceId;
 
-    public IRelayCommand ExportToGameCommand => _exportToGame ??= new RelayCommand(ExportToGame);
+    public IRelayCommand ExportToGameCommand => _exportToGame ??= new AsyncRelayCommand(ExportToGameAsync);
     public IRelayCommand InstallToClientCommand => _installToClient ??= new RelayCommand(() => _ = InstallToClientAsync());
 
     public string GameExportStatus
@@ -31,6 +31,24 @@ public sealed partial class ViewportViewModel
             SetProperty(ref _gameExportStatus, value);
             Detail = value;
         }
+    }
+
+    private async Task ExportToGameAsync()
+    {
+        if (!await AskInstallQuestions())
+            return;
+        ExportToGame();
+    }
+
+    private async Task<bool> AskInstallQuestions()
+    {
+        var project = _session.Projects.DirectoryPath;
+        if (string.IsNullOrWhiteSpace(project) || _session.AskRaceInstall is null)
+            return true;
+        var ok = await _session.AskRaceInstall(project);
+        if (!ok)
+            GameExportStatus = "Export cancelled. Choose Alliance or Horde, a starting zone, and an icon first.";
+        return ok;
     }
 
     private void ExportToGame()
@@ -251,6 +269,8 @@ public sealed partial class ViewportViewModel
     /// </summary>
     private async Task InstallToClientAsync()
     {
+        if (!await AskInstallQuestions())
+            return;
         ExportToGame();
         if (string.IsNullOrWhiteSpace(_lastGameMpq) || !File.Exists(_lastGameMpq))
         {
