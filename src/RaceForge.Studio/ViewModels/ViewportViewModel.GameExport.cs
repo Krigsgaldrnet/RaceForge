@@ -14,9 +14,12 @@ namespace RaceForge.Studio.ViewModels;
 public sealed partial class ViewportViewModel
 {
     private IRelayCommand? _exportToGame;
+    private IRelayCommand? _installToClient;
     private string _gameExportStatus = "";
+    private string? _lastGameMpq;
 
     public IRelayCommand ExportToGameCommand => _exportToGame ??= new RelayCommand(ExportToGame);
+    public IRelayCommand InstallToClientCommand => _installToClient ??= new RelayCommand(() => _ = InstallToClientAsync());
 
     public string GameExportStatus
     {
@@ -30,6 +33,7 @@ public sealed partial class ViewportViewModel
 
     private void ExportToGame()
     {
+        _lastGameMpq = null;
         var project = _session.Projects.DirectoryPath;
         if (_mesh is null || string.IsNullOrWhiteSpace(_path) || string.IsNullOrWhiteSpace(project))
         {
@@ -216,7 +220,9 @@ public sealed partial class ViewportViewModel
             using (MpqArchive.Create(mpq, streams, new MpqArchiveCreateOptions { BlockSize = 3, ListFileCreateMode = MpqFileCreateMode.Overwrite }))
             {
             }
+            _lastGameMpq = mpq;
             GameExportStatus = $"{result.Message} Packed {files.Count} files into Export\\patch-{stem}.MPQ. Put it in the client's Data folder (rename it so it loads last, such as patch-Z.MPQ) and point the race's CreatureModelData row at {clientFolder}\\{stem}.mdx. "
+                + "Or press Install in my WoW client to copy it there. "
                 + "The body skin and hair are left to the client, like the game's own races, so skin colors and worn gear still show. "
                 + (colorFiles.Count > 0
                     ? $"The paint on them was baked into {colorFiles.Count} color files ({string.Join(", ", colorFiles.Take(2))}{(colorFiles.Count > 2 ? ", ..." : "")}); CharSections rows must name them, which this export does not write yet. "
@@ -228,6 +234,51 @@ public sealed partial class ViewportViewModel
         {
             GameExportStatus = $"The export stopped: {ex.Message}";
         }
+    }
+
+    /// <summary>
+    /// Writes the 3.3.5 patch, then copies it into Settings' WoW Data folder under a name the client loads last.
+    /// </summary>
+    private async Task InstallToClientAsync()
+    {
+        ExportToGame();
+        if (string.IsNullOrWhiteSpace(_lastGameMpq) || !File.Exists(_lastGameMpq))
+        {
+            if (_session.Notify is not null)
+                await _session.Notify("Install in my WoW client", string.IsNullOrWhiteSpace(GameExportStatus) ? "Export the race body first." : GameExportStatus);
+            return;
+        }
+        var wow = _session.Settings.Current.WowClientPath;
+        var data = ClientInstall.DataFolder(wow);
+        if (data is null)
+        {
+            if (_session.Notify is not null)
+                await _session.Notify("Install in my WoW client", "Set your WoW client folder in Settings (the folder with Wow.exe and a Data folder). Nothing was copied.");
+            return;
+        }
+        var dest = Path.Combine(data, ClientInstall.ChooseArchiveName(data));
+        var running = ClientInstall.WowIsRunning() ? " World of Warcraft is running: close it before you continue.\n\n" : "";
+        if (_session.Confirm is not null)
+        {
+            var go = await _session.Confirm(
+                "Install in my WoW client",
+                running
+                + $"This copies the race's models into:\n{dest}\n\n"
+                + "Close World of Warcraft first. RaceForge will reuse this archive the next time you install, and will not replace patch, patch-2, or patch-3.\n\n"
+                + "This puts the model in the client. It does not add a new race on the character screen by itself: Export server SQL is still needed for a private server.",
+                "Copy into WoW",
+                "Cancel");
+            if (!go)
+            {
+                GameExportStatus = "Install cancelled. The files are still in the project's Export folder.";
+                return;
+            }
+        }
+        var copied = ClientInstall.CopyPatch(_lastGameMpq, wow ?? "");
+        GameExportStatus = copied.Message;
+        _session.Log.Info(copied.Message);
+        if (_session.Notify is not null)
+            await _session.Notify(copied.Ok ? "Installed in the WoW client" : "The race was not copied into WoW", copied.Message);
     }
 
     /// <summary>

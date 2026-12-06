@@ -41,6 +41,25 @@ public static class SmokeTest
             var order = string.Join(",", CascLocalService.ArchiveOrder(Path.GetDirectoryName(mpqClient)!).Select(Path.GetFileNameWithoutExtension));
             if (order != "common,lichking,locale-enUS,patch,patch-3,patch-A" || !CascLocalService.HasMpqData(Path.GetDirectoryName(mpqClient)))
                 return Fail("MPQ archives are not loaded in the client's order: " + order);
+            var installData = Path.Combine(root, "install-client", "Data");
+            Directory.CreateDirectory(installData);
+            File.WriteAllBytes(Path.Combine(installData, "common.MPQ"), []);
+            File.WriteAllBytes(Path.Combine(installData, "patch-3.MPQ"), []);
+            if (ClientInstall.ChooseArchiveName(installData) != "patch-Z.MPQ")
+                return Fail("a free Data folder did not pick patch-Z.MPQ");
+            File.WriteAllBytes(Path.Combine(installData, "patch-Z.MPQ"), [1]);
+            if (ClientInstall.ChooseArchiveName(installData) != "patch-Y.MPQ")
+                return Fail("an occupied patch-Z did not pick the next letter");
+            File.WriteAllText(Path.Combine(installData, ClientInstall.MarkerName), "patch-Z.MPQ");
+            if (ClientInstall.ChooseArchiveName(installData) != "patch-Z.MPQ")
+                return Fail("the remembered RaceForge archive was not reused");
+            var packed = Path.Combine(root, "packed.mpq");
+            File.WriteAllBytes(packed, [9, 8, 7]);
+            var installed = ClientInstall.CopyPatch(packed, Path.GetDirectoryName(installData)!);
+            var destBytes = File.ReadAllBytes(Path.Combine(installData, "patch-Z.MPQ"));
+            if (!installed.Ok || destBytes is not [9, 8, 7] || !File.Exists(Path.Combine(installData, ClientInstall.StepsName)))
+                return Fail("the patch was not copied into the client's Data folder: " + installed.Message);
+            Console.WriteLine("Install in WoW client: Ok");
 
             var created = session.Projects.Create("Smoke Race", projects, 105, "smoke");
             if (!created.Ok || session.Projects.DirectoryPath is null || session.Projects.Current is null)

@@ -36,4 +36,8 @@ The result is Ok only when `race.json` was read and neither required model path 
 
 This pass does not write DBC, MPQ, SQL, or C++ files, and it does not modify the three GitHub source repositories.
 
+## Install in my WoW client
+
+Export to WoW 3.3.5 still writes `Export/patch-<name>.MPQ` in the project. Install in my WoW client runs that export, then copies the archive into the Settings WoW folder's `Data` directory as `patch-Z.MPQ` (or the next free letter from Z toward A, then 4–9), never replacing `patch.MPQ`, `patch-2.MPQ`, or `patch-3.MPQ`. The name is stored in `Data/RaceForge.install.txt` so the next install overwrites the same file. Close World of Warcraft first. This does not add a playable race on the character screen; Export server SQL and Export client package (ChrRaces.dbc) are still the database side.
+
 Export client package and Export server SQL are separate commands. They write `race.sql` from `Metadata/race.json` when the required columns are present, and the client export also writes `ChrRaces.dbc` when every ChrRaces column is present. They do not write the server's C++ for racials, and they do not patch a live client. Details: `docs/client-package.md` and `docs/release.md`.

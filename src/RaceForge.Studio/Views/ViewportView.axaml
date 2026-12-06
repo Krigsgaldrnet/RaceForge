@@ -57,6 +57,7 @@
           <Button Content="Export posed OBJ" Classes="quiet small" Command="{Binding ExportPosedObjCommand}" ToolTip.Tip="Write the mesh in the pose on screen" />
           <Button Content="Export GLB" Classes="quiet small" Command="{Binding ExportGlbCommand}" ToolTip.Tip="Write the shown body as glTF binary with its textures, skeleton and the animations stored in the model, for Blender, Unity or Unreal" />
           <Button Content="Export to WoW 3.3.5" Classes="accent small" Command="{Binding ExportToGameCommand}" ToolTip.Tip="Write this race body as a model the 3.3.5 client loads: paint baked into its textures, drawn armor, placed pieces, assets, effects, and 3D lines added to it, packed into a patch MPQ in the project's Export folder" />
+          <Button Content="Install in my WoW client" Classes="accent small" Command="{Binding InstallToClientCommand}" ToolTip.Tip="Export this race, then copy the patch into your WoW Data folder (set the client in Settings). Close World of Warcraft first. Does not add a new race on the character screen by itself" />
         </StackPanel>
       </WrapPanel>
     </Border>
