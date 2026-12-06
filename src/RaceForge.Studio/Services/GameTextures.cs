@@ -160,14 +160,14 @@ public static class GameTextures
         }
         var picked = Pick(files, gamePath, type);
         // Classic hair colors sit one folder up, beside the gender folders: character/human/hair00_00.blp.
-        if (type == 6 && picked.Count <= 1)
+        if (type == 6)
         {
             List<ModelName>? race;
             lock (Gate)
                 race = _byFolder.GetValueOrDefault(Folder(Folder(gamePath)));
             var up = race is null ? [] : race.Where(file => Regex.IsMatch(Path.GetFileName(file.Path), @"^hair\d+_\d+\.blp$", RegexOptions.IgnoreCase))
                 .OrderBy(file => file.Path.Length).ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase).ToList();
-            if (up.Count > 1)
+            if (up.Count > picked.Count)
                 return up;
         }
         return picked;

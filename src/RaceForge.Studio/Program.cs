@@ -1,5 +1,6 @@
 using Avalonia;
 using RaceForge.Studio.Formats;
+using RaceForge.Studio.Services;
 
 namespace RaceForge.Studio;
 
@@ -11,6 +12,23 @@ internal static class Program
         if (args.Any(arg => arg == "--smoke"))
         {
             Environment.ExitCode = SmokeTest.Run();
+            return;
+        }
+        if (args.Length >= 2 && args[0] == "--list-mpq")
+        {
+            using var casc = new CascLocalService();
+            var result = casc.Open(args[1]);
+            Console.WriteLine(result.Message);
+            Console.WriteLine("MODELS " + result.Files.Count);
+            Environment.ExitCode = result.Opened ? 0 : 1;
+            return;
+        }
+        if (args.Any(arg => arg == "--download-listfile"))
+        {
+            Console.WriteLine("Downloading " + WoWListfile.CommunityUrl);
+            var error = WoWListfile.DownloadAsync(new Progress<double>(share => Console.WriteLine($"{share:P0}"))).GetAwaiter().GetResult();
+            Console.WriteLine(error is null ? "LISTFILE OK " + WoWListfile.DownloadPath : "LISTFILE FAIL " + error);
+            Environment.ExitCode = error is null ? 0 : 1;
             return;
         }
         if (args.Any(arg => arg == "--cdn-smoke"))

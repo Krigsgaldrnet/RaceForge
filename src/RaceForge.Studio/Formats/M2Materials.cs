@@ -137,7 +137,23 @@ public static class M2Materials
             if (part.Index >= mesh.SubmeshMaterials.Count)
                 continue;
             var material = mesh.SubmeshMaterials[part.Index];
-            var slot = slotByTexture.TryGetValue(material.TextureIndex, out var found) ? found : -1;
+            var texture = material.TextureIndex;
+            // WotLK bodies name the body skin on every batch. Hair and facial-hair geosets still sample the hair texture in the game.
+            if (part.Id != 0 && part.Id / 100 is 0 or 1 or 2 or 3)
+            {
+                var hair = -1;
+                for (var i = 0; i < mesh.Textures.Count; i++)
+                {
+                    if (mesh.Textures[i].Type == 6)
+                    {
+                        hair = mesh.Textures[i].Index;
+                        break;
+                    }
+                }
+                if (hair >= 0)
+                    texture = hair;
+            }
+            var slot = slotByTexture.TryGetValue(texture, out var found) ? found : -1;
             var key = material.BlendMode >= 1 ? 1f : 0f;
             var end = Math.Min(indices.Length, part.IndexStart + part.IndexCount);
             for (var k = part.IndexStart; k < end; k++)

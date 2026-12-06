@@ -24,7 +24,7 @@ A number that is not one of those enumerated names is treated as a FileDataID. T
 
 When a build config has a classic root and no `vfs-root`, the storage can still open and the list stays empty. File names and FileDataIDs from that root are not invented. A build that does have `vfs-root` is listed from that tree only. The classic root is not parsed either way.
 
-A 3.3.5 client is MPQ. It has no `.build.info`, so it is not opened as CASC.
+A 3.3.5 client is MPQ. It has no `.build.info`, so it is not opened as CASC. RaceForge opens it as MPQ instead (see `CascLocalService.Mpq.cs`). Spell and CharSections DBC tables are not read from those archives.
 
 WoW-Tools CascLib was not used. That repository has no license file. TACT.Net is GPL-3.0, which is not a permissive license, and its local loader can fall through to the CDN. TACTSharp is MIT and can read a WoW root, but its current package targets .NET 10 and `LoadLocal` asks a version service for a product config.
 

@@ -34,4 +34,6 @@ The result is Ok only when `race.json` was read and neither required model path 
 
 ## Not written
 
-This pass does not write DBC, MPQ, SQL, or C++ files. Client package export and server data export are unchanged and still do not run. The three GitHub source repositories are not modified.
+This pass does not write DBC, MPQ, SQL, or C++ files, and it does not modify the three GitHub source repositories.
+
+Export client package and Export server SQL are separate commands. They write `race.sql` from `Metadata/race.json` when the required columns are present, and the client export also writes `ChrRaces.dbc` when every ChrRaces column is present. They do not write the server's C++ for racials, and they do not patch a live client. Details: `docs/client-package.md` and `docs/release.md`.

@@ -1788,6 +1788,19 @@ public static class SmokeTest
             Fail("a race body copied out of the game was not traced back to its game folder");
             return false;
         }
+        GameTextures.UseClientNames(
+        [
+            "Character/Human/Male/HumanMaleSkin00_00.blp",
+            "Character/Human/Hair00_00.blp",
+            "Character/Human/Hair00_01.blp"
+        ]);
+        var classicHair = GameTextures.Choices("character/human/male/humanmale.m2", 6);
+        GameTextures.Forget();
+        if (classicHair.Count != 2 || !classicHair[0].Path.EndsWith("Hair00_00.blp", StringComparison.OrdinalIgnoreCase))
+        {
+            Fail("classic hair colors one folder up from the body were not found: " + string.Join(", ", classicHair.Select(item => item.Path)));
+            return false;
+        }
         var pickerMatches = RaceForge.Studio.ViewModels.GameModelPickerViewModel.Match(["item/objectcomponents/head/helm_plate_d_01_hum.m2", "item\\objectcomponents\\head\\helm_cloth_a_01_orc.m2", "spells/fire_hand.m2"], "item/objectcomponents/head/", "plate hum");
         if (pickerMatches.Count != 1 || pickerMatches[0] != "item/objectcomponents/head/helm_plate_d_01_hum.m2")
         {
