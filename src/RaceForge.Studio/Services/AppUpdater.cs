@@ -83,12 +83,13 @@ public static class AppUpdater
         var appFolder = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
         if (!CanWrite(appFolder))
             return $"This app's folder ({appFolder}) cannot be written to, so it cannot update itself. Download the new installer from {DownloadPage}.";
-        var work = Path.Combine(Path.GetTempPath(), "RaceForgeUpdate", release.Tag);
+        // A unique folder per attempt: the restarted app used to inherit this as its working directory,
+        // so deleting the same v0.1.1 path on the next Update click failed with "in use".
+        var work = Path.Combine(Path.GetTempPath(), "RaceForgeUpdate",
+            release.Tag + "-" + Guid.NewGuid().ToString("N")[..8]);
         var setup = Path.Combine(work, InstallerName);
         try
         {
-            if (Directory.Exists(work))
-                Directory.Delete(work, recursive: true);
             Directory.CreateDirectory(work);
             using (var http = Client())
             using (var response = await http.GetAsync(release.AssetUrl, HttpCompletionOption.ResponseHeadersRead, cancel))
@@ -118,15 +119,31 @@ public static class AppUpdater
 
         var script = Path.Combine(work, "apply-update.cmd");
         var pid = Environment.ProcessId;
+        var exe = Path.Combine(appFolder, ExeName);
+        var log = Path.Combine(work, "setup.log");
+        var result = Path.Combine(work, "result.txt");
+        var last = Path.Combine(Path.GetTempPath(), "RaceForgeUpdate", "last-result.txt");
         File.WriteAllText(script, string.Join("\r\n",
             "@echo off",
+            "setlocal",
             ":wait",
             $"tasklist /FI \"PID eq {pid}\" | find \"{pid}\" >nul && (timeout /t 1 /nobreak >nul & goto wait)",
+            "timeout /t 1 /nobreak >nul",
             // /SILENT shows only the progress; /SKIPWOW keeps the WoW folder already in Settings.
-            $"\"{setup}\" /SILENT /SUPPRESSMSGBOXES /NORESTART /SKIPWOW /DIR=\"{appFolder}\"",
-            $"start \"\" \"{Path.Combine(appFolder, ExeName)}\"",
+            // /NOCLOSEAPPLICATIONS: this process has already exited. /LOG records why a silent install failed.
+            $"\"{setup}\" /SILENT /SUPPRESSMSGBOXES /NORESTART /NOCLOSEAPPLICATIONS /SKIPWOW /DIR=\"{appFolder}\" /LOG=\"{log}\"",
+            $"echo %ERRORLEVEL% > \"{result}\"",
+            $"echo %ERRORLEVEL% > \"{last}\"",
+            $"start \"\" /D \"{appFolder}\" \"{exe}\"",
             ""));
-        Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = work });
+        // cmd must not use the update folder as its working directory: `start` would pass that cwd to the
+        // restarted app, which then cannot delete the folder.
+        Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{script}\"")
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetTempPath()
+        });
         return null;
     }
 

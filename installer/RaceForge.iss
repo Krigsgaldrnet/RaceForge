@@ -25,6 +25,10 @@ AppSupportURL=https://discord.gg/CkV2EYxfMj
 DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
+; Honor /DIR= even when an older copy is registered under AppId. In-app Update passes the folder the
+; running exe is in (which may be on another drive). The default yes ignored /DIR and wrote to the
+; previous folder, then the script restarted the old exe.
+UsePreviousAppDir=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible

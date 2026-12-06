@@ -39,7 +39,7 @@ The README's download link points at `download/RaceForge-Setup.exe` on main. `bu
 
 Silent install: `RaceForge-Setup-0.2.0.exe /VERYSILENT /WOWFOLDER="C:\Program Files (x86)\World of Warcraft"` (or `/SKIPWOW`).
 
-When someone presses Update, the app downloads `RaceForge-Setup.exe` to `%TEMP%\RaceForgeUpdate\<version>`, checks it is a Windows program, asks to save the project and closes. A small script then runs the installer silently (`/SILENT /SKIPWOW`) into the app's own folder, so a copy run from any folder updates in place, and starts the app again. Settings and projects live in `%LOCALAPPDATA%\RaceForgeStudio` and in the project folders, so they are not touched. If the app folder cannot be written to (for example under Program Files), it says so and points to the download folder instead.
+When someone presses Update, the app downloads `RaceForge-Setup.exe` to a unique `%TEMP%\RaceForgeUpdate\<version>-<id>` folder, checks it is a Windows program, asks to save the project and closes. A small script then runs the installer silently (`/SILENT /SKIPWOW /DIR="<this folder>" /LOG=setup.log`) into the app's own folder, including a copy on another drive, and starts the app again with that folder as its working directory. The installer script `UsePreviousAppDir=no` so `/DIR` is not replaced by a previous AppId path. Setup `%ERRORLEVEL%` is written to `result.txt` and `%TEMP%\RaceForgeUpdate\last-result.txt`. Settings and projects live in `%LOCALAPPDATA%\RaceForgeStudio` and in the project folders, so they are not touched. If the app folder cannot be written to (for example under Program Files), it says so and points to the download folder instead. A gold bell appears next to Update when GitHub already has a newer version.
 
 ## How to run
 

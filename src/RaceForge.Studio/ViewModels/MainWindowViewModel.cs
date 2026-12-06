@@ -20,6 +20,7 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
     private readonly StudioSession _session;
     private Window? _owner;
     private string _status = "Ready";
+    private bool _updateAvailable;
 
     public MainWindowViewModel(StudioSession session)
     {
@@ -76,6 +77,7 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
     {
         Status = "Checking GitHub for a newer version...";
         var (release, message) = await RaceForge.Studio.Services.AppUpdater.CheckAsync();
+        UpdateAvailable = release is not null;
         _session.Log.Info(message);
         Status = message;
         if (release is null)
@@ -129,10 +131,34 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
         private set => SetProperty(ref _status, value);
     }
 
+    /// <summary>True when GitHub has a newer installer than this build. Shows the bell next to Update.</summary>
+    public bool UpdateAvailable
+    {
+        get => _updateAvailable;
+        private set => SetProperty(ref _updateAvailable, value);
+    }
+
     public void Attach(Window owner)
     {
         _owner = owner;
         ApplyTooltips();
+        _ = CheckQuietAsync();
+    }
+
+    /// <summary>Looks for a newer version without a dialog; a bell appears next to Update when one is ready.</summary>
+    private async Task CheckQuietAsync()
+    {
+        try
+        {
+            var (release, message) = await RaceForge.Studio.Services.AppUpdater.CheckAsync();
+            UpdateAvailable = release is not null;
+            if (release is not null)
+                _session.Log.Info(message);
+        }
+        catch (Exception ex)
+        {
+            _session.Log.Info("Update check: " + ex.Message);
+        }
     }
 
     private void ApplyTooltips()

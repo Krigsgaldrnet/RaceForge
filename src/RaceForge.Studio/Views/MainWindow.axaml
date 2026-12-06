@@ -170,7 +170,11 @@
           <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE713;" /><TextBlock Text="Settings" /></StackPanel>
         </Button>
         <Button Classes="quiet tool" Command="{Binding CheckUpdatesCommand}" ToolTip.Tip="Get the latest release of RaceForge Studio from GitHub and restart into it">
-          <StackPanel Orientation="Horizontal"><TextBlock Classes="icon" Text="&#xE895;" /><TextBlock Text="Update" /></StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Classes="icon" Text="&#xE895;" />
+            <TextBlock Text="Update" />
+            <TextBlock Classes="icon" Text="&#xEA8F;" Foreground="{StaticResource StudioGold}" IsVisible="{Binding UpdateAvailable}" ToolTip.Tip="A newer version is ready" Margin="4,0,0,0" />
+          </StackPanel>
         </Button>
       </WrapPanel>
     </Border>
@@ -181,7 +185,7 @@
         <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource StudioWarn}" IsVisible="{Binding ProjectDirty}" />
         <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource StudioDim}" IsVisible="{Binding !HasProject}" />
         <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="12" Foreground="{StaticResource StudioMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="3" Text="RaceForge Studio 0.1.0" FontSize="11" Foreground="{StaticResource StudioDim}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="3" Text="RaceForge Studio 0.1.2" FontSize="11" Foreground="{StaticResource StudioDim}" VerticalAlignment="Center" />
       </Grid>
     </Border>
     <dock:DockControl Layout="{Binding Layout}" Margin="0" />
