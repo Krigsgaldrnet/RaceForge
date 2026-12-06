@@ -11,12 +11,20 @@
     <TextBlock Text="Paths are saved in your local application data. Nothing here is written into the program."
                TextWrapping="Wrap"
                Foreground="{StaticResource StudioMuted}" />
-    <TextBlock Text="WoW client folder (Wow.exe and Data with .MPQ files)" />
+    <TextBlock Text="Load models from (any WoW client: retail, Classic, 3.3.5, CoA, ChromieCraft)"
+               TextWrapping="Wrap" />
     <Grid ColumnDefinitions="*,Auto">
       <TextBox x:Name="ClientBox" />
       <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseClient" />
     </Grid>
-    <TextBlock Text="WoW server folder (worldserver.exe; SQL is copied here on Install)" />
+    <TextBlock Text="Export races into this 3.3.5 client (Wow.exe or Ascension.exe, and Data with .MPQ files)"
+               TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBox x:Name="ExportClientBox" />
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseExportClient" />
+    </Grid>
+    <TextBlock Text="Export races into this server (worldserver.exe; SQL is copied here on Install)"
+               TextWrapping="Wrap" />
     <Grid ColumnDefinitions="*,Auto">
       <TextBox x:Name="ServerBox" />
       <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseServer" />

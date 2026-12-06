@@ -866,7 +866,7 @@ public sealed class AssetBrowserViewModel : Tool
         {
             _cascOpened = true;
             _cascModels.Clear();
-            _cascStatus = "No WoW client was found. In Settings, pick your retail World of Warcraft folder or your own client's folder (the one with Wow.exe and a Data folder of .MPQ files), then click Open WoW client.";
+            _cascStatus = "No WoW client was found. In Settings, set Load models from to any client (retail, Classic, 3.3.5, CoA, ChromieCraft), then click Open WoW client.";
             Status = _cascStatus;
             Reload();
             return;

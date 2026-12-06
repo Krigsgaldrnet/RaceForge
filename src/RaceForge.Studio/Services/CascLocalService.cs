@@ -17,6 +17,9 @@ public sealed partial class CascLocalService : IDisposable
     {
         if (HasBuildInfo(configured) || HasMpqData(configured))
             return configured;
+        var nestedMpq = ClientInstall.ResolveClientPath(configured);
+        if (HasMpqData(nestedMpq))
+            return nestedMpq;
         foreach (var candidate in StandardInstalls())
         {
             if (HasBuildInfo(candidate))

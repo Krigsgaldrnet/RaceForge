@@ -18,6 +18,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(AppSettings current) : this()
     {
         ClientBox.Text = current.WowClientPath ?? "";
+        ExportClientBox.Text = current.WowExportClientPath ?? "";
         ServerBox.Text = current.WowServerPath ?? "";
         ProjectsBox.Text = current.ProjectsDirectory ?? "";
         AssetsBox.Text = current.AssetDirectory ?? "";
@@ -26,10 +27,13 @@ public partial class SettingsWindow : Window
     }
 
     private async void OnBrowseClient(object? sender, RoutedEventArgs e) =>
-        await PickInto(ClientBox, "WoW client folder");
+        await PickInto(ClientBox, "WoW client to load models from");
+
+    private async void OnBrowseExportClient(object? sender, RoutedEventArgs e) =>
+        await PickInto(ExportClientBox, "3.3.5 client to export races into");
 
     private async void OnBrowseServer(object? sender, RoutedEventArgs e) =>
-        await PickInto(ServerBox, "WoW server folder");
+        await PickInto(ServerBox, "WoW server to export races into");
 
     private async void OnBrowseProjects(object? sender, RoutedEventArgs e) =>
         await PickInto(ProjectsBox, "Default project directory");
@@ -54,7 +58,8 @@ public partial class SettingsWindow : Window
     {
         Result = new AppSettings
         {
-            WowClientPath = ClientInstall.ResolveClientPath(BlankToNull(ClientBox.Text)),
+            WowClientPath = ResolveSource(BlankToNull(ClientBox.Text)),
+            WowExportClientPath = ClientInstall.ResolveClientPath(BlankToNull(ExportClientBox.Text)),
             WowServerPath = PlayablePatch.ResolveServerPath(BlankToNull(ServerBox.Text)),
             ProjectsDirectory = BlankToNull(ProjectsBox.Text),
             AssetDirectory = BlankToNull(AssetsBox.Text),
@@ -69,4 +74,7 @@ public partial class SettingsWindow : Window
         var trimmed = value?.Trim();
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
+
+    private static string? ResolveSource(string? path) =>
+        CascLocalService.HasBuildInfo(path) ? path : ClientInstall.ResolveClientPath(path);
 }

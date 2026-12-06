@@ -82,8 +82,9 @@ public sealed class SettingsService
     {
         var lines = new List<string>
         {
-            DescribeFolder("WoW client path", Current.WowClientPath, ClientMarkers),
-            DescribeFolder("WoW server path", Current.WowServerPath, ServerMarkers),
+            DescribeFolder("WoW model source", Current.WowClientPath, ClientMarkers),
+            DescribeFolder("WoW export client", Current.WowExportClientPath, ClientMarkers),
+            DescribeFolder("WoW export server", Current.WowServerPath, ServerMarkers),
             DescribeFolder("Projects directory", Current.ProjectsDirectory, []),
             DescribeFolder("Asset library folder", Current.AssetDirectory, [])
         };

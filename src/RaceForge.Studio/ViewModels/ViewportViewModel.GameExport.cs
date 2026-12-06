@@ -253,7 +253,7 @@ public sealed partial class ViewportViewModel
             }
 
             var mdx = $"{clientFolder}\\{stem}.mdx";
-            var playable = PlayablePatch.Apply(project, _session.Settings.Current.WowClientPath, clientRoot, mdx);
+            var playable = PlayablePatch.Apply(project, ClientInstall.ExportClientFolder(_session.Settings.Current), clientRoot, mdx);
             _lastPlayableSql = playable.SqlPath;
             _lastPlayableRaceId = playable.RaceId;
             _session.Log.Info(playable.Message);
@@ -298,13 +298,13 @@ public sealed partial class ViewportViewModel
                 await _session.Notify("Install in my WoW client", string.IsNullOrWhiteSpace(GameExportStatus) ? "Export the race body first." : GameExportStatus);
             return;
         }
-        var wow = ClientInstall.ResolveClientPath(_session.Settings.Current.WowClientPath);
+        var wow = ClientInstall.ExportClientFolder(_session.Settings.Current);
         var data = ClientInstall.DataFolder(wow);
         var server = PlayablePatch.ResolveServerPath(_session.Settings.Current.WowServerPath);
         if (data is null)
         {
             if (_session.Notify is not null)
-                await _session.Notify("Install in my WoW client", ClientInstall.ExplainMissingClient(_session.Settings.Current.WowClientPath));
+                await _session.Notify("Install in my WoW client", ClientInstall.ExplainMissingExport(_session.Settings.Current));
             return;
         }
         if (!PlayablePatch.LooksLikeWorldServer(server))

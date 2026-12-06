@@ -66,6 +66,17 @@ public static class SmokeTest
             if (ClientInstall.ResolveClientPath(nestedWrap) != nestedInner
                 || ClientInstall.DataFolder(nestedWrap) != Path.Combine(nestedInner, "Data"))
                 return Fail("a nested ChromieCraft-style client folder was not resolved");
+            var retailSource = Path.Combine(root, "retail-source");
+            Directory.CreateDirectory(retailSource);
+            File.WriteAllText(Path.Combine(retailSource, ".build.info"), "retail");
+            var sourceOnly = new Models.AppSettings { WowClientPath = retailSource };
+            var exportHint = ClientInstall.ExplainMissingExport(sourceOnly);
+            if (CascLocalService.HasMpqData(ClientInstall.ExportClientFolder(sourceOnly))
+                || !exportHint.Contains("retail", StringComparison.OrdinalIgnoreCase))
+                return Fail("retail model source was treated as the export client: " + exportHint);
+            var split = new Models.AppSettings { WowClientPath = retailSource, WowExportClientPath = nestedWrap };
+            if (ClientInstall.ExportClientFolder(split) != nestedInner)
+                return Fail("export client was not used when models come from another folder");
             var fakeClientAsServer = Path.Combine(root, "coa-client");
             Directory.CreateDirectory(Path.Combine(fakeClientAsServer, "Data"));
             File.WriteAllBytes(Path.Combine(fakeClientAsServer, "Data", "common.MPQ"), []);
