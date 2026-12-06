@@ -94,6 +94,6 @@ public static class ClientInstall
         + "2. Start the client. The model files are loaded from that archive.\r\n"
         + "3. This adds a new race. Human and Orc are not replaced.\r\n"
         + "4. " + PlayablePatch.Disclaimer + "\r\n"
-        + "5. Run Export\\raceforge-world.sql on the world database and restart worldserver. Comment out custom_race_display if that table does not exist.\r\n"
+        + "5. RaceForge also copies raceforge_race_<id>.sql next to worldserver (or data\\sql\\custom\\db_world) when the server folder is set in Settings. Import it if the core does not load that folder, then restart worldserver. Comment out custom_race_display if that table does not exist.\r\n"
         + "6. Installing again from RaceForge overwrites this same archive (the name is stored in " + MarkerName + ").\r\n";
 }

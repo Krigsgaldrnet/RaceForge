@@ -2344,6 +2344,12 @@ public static class SmokeTest
             Fail("server SQL was not copied next to worldserver: " + copied.Message);
             return false;
         }
+        var missingServer = PlayablePatch.CopySql(applied.SqlPath, null, applied.RaceId);
+        if (missingServer.Ok || !missingServer.Message.Contains("server folder", StringComparison.OrdinalIgnoreCase))
+        {
+            Fail("CopySql must fail with a reason when Settings has no server folder: " + missingServer.Message);
+            return false;
+        }
         Console.WriteLine("Playable patch new race: Ok");
         return true;
     }

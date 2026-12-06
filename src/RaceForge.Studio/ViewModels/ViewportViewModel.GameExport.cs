@@ -38,16 +38,29 @@ public sealed partial class ViewportViewModel
         if (!await AskInstallQuestions())
             return;
         ExportToGame();
+        if (string.IsNullOrWhiteSpace(_lastGameMpq) && _session.Notify is not null)
+            await _session.Notify("Export to WoW 3.3.5", string.IsNullOrWhiteSpace(GameExportStatus) ? "The export did not write an MPQ. Open a project and a race body first." : GameExportStatus);
     }
 
     private async Task<bool> AskInstallQuestions()
     {
         var project = _session.Projects.DirectoryPath;
-        if (string.IsNullOrWhiteSpace(project) || _session.AskRaceInstall is null)
+        if (string.IsNullOrWhiteSpace(project))
+        {
+            GameExportStatus = "Open a project first. Nothing was exported.";
+            if (_session.Notify is not null)
+                await _session.Notify("Export to WoW 3.3.5", GameExportStatus);
+            return false;
+        }
+        if (_session.AskRaceInstall is null)
             return true;
         var ok = await _session.AskRaceInstall(project);
         if (!ok)
+        {
             GameExportStatus = "Export cancelled. Choose Alliance or Horde, male or female, a starting zone, and an icon first.";
+            if (_session.Notify is not null)
+                await _session.Notify("Export to WoW 3.3.5", GameExportStatus);
+        }
         return ok;
     }
 
@@ -257,7 +270,7 @@ public sealed partial class ViewportViewModel
             _lastGameMpq = mpq;
             GameExportStatus = $"{result.Message} Packed {files.Count} files into Export\\patch-{stem}.MPQ. "
                 + playable.Message + " "
-                + "Install in my WoW client copies the patch into Data and the SQL next to the server if Settings has a worldserver folder. "
+                + "Install in my WoW client copies the patch into Data and the SQL next to worldserver. If either copy cannot run, a dialog says why. "
                 + "The body skin and hair are left to the client, like the game's own races, so skin colors and worn gear still show. "
                 + (colorFiles.Count > 0
                     ? $"The paint on them was baked into {colorFiles.Count} color files ({string.Join(", ", colorFiles.Take(2))}{(colorFiles.Count > 2 ? ", ..." : "")}). "
@@ -287,10 +300,17 @@ public sealed partial class ViewportViewModel
         }
         var wow = _session.Settings.Current.WowClientPath;
         var data = ClientInstall.DataFolder(wow);
+        var server = _session.Settings.Current.WowServerPath;
         if (data is null)
         {
             if (_session.Notify is not null)
-                await _session.Notify("Install in my WoW client", "Set your WoW client folder in Settings (the folder with Wow.exe and a Data folder). Nothing was copied.");
+                await _session.Notify("Install in my WoW client", "Set your WoW client folder in Settings (the folder with Wow.exe and a Data folder of .MPQ files). Nothing was copied to the client or the server.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(server) || !Directory.Exists(server))
+        {
+            if (_session.Notify is not null)
+                await _session.Notify("Install in my WoW client", "Set your WoW server folder in Settings (the folder with worldserver.exe). Nothing was copied, so client and server stay in sync when you press Install once.");
             return;
         }
         var dest = Path.Combine(data, ClientInstall.ChooseArchiveName(data));
@@ -300,24 +320,31 @@ public sealed partial class ViewportViewModel
             var go = await _session.Confirm(
                 "Install in my WoW client",
                 running
-                + $"This adds a new race into:\n{dest}\n\n"
+                + $"Client patch:\n{dest}\n\n"
+                + $"Server SQL goes next to worldserver (or data\\sql\\custom\\db_world):\n{server}\n\n"
                 + "Human and Orc are not replaced.\n\n"
                 + PlayablePatch.Disclaimer + "\n\n"
-                + "Close World of Warcraft first. Then run Export\\raceforge-world.sql on the world database and restart worldserver.",
+                + "Close World of Warcraft first. After copy, import the SQL if the core does not load that custom folder by itself, then restart worldserver.",
                 "Install",
                 "Cancel");
             if (!go)
             {
                 GameExportStatus = "Install cancelled. The files are still in the project's Export folder.";
+                if (_session.Notify is not null)
+                    await _session.Notify("Install in my WoW client", GameExportStatus);
                 return;
             }
         }
         var copied = ClientInstall.CopyPatch(_lastGameMpq, wow ?? "");
-        var sql = PlayablePatch.CopySql(_lastPlayableSql, _session.Settings.Current.WowServerPath, _lastPlayableRaceId);
+        var sql = PlayablePatch.CopySql(_lastPlayableSql, server, _lastPlayableRaceId);
         GameExportStatus = copied.Message + " " + sql.Message;
         _session.Log.Info(GameExportStatus);
         if (_session.Notify is not null)
-            await _session.Notify(copied.Ok ? "Installed in the WoW client" : "The race was not copied into WoW", GameExportStatus);
+            await _session.Notify(
+                copied.Ok && sql.Ok
+                    ? "Installed client patch and server SQL"
+                    : "Install did not finish",
+                GameExportStatus);
     }
 
     /// <summary>

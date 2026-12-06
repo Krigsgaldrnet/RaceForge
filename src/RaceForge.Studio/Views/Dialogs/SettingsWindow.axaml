@@ -11,12 +11,12 @@
     <TextBlock Text="Paths are saved in your local application data. Nothing here is written into the program."
                TextWrapping="Wrap"
                Foreground="{StaticResource StudioMuted}" />
-    <TextBlock Text="WoW client install" />
+    <TextBlock Text="WoW client folder (Wow.exe and Data with .MPQ files)" />
     <Grid ColumnDefinitions="*,Auto">
       <TextBox x:Name="ClientBox" />
       <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseClient" />
     </Grid>
-    <TextBlock Text="WoW server install" />
+    <TextBlock Text="WoW server folder (worldserver.exe; SQL is copied here on Install)" />
     <Grid ColumnDefinitions="*,Auto">
       <TextBox x:Name="ServerBox" />
       <Button Grid.Column="1" Margin="8,0,0,0" Content="Browse" Classes="quiet" Click="OnBrowseServer" />
