@@ -4,7 +4,12 @@ namespace RaceForge.Studio.Models;
 
 public sealed class AppSettings
 {
+    /// <summary>Any WoW client to load models from (retail CASC, Classic, 3.3.5 MPQ, CoA, ChromieCraft).</summary>
     public string? WowClientPath { get; set; }
+
+    /// <summary>3.3.5 client Data folder the race patch is copied into on Install.</summary>
+    public string? WowExportClientPath { get; set; }
+
     public string? WowServerPath { get; set; }
     public string? ProjectsDirectory { get; set; }
     public string? AssetDirectory { get; set; }

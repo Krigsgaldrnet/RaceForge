@@ -32,6 +32,21 @@ public static class ClientInstall
         }
     }
 
+    /// <summary>
+    /// The 3.3.5 client Install writes into. Separate from the model-source folder (retail or any client).
+    /// When export is unset, an MPQ source folder is used so older Settings still install.
+    /// </summary>
+    public static string? ExportClientFolder(AppSettings settings)
+    {
+        var export = ResolveClientPath(settings.WowExportClientPath);
+        if (CascLocalService.HasMpqData(export))
+            return export;
+        if (!string.IsNullOrWhiteSpace(settings.WowExportClientPath))
+            return export;
+        var source = ResolveClientPath(settings.WowClientPath);
+        return CascLocalService.HasMpqData(source) ? source : export;
+    }
+
     public static string? DataFolder(string? wowClientPath)
     {
         var resolved = ResolveClientPath(wowClientPath);
@@ -39,6 +54,14 @@ public static class ClientInstall
             return null;
         var data = Path.Combine(resolved, "Data");
         return Directory.Exists(data) ? data : null;
+    }
+
+    public static string ExplainMissingExport(AppSettings settings)
+    {
+        if (string.IsNullOrWhiteSpace(settings.WowExportClientPath)
+            && CascLocalService.HasBuildInfo(settings.WowClientPath))
+            return "Set Export races into this 3.3.5 client in Settings (Wow.exe and Data with .MPQ files). Models can still come from retail. Nothing was copied.";
+        return ExplainMissingClient(ExportClientFolder(settings) ?? settings.WowExportClientPath ?? settings.WowClientPath);
     }
 
     /// <summary>Why Settings' client folder cannot receive a patch. Always names the path.</summary>
