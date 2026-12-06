@@ -59,6 +59,21 @@ public static class SmokeTest
             var destBytes = File.ReadAllBytes(Path.Combine(installData, "patch-Z.MPQ"));
             if (!installed.Ok || destBytes is not [9, 8, 7] || !File.Exists(Path.Combine(installData, ClientInstall.StepsName)))
                 return Fail("the patch was not copied into the client's Data folder: " + installed.Message);
+            var nestedWrap = Path.Combine(root, "nested-wrap");
+            var nestedInner = Path.Combine(nestedWrap, "ChromieCraft_3.3.5a");
+            Directory.CreateDirectory(Path.Combine(nestedInner, "Data"));
+            File.WriteAllBytes(Path.Combine(nestedInner, "Data", "common.MPQ"), []);
+            if (ClientInstall.ResolveClientPath(nestedWrap) != nestedInner
+                || ClientInstall.DataFolder(nestedWrap) != Path.Combine(nestedInner, "Data"))
+                return Fail("a nested ChromieCraft-style client folder was not resolved");
+            var fakeClientAsServer = Path.Combine(root, "coa-client");
+            Directory.CreateDirectory(Path.Combine(fakeClientAsServer, "Data"));
+            File.WriteAllBytes(Path.Combine(fakeClientAsServer, "Data", "common.MPQ"), []);
+            File.WriteAllText(Path.Combine(fakeClientAsServer, "Ascension.exe"), "");
+            var clientAsServer = PlayablePatch.ExplainMissingServer(fakeClientAsServer);
+            if (PlayablePatch.LooksLikeWorldServer(fakeClientAsServer)
+                || !clientAsServer.Contains("game client", StringComparison.OrdinalIgnoreCase))
+                return Fail("a CoA client folder was accepted as worldserver: " + clientAsServer);
             Console.WriteLine("Install in WoW client: Ok");
 
             var created = session.Projects.Create("Smoke Race", projects, 105, "smoke");

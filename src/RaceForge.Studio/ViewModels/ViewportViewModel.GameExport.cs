@@ -298,19 +298,19 @@ public sealed partial class ViewportViewModel
                 await _session.Notify("Install in my WoW client", string.IsNullOrWhiteSpace(GameExportStatus) ? "Export the race body first." : GameExportStatus);
             return;
         }
-        var wow = _session.Settings.Current.WowClientPath;
+        var wow = ClientInstall.ResolveClientPath(_session.Settings.Current.WowClientPath);
         var data = ClientInstall.DataFolder(wow);
-        var server = _session.Settings.Current.WowServerPath;
+        var server = PlayablePatch.ResolveServerPath(_session.Settings.Current.WowServerPath);
         if (data is null)
         {
             if (_session.Notify is not null)
-                await _session.Notify("Install in my WoW client", "Set your WoW client folder in Settings (the folder with Wow.exe and a Data folder of .MPQ files). Nothing was copied to the client or the server.");
+                await _session.Notify("Install in my WoW client", ClientInstall.ExplainMissingClient(_session.Settings.Current.WowClientPath));
             return;
         }
-        if (string.IsNullOrWhiteSpace(server) || !Directory.Exists(server))
+        if (!PlayablePatch.LooksLikeWorldServer(server))
         {
             if (_session.Notify is not null)
-                await _session.Notify("Install in my WoW client", "Set your WoW server folder in Settings (the folder with worldserver.exe). Nothing was copied, so client and server stay in sync when you press Install once.");
+                await _session.Notify("Install in my WoW client", PlayablePatch.ExplainMissingServer(_session.Settings.Current.WowServerPath));
             return;
         }
         var dest = Path.Combine(data, ClientInstall.ChooseArchiveName(data));

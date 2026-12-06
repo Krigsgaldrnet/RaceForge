@@ -10,7 +10,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>RaceForge.Studio</RootNamespace>
     <AssemblyName>RaceForge.Studio</AssemblyName>
-    <Version>0.1.5</Version>
+    <Version>0.1.6</Version>
     <Description>WoW RaceForge Studio, Phase 1</Description>
   </PropertyGroup>
   <ItemGroup>

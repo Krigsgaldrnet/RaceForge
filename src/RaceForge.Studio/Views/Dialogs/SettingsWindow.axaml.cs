@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using RaceForge.Studio.Models;
+using RaceForge.Studio.Services;
 
 namespace RaceForge.Studio.Views.Dialogs;
 
@@ -53,8 +54,8 @@ public partial class SettingsWindow : Window
     {
         Result = new AppSettings
         {
-            WowClientPath = BlankToNull(ClientBox.Text),
-            WowServerPath = BlankToNull(ServerBox.Text),
+            WowClientPath = ClientInstall.ResolveClientPath(BlankToNull(ClientBox.Text)),
+            WowServerPath = PlayablePatch.ResolveServerPath(BlankToNull(ServerBox.Text)),
             ProjectsDirectory = BlankToNull(ProjectsBox.Text),
             AssetDirectory = BlankToNull(AssetsBox.Text),
             ShowTooltips = TooltipsBox.IsChecked != false,
