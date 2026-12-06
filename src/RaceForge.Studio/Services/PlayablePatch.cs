@@ -28,13 +28,14 @@ public static class PlayablePatch
         var twin = TwinId(race.Get("faction"));
         var alliance = twin == 2 ? 1 : 0;
 
+        var female = race.Get("bodyGender").Equals("female", StringComparison.OrdinalIgnoreCase);
         if (string.IsNullOrWhiteSpace(wowClientPath) || !CascLocalService.HasMpqData(wowClientPath))
             return WriteSqlOnly(projectDirectory, race, name, twin);
 
-        var chrBytes = ReadClientFile(wowClientPath, @"DBFilesClient\ChrRaces.dbc");
-        var modelBytes = ReadClientFile(wowClientPath, @"DBFilesClient\CreatureModelData.dbc");
-        var displayBytes = ReadClientFile(wowClientPath, @"DBFilesClient\CreatureDisplayInfo.dbc");
-        var sectionBytes = ReadClientFile(wowClientPath, @"DBFilesClient\CharSections.dbc");
+        var chrBytes = ReadTable(clientRoot, wowClientPath, "ChrRaces.dbc");
+        var modelBytes = ReadTable(clientRoot, wowClientPath, "CreatureModelData.dbc");
+        var displayBytes = ReadTable(clientRoot, wowClientPath, "CreatureDisplayInfo.dbc");
+        var sectionBytes = ReadTable(clientRoot, wowClientPath, "CharSections.dbc");
         if (chrBytes is null || modelBytes is null || displayBytes is null)
             return WriteSqlOnly(projectDirectory, race, name, twin);
 
@@ -52,25 +53,11 @@ public static class PlayablePatch
         if (race.RaceId != raceId)
             race.ChangeRaceId(raceId);
 
-        var maleDisplay = NextFree(displays, 900000 + raceId * 2);
-        var femaleDisplay = NextFree(displays, maleDisplay + 1);
-        var maleModel = NextFree(models, 40000 + raceId * 2);
-        var femaleModel = NextFree(models, maleModel + 1);
-        var twinMaleDisplay = chr.GetInt(twinRow, 4);
-        var twinFemaleDisplay = chr.GetInt(twinRow, 5);
-        AddModel(models, maleModel, twinMaleDisplay, displays, modelMdx);
-        AddModel(models, femaleModel, twinFemaleDisplay, displays, modelMdx);
-        AddDisplay(displays, maleDisplay, maleModel, twinMaleDisplay);
-        AddDisplay(displays, femaleDisplay, femaleModel, twinFemaleDisplay);
-
         var dest = chr.IndexOfId(raceId);
-        if (dest < 0)
+        var created = dest < 0;
+        if (created)
             dest = chr.AddClonedRow(twinRow);
-        else
-            chr.Records[dest] = (byte[])chr.Records[twinRow].Clone();
         chr.SetInt(dest, 0, raceId);
-        chr.SetInt(dest, 4, maleDisplay);
-        chr.SetInt(dest, 5, femaleDisplay);
         chr.SetInt(dest, 13, alliance);
         for (var locale = 0; locale < 16; locale++)
         {
@@ -79,20 +66,35 @@ public static class PlayablePatch
             chr.SetString(dest, 48 + locale, name);
         }
 
-        if (sectionBytes is not null && WdbcFile.TryRead(sectionBytes, out _) is { } sections && sections.FieldCount >= 2)
+        var twinDisplay = chr.GetInt(twinRow, female ? 5 : 4);
+        var displayId = NextFree(displays, 900000 + raceId * 2 + (female ? 1 : 0));
+        var modelId = NextFree(models, 40000 + raceId * 2 + (female ? 1 : 0));
+        AddModel(models, modelId, twinDisplay, displays, modelMdx);
+        AddDisplay(displays, displayId, modelId, twinDisplay);
+        chr.SetInt(dest, female ? 5 : 4, displayId);
+        var maleDisplay = chr.GetInt(dest, 4);
+        var femaleDisplay = chr.GetInt(dest, 5);
+
+        if (sectionBytes is not null && WdbcFile.TryRead(sectionBytes, out _) is { } sections && sections.FieldCount >= 3)
         {
-            var next = sections.MaxId() + 1;
-            var copies = new List<int>();
+            var sex = female ? 1 : 0;
+            var already = false;
             for (var i = 0; i < sections.Records.Count; i++)
             {
-                if (sections.GetInt(i, 1) == twin)
-                    copies.Add(i);
+                if (sections.GetInt(i, 1) == raceId && sections.GetInt(i, 2) == sex)
+                    already = true;
             }
-            foreach (var source in copies)
+            if (!already)
             {
-                var row = sections.AddClonedRow(source);
-                sections.SetInt(row, 0, next++);
-                sections.SetInt(row, 1, raceId);
+                var next = sections.MaxId() + 1;
+                for (var i = 0; i < sections.Records.Count; i++)
+                {
+                    if (sections.GetInt(i, 1) != twin || sections.GetInt(i, 2) != sex)
+                        continue;
+                    var row = sections.AddClonedRow(i);
+                    sections.SetInt(row, 0, next++);
+                    sections.SetInt(row, 1, raceId);
+                }
             }
             WriteDbc(clientRoot, "CharSections.dbc", sections.Write());
         }
@@ -102,8 +104,9 @@ public static class PlayablePatch
         WriteDbc(clientRoot, "CreatureDisplayInfo.dbc", displays.Write());
         PackIcon(clientRoot, race, name);
         var sqlPath = WriteSql(projectDirectory, race, raceId, twin, maleDisplay, femaleDisplay, name);
+        var sexName = female ? "female" : "male";
         return new PlayablePatchResult(true,
-            $"Added {name} as race id {raceId} (Human/Orc were not replaced). {Disclaimer} Server SQL: {sqlPath}.",
+            $"{(created ? "Added" : "Updated")} {name} as race id {raceId} ({sexName} body). Export the other sex on this same id for both. Human/Orc were not replaced. {Disclaimer} Server SQL: {sqlPath}.",
             sqlPath, raceId, maleDisplay, femaleDisplay);
     }
 
@@ -280,6 +283,14 @@ public static class PlayablePatch
 
     private static string NumberOr(string stored, string fallback) =>
         double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? stored : fallback;
+
+    private static byte[]? ReadTable(string clientRoot, string? wowClientPath, string fileName)
+    {
+        var local = Path.Combine(clientRoot, "DBFilesClient", fileName);
+        if (File.Exists(local))
+            return File.ReadAllBytes(local);
+        return string.IsNullOrWhiteSpace(wowClientPath) ? null : ReadClientFile(wowClientPath, @"DBFilesClient\" + fileName);
+    }
 
     public static byte[]? ReadClientFile(string installPath, string clientPath)
     {

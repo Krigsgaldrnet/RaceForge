@@ -15,6 +15,15 @@
       <RadioButton x:Name="AllianceBox" GroupName="Side" Content="Alliance" IsChecked="True" Click="OnSide" />
       <RadioButton x:Name="HordeBox" GroupName="Side" Content="Horde" Click="OnSide" />
     </StackPanel>
+    <TextBlock Text="This body is" FontWeight="SemiBold" />
+    <StackPanel Orientation="Horizontal" Spacing="16">
+      <RadioButton x:Name="MaleBox" GroupName="Sex" Content="Male" IsChecked="True" />
+      <RadioButton x:Name="FemaleBox" GroupName="Sex" Content="Female" />
+    </StackPanel>
+    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource StudioMuted}"
+               Text="Export once as male and once as female on the same race id if you want both sexes. The other sex is left as it is." />
+    <TextBlock Text="Race id (12 or higher; leave as-is to keep the same id for the other sex)" />
+    <TextBox x:Name="RaceIdBox" />
     <TextBlock Text="Starting zone" FontWeight="SemiBold" />
     <ComboBox x:Name="ZoneBox" HorizontalAlignment="Stretch" />
     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">

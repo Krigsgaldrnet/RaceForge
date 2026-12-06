@@ -2317,6 +2317,7 @@ public static class SmokeTest
         imported.SetMeta("position_y", "-4251.67");
         imported.SetMeta("position_z", "38.718");
         imported.SetMeta("orientation", "0");
+        imported.SetMeta("bodyGender", "female");
         var clientRoot = Path.Combine(directory, "Export", "Client");
         Directory.CreateDirectory(clientRoot);
         var applied = PlayablePatch.Apply(directory, Path.Combine(root, "missing-client"), clientRoot, @"Creature\NaiadMale\NaiadMale.mdx");

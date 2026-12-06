@@ -47,7 +47,7 @@ public sealed partial class ViewportViewModel
             return true;
         var ok = await _session.AskRaceInstall(project);
         if (!ok)
-            GameExportStatus = "Export cancelled. Choose Alliance or Horde, a starting zone, and an icon first.";
+            GameExportStatus = "Export cancelled. Choose Alliance or Horde, male or female, a starting zone, and an icon first.";
         return ok;
     }
 
@@ -61,8 +61,15 @@ public sealed partial class ViewportViewModel
             GameExportStatus = "Open a project and its race body first.";
             return;
         }
-        var race = SafeName(Path.GetFileName(project.TrimEnd('\\', '/'))).Replace(" ", "");
-        var gender = BodyGender() == 'f' ? "Female" : "Male";
+        var stored = ProjectRace.Open(project);
+        var race = SafeName((stored.IsLoaded ? stored.Get("name") : "") is { Length: > 0 } named
+            ? named
+            : Path.GetFileName(project.TrimEnd('\\', '/'))).Replace(" ", "");
+        var gender = stored.IsLoaded && stored.Get("bodyGender").Equals("female", StringComparison.OrdinalIgnoreCase)
+            ? "Female"
+            : stored.IsLoaded && stored.Get("bodyGender").Equals("male", StringComparison.OrdinalIgnoreCase)
+                ? "Male"
+                : BodyGender() == 'f' ? "Female" : "Male";
         var stem = race + gender;
         var clientFolder = $"Creature\\{stem}";
         var clientRoot = Path.Combine(project, "Export", "Client");

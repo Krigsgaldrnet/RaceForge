@@ -30,6 +30,12 @@ public partial class RaceInstallWindow : Window
             HordeBox.IsChecked = true;
             AllianceBox.IsChecked = false;
         }
+        if (race.IsLoaded && race.Get("bodyGender").Equals("female", StringComparison.OrdinalIgnoreCase))
+        {
+            FemaleBox.IsChecked = true;
+            MaleBox.IsChecked = false;
+        }
+        RaceIdBox.Text = race.RaceId is int id && id >= 12 ? id.ToString(CultureInfo.InvariantCulture) : "";
         IconBox.Text = race.IsLoaded ? race.Get("raceIcon") : "";
         FillZones();
         if (race.IsLoaded && int.TryParse(race.Get("map"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var map))
@@ -123,6 +129,17 @@ public partial class RaceInstallWindow : Window
             }
         }
         race.SetField("faction", Side);
+        race.SetMeta("bodyGender", FemaleBox.IsChecked == true ? "female" : "male");
+        var idText = RaceIdBox.Text?.Trim() ?? "";
+        if (idText.Length > 0)
+        {
+            if (!int.TryParse(idText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var raceId) || raceId < 12)
+            {
+                ErrorText.Text = "Race id must be 12 or higher so it does not replace a vanilla race.";
+                return;
+            }
+            race.ChangeRaceId(raceId);
+        }
         if (race.Get("name").Length == 0)
             race.SetField("name", Path.GetFileName(_project.TrimEnd('\\', '/')));
         if (!race.SetMeta("map", map) || !race.SetMeta("zone", zone) || !race.SetMeta("position_x", x)
