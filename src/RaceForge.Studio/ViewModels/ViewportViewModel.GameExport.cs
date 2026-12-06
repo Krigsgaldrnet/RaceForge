@@ -273,9 +273,10 @@ public sealed partial class ViewportViewModel
             var go = await _session.Confirm(
                 "Install in my WoW client",
                 running
-                + $"This copies the race into any 3.3.5 client:\n{dest}\n\n"
-                + "Close World of Warcraft first. Alliance uses the Human character-create slot; Horde uses Orc. The server does not need to change (AzerothCore, TrinityCore, CoA, or others).\n\n"
-                + "It does not add a 12th race: stock cores only allow races 1–11. An optional commented SQL file is for cores that already allow extra ids.",
+                + $"This adds a new race into:\n{dest}\n\n"
+                + "Human and Orc are not replaced.\n\n"
+                + PlayablePatch.Disclaimer + "\n\n"
+                + "Close World of Warcraft first. Then run Export\\raceforge-world.sql on the world database and restart worldserver.",
                 "Install",
                 "Cancel");
             if (!go)
