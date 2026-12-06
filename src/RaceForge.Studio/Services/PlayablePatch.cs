@@ -7,8 +7,9 @@ namespace RaceForge.Studio.Services;
 public sealed record PlayablePatchResult(bool Ok, string Message, string? SqlPath, int RaceId, int MaleDisplayId, int FemaleDisplayId);
 
 /// <summary>
-/// Adds a playable race to copies of the 3.3.5 client DBCs (cloned from Human or Orc) and writes world SQL that
-/// copies that twin's create-info on the server. Does not invent ChrRaces columns in race.json.
+/// Makes the exported body show on the character screen of any 3.3.5 client by pointing Human (Alliance) or Orc
+/// (Horde) at new display rows. Stock servers need no SQL. Extra-race SQL is written commented for cores that
+/// already allow ids above 11.
 /// </summary>
 public static class PlayablePatch
 {
@@ -22,119 +23,88 @@ public static class PlayablePatch
         var name = race.Get("name").Trim();
         if (name.Length == 0 || name.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
             return new PlayablePatchResult(false, "Type a race name first. The models were still packed.", null, 0, 0, 0);
-        var faction = race.Get("faction");
-        var twin = TwinId(faction);
-        var alliance = twin == 2 ? 1 : 0;
+        var twin = TwinId(race.Get("faction"));
+        var sqlPath = WriteSql(projectDirectory, race.RaceId is int extra and > 11 ? extra : 12, twin, 0, 0, name);
+
         if (string.IsNullOrWhiteSpace(wowClientPath) || !CascLocalService.HasMpqData(wowClientPath))
-            return WriteSqlOnly(projectDirectory, race, name, twin, 900000 + (race.RaceId ?? 50) * 2);
+            return new PlayablePatchResult(true,
+                $"{name} is packed as a model. Set Settings to a 3.3.5 client (Wow.exe and Data\\*.MPQ) so Install can make {FactionLabel(twin)} use that body on the character screen. No server SQL is required for that.",
+                sqlPath, twin, 0, 0);
 
         var chrBytes = ReadClientFile(wowClientPath, @"DBFilesClient\ChrRaces.dbc");
         var modelBytes = ReadClientFile(wowClientPath, @"DBFilesClient\CreatureModelData.dbc");
         var displayBytes = ReadClientFile(wowClientPath, @"DBFilesClient\CreatureDisplayInfo.dbc");
-        var sectionBytes = ReadClientFile(wowClientPath, @"DBFilesClient\CharSections.dbc");
         if (chrBytes is null || modelBytes is null || displayBytes is null)
-            return WriteSqlOnly(projectDirectory, race, name, twin, 900000 + (race.RaceId ?? 50) * 2);
+            return new PlayablePatchResult(true,
+                $"{name} is packed as a model. This client's Data folder has no ChrRaces/CreatureDisplayInfo tables to patch, so {FactionLabel(twin)} was not changed.",
+                sqlPath, twin, 0, 0);
 
         var chr = WdbcFile.TryRead(chrBytes, out var chrErr);
         var models = WdbcFile.TryRead(modelBytes, out var modelErr);
         var displays = WdbcFile.TryRead(displayBytes, out var displayErr);
         if (chr is null || chr.FieldCount != ChrRacesDbc.ColumnCount || models is null || displays is null)
-            return new PlayablePatchResult(false, "The client's race tables could not be read (" + (chrErr + modelErr + displayErr) + "). The models were still packed.", null, 0, 0, 0);
+            return new PlayablePatchResult(false, "The client's race tables could not be read (" + (chrErr + modelErr + displayErr) + "). The models were still packed.", sqlPath, twin, 0, 0);
 
-        var twinRow = chr.IndexOfId(twin);
-        if (twinRow < 0)
-            return new PlayablePatchResult(false, $"The client has no race id {twin} to copy (Human for Alliance, Orc for Horde). The models were still packed.", null, 0, 0, 0);
-
-        var raceId = race.RaceId is int stored and > 11 ? stored : Math.Max(chr.MaxId() + 1, 12);
-        if (race.RaceId != raceId)
-            race.ChangeRaceId(raceId);
-
-        var maleDisplay = NextFree(displays, 900000 + raceId * 2);
-        var femaleDisplay = NextFree(displays, maleDisplay + 1);
-        var maleModel = NextFree(models, 40000 + raceId * 2);
-        var femaleModel = NextFree(models, maleModel + 1);
-
-        var twinMaleDisplay = chr.GetInt(twinRow, 4);
-        var twinFemaleDisplay = chr.GetInt(twinRow, 5);
-        AddModel(models, maleModel, twinMaleDisplay, displays, modelMdx);
-        AddModel(models, femaleModel, twinFemaleDisplay, displays, modelMdx);
-        AddDisplay(displays, maleDisplay, maleModel, twinMaleDisplay);
-        AddDisplay(displays, femaleDisplay, femaleModel, twinFemaleDisplay);
-
-        var dest = chr.IndexOfId(raceId);
-        if (dest < 0)
-            dest = chr.AddClonedRow(twinRow);
-        else
-        {
-            chr.Records[dest] = (byte[])chr.Records[twinRow].Clone();
-        }
-        chr.SetInt(dest, 0, raceId);
-        chr.SetInt(dest, 4, maleDisplay);
-        chr.SetInt(dest, 5, femaleDisplay);
-        chr.SetInt(dest, 13, alliance);
-        for (var locale = 0; locale < 16; locale++)
-        {
-            chr.SetString(dest, 14 + locale, name);
-            chr.SetString(dest, 31 + locale, name);
-            chr.SetString(dest, 48 + locale, name);
-        }
-
-        if (sectionBytes is not null && WdbcFile.TryRead(sectionBytes, out _) is { } sections && sections.FieldCount >= 2)
-        {
-            var next = sections.MaxId() + 1;
-            var copies = new List<int>();
-            for (var i = 0; i < sections.Records.Count; i++)
-            {
-                if (sections.GetInt(i, 1) == twin)
-                    copies.Add(i);
-            }
-            foreach (var source in copies)
-            {
-                var row = sections.AddClonedRow(source);
-                sections.SetInt(row, 0, next++);
-                sections.SetInt(row, 1, raceId);
-            }
-            WriteDbc(clientRoot, "CharSections.dbc", sections.Write());
-        }
+        if (!RetargetTwin(chr, models, displays, twin, modelMdx, out var maleDisplay, out var femaleDisplay, out var error))
+            return new PlayablePatchResult(false, error, sqlPath, twin, 0, 0);
 
         WriteDbc(clientRoot, "ChrRaces.dbc", chr.Write());
         WriteDbc(clientRoot, "CreatureModelData.dbc", models.Write());
         WriteDbc(clientRoot, "CreatureDisplayInfo.dbc", displays.Write());
-        var sqlPath = WriteSql(projectDirectory, raceId, twin, maleDisplay, femaleDisplay, name);
         return new PlayablePatchResult(true,
-            $"Playable race {name} (id {raceId}) uses {FactionLabel(twin)} create-info. Character-screen rows are in the patch. Server SQL is {sqlPath}.",
-            sqlPath, raceId, maleDisplay, femaleDisplay);
+            $"{name} is installed as {FactionLabel(twin)} on this 3.3.5 client (any private server: the server is not changed). Log in as that race. Optional extra-race SQL (only if your core already allows more than 11 races) is {sqlPath}.",
+            sqlPath, twin, maleDisplay, femaleDisplay);
+    }
+
+    /// <summary>
+    /// Points Human or Orc character-create displays at new model rows with <paramref name="modelMdx"/>.
+    /// Does not add a 12th race (stock cores reject that). NPC humans/orcs keep their other display ids.
+    /// </summary>
+    public static bool RetargetTwin(WdbcFile chr, WdbcFile models, WdbcFile displays, int twin, string modelMdx,
+        out int maleDisplay, out int femaleDisplay, out string error)
+    {
+        maleDisplay = femaleDisplay = 0;
+        error = "";
+        var twinRow = chr.IndexOfId(twin);
+        if (twinRow < 0)
+        {
+            error = $"The client has no race id {twin} (Human=1, Orc=2).";
+            return false;
+        }
+        var twinMaleDisplay = chr.GetInt(twinRow, 4);
+        var twinFemaleDisplay = chr.GetInt(twinRow, 5);
+        maleDisplay = NextFree(displays, 900000 + twin * 2);
+        femaleDisplay = NextFree(displays, maleDisplay + 1);
+        var maleModel = NextFree(models, 40000 + twin * 2);
+        var femaleModel = NextFree(models, maleModel + 1);
+        AddModel(models, maleModel, twinMaleDisplay, displays, modelMdx);
+        AddModel(models, femaleModel, twinFemaleDisplay, displays, modelMdx);
+        AddDisplay(displays, maleDisplay, maleModel, twinMaleDisplay);
+        AddDisplay(displays, femaleDisplay, femaleModel, twinFemaleDisplay);
+        chr.SetInt(twinRow, 4, maleDisplay);
+        chr.SetInt(twinRow, 5, femaleDisplay);
+        return true;
     }
 
     public static OperationResult CopySql(string? sqlPath, string? serverPath, int raceId)
     {
         if (string.IsNullOrWhiteSpace(sqlPath) || !File.Exists(sqlPath))
-            return new OperationResult(false, "No server SQL was written. Set a race name and faction, then install again.");
+            return new OperationResult(true, "No extra SQL file (appearance does not need the server).");
         if (string.IsNullOrWhiteSpace(serverPath) || !Directory.Exists(serverPath))
-            return new OperationResult(false, $"Client files are in. Server SQL is still in the project: {sqlPath}. Set the WoW server folder in Settings (the folder with worldserver.exe) to copy it next to the server, then run it on acore_world and restart the worldserver.");
-        var custom = Path.Combine(serverPath, "data", "sql", "custom", "db_world");
-        var destDir = Directory.Exists(custom) ? custom : serverPath;
-        var dest = Path.Combine(destDir, $"raceforge_race_{raceId}.sql");
+            return new OperationResult(true, $"Appearance does not need server SQL. An optional extra-race script (commented; only for cores that already allow more than 11 races) is at {sqlPath}.");
+        var destDir = Directory.Exists(Path.Combine(serverPath, "data", "sql", "custom", "db_world"))
+            ? Path.Combine(serverPath, "data", "sql", "custom", "db_world")
+            : serverPath;
+        var dest = Path.Combine(destDir, "raceforge-optional-extra-race.sql");
         try
         {
             File.Copy(sqlPath, dest, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new OperationResult(false, $"The SQL could not be copied to {dest}. {ex.Message} The file is still at {sqlPath}.");
+            return new OperationResult(true, $"Could not copy the optional SQL to {dest} ({ex.Message}). It is still at {sqlPath}. Appearance in the client does not need it.");
         }
-        return new OperationResult(true, $"Server SQL was copied to {dest}. Import it into acore_world (or let the server load data/sql/custom on the next start) and restart worldserver.");
-    }
-
-    private static PlayablePatchResult WriteSqlOnly(string project, ProjectRace race, string name, int twin, int display)
-    {
-        var raceId = race.RaceId is int stored and > 11 ? stored : 50;
-        if (race.RaceId != raceId)
-            race.ChangeRaceId(raceId);
-        var sqlPath = WriteSql(project, raceId, twin, display, display + 1, name);
-        return new PlayablePatchResult(true,
-            $"Server SQL for {name} (id {raceId}) is {sqlPath}. The client's DBC files were not found in an MPQ Data folder, so the character screen was not updated.",
-            sqlPath, raceId, display, display + 1);
+        return new OperationResult(true, $"Optional extra-race SQL (all commented) was copied to {dest}. Ignore it on stock AzerothCore, TrinityCore, and any server that only has races 1–11.");
     }
 
     private static void AddModel(WdbcFile models, int newId, int twinDisplayId, WdbcFile displays, string mdx)
@@ -182,7 +152,7 @@ public static class PlayablePatch
     private static int TwinId(string faction) =>
         faction.Contains("Horde", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
 
-    private static string FactionLabel(int twin) => twin == 2 ? "Orc (Horde)" : "Human (Alliance)";
+    private static string FactionLabel(int twin) => twin == 2 ? "Orc" : "Human";
 
     private static void WriteDbc(string clientRoot, string name, byte[] bytes)
     {
@@ -191,41 +161,31 @@ public static class PlayablePatch
         File.WriteAllBytes(path, bytes);
     }
 
-    private static string WriteSql(string projectDirectory, int raceId, int twin, int maleDisplay, int femaleDisplay, string name)
+    private static string WriteSql(string projectDirectory, int extraRaceId, int twin, int maleDisplay, int femaleDisplay, string name)
     {
         var export = Path.Combine(projectDirectory, "Export");
         Directory.CreateDirectory(export);
         var path = Path.Combine(export, SqlFileName);
         var sql = new StringBuilder();
-        sql.Append("-- RaceForge playable race: ").Append(name).Append(" (id ").Append(raceId).Append("), copied from race ").Append(twin).Append(" (Human=1, Orc=2).\r\n");
-        sql.Append("-- Run on acore_world, then restart worldserver. Close WoW first.\r\n");
-        sql.Append("USE acore_world;\r\nSTART TRANSACTION;\r\n");
-        sql.Append("DELETE FROM `playercreateinfo` WHERE `race` = ").Append(raceId).Append(";\r\n");
-        sql.Append("INSERT INTO `playercreateinfo` (`race`, `class`, `map`, `zone`, `position_x`, `position_y`, `position_z`, `orientation`)\r\n");
-        sql.Append("SELECT ").Append(raceId).Append(", `class`, `map`, `zone`, `position_x`, `position_y`, `position_z`, `orientation` FROM `playercreateinfo` WHERE `race` = ").Append(twin).Append(";\r\n");
-        sql.Append("DELETE FROM `playercreateinfo_item` WHERE `race` = ").Append(raceId).Append(";\r\n");
-        sql.Append("INSERT INTO `playercreateinfo_item` (`race`, `class`, `itemid`, `amount`)\r\n");
-        sql.Append("SELECT ").Append(raceId).Append(", `class`, `itemid`, `amount` FROM `playercreateinfo_item` WHERE `race` = ").Append(twin).Append(";\r\n");
-        sql.Append("DELETE FROM `playercreateinfo_action` WHERE `race` = ").Append(raceId).Append(";\r\n");
-        sql.Append("INSERT INTO `playercreateinfo_action` (`race`, `class`, `button`, `action`, `type`)\r\n");
-        sql.Append("SELECT ").Append(raceId).Append(", `class`, `button`, `action`, `type` FROM `playercreateinfo_action` WHERE `race` = ").Append(twin).Append(";\r\n");
-        sql.Append("DELETE FROM `playercreateinfo_spell` WHERE `race` = ").Append(raceId).Append(";\r\n");
-        sql.Append("INSERT INTO `playercreateinfo_spell` (`race`, `class`, `Spell`)\r\n");
-        sql.Append("SELECT ").Append(raceId).Append(", `class`, `Spell` FROM `playercreateinfo_spell` WHERE `race` = ").Append(twin).Append(";\r\n");
-        sql.Append("DELETE FROM `player_race_stats` WHERE `Race` = ").Append(raceId).Append(";\r\n");
-        sql.Append("INSERT INTO `player_race_stats` (`Race`, `Strength`, `Agility`, `Stamina`, `Intellect`, `Spirit`)\r\n");
-        sql.Append("SELECT ").Append(raceId).Append(", `Strength`, `Agility`, `Stamina`, `Intellect`, `Spirit` FROM `player_race_stats` WHERE `Race` = ").Append(twin).Append(";\r\n");
-        sql.Append("DELETE FROM `custom_race_display` WHERE `race` = ").Append(raceId).Append(";\r\n");
-        sql.Append("INSERT INTO `custom_race_display` (`race`, `gender`, `idx`, `displayId`) VALUES (")
-            .Append(raceId).Append(", 0, 0, ").Append(maleDisplay).Append("), (")
-            .Append(raceId).Append(", 1, 0, ").Append(femaleDisplay).Append(");\r\n");
-        sql.Append("COMMIT;\r\n");
-        sql.Append("-- If custom_race_display is missing (stock AzerothCore without CoA), comment those two lines out.\r\n");
+        sql.Append("-- RaceForge: ").Append(name).Append('\n');
+        sql.Append("-- Appearance does NOT use this file. The client patch makes Human (Alliance) or Orc (Horde) use your body.\n");
+        sql.Append("-- That works on any 3.3.5 private server (AzerothCore, TrinityCore, CoA, Ascension, custom) with no world DB change.\n");
+        sql.Append("-- Uncomment below only if your emulator already allows extra playable race ids (not stock AC/TC).\n");
+        sql.Append("-- There is no USE line: run against your world database (acore_world or world).\n\n");
+        sql.Append("-- START TRANSACTION;\n");
+        sql.Append("-- INSERT INTO `playercreateinfo` (`race`, `class`, `map`, `zone`, `position_x`, `position_y`, `position_z`, `orientation`)\n");
+        sql.Append("-- SELECT ").Append(extraRaceId).Append(", `class`, `map`, `zone`, `position_x`, `position_y`, `position_z`, `orientation` FROM `playercreateinfo` WHERE `race` = ").Append(twin).Append(";\n");
+        sql.Append("-- INSERT INTO `player_race_stats` (`Race`, `Strength`, `Agility`, `Stamina`, `Intellect`, `Spirit`)\n");
+        sql.Append("-- SELECT ").Append(extraRaceId).Append(", `Strength`, `Agility`, `Stamina`, `Intellect`, `Spirit` FROM `player_race_stats` WHERE `Race` = ").Append(twin).Append(";\n");
+        sql.Append("-- CoA-only table; skip on stock cores:\n");
+        sql.Append("-- INSERT INTO `custom_race_display` (`race`, `gender`, `idx`, `displayId`) VALUES (")
+            .Append(extraRaceId).Append(", 0, 0, ").Append(maleDisplay).Append("), (")
+            .Append(extraRaceId).Append(", 1, 0, ").Append(femaleDisplay).Append(");\n");
+        sql.Append("-- COMMIT;\n");
         File.WriteAllText(path, sql.ToString());
         return path;
     }
 
-    /// <summary>The newest archive's copy of a named client file, same override order as the 3.3.5 client.</summary>
     public static byte[]? ReadClientFile(string installPath, string clientPath)
     {
         var name = clientPath.Replace('/', '\\');

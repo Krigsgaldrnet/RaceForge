@@ -92,7 +92,7 @@ public static class ClientInstall
         + "Archive: " + archive + "\r\n\r\n"
         + "1. World of Warcraft must be closed while these files are copied (already done if this file is here).\r\n"
         + "2. Start the client. The model files are loaded from that archive.\r\n"
-        + "3. Character screen: the patch includes ChrRaces, CreatureDisplayInfo, CreatureModelData, and CharSections cloned from Human (Alliance) or Orc (Horde).\r\n"
-        + "4. Server: run Export\\raceforge-world.sql on acore_world (copied next to worldserver when Settings has that folder), then restart worldserver. If custom_race_display is missing, comment those two lines out.\r\n"
+        + "3. Character screen: Alliance = pick Human, Horde = pick Orc. The server is not changed, so this works on stock AzerothCore, TrinityCore, CoA, and other 3.3.5 private servers.\r\n"
+        + "4. A 12th race is not added. Stock cores only allow races 1-11. Optional extra-race SQL is commented in raceforge-world.sql.\r\n"
         + "5. Installing again from RaceForge overwrites this same archive (the name is stored in " + MarkerName + ").\r\n";
 }

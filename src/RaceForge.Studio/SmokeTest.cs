@@ -2315,24 +2315,49 @@ public static class SmokeTest
         Directory.CreateDirectory(clientRoot);
         var applied = PlayablePatch.Apply(directory, Path.Combine(root, "missing-client"), clientRoot, @"Creature\NaiadMale\NaiadMale.mdx");
         var sql = applied.SqlPath is null || !File.Exists(applied.SqlPath) ? "" : File.ReadAllText(applied.SqlPath);
-        if (!imported.IsLoaded || !applied.Ok || applied.RaceId != 50 || !sql.Contains("WHERE `race` = 1", StringComparison.Ordinal)
-            || !sql.Contains("INSERT INTO `playercreateinfo`", StringComparison.Ordinal)
+        if (!imported.IsLoaded || !applied.Ok || applied.RaceId != 1 || sql.Contains("USE acore_world", StringComparison.Ordinal)
+            || !sql.Contains("-- INSERT INTO `playercreateinfo`", StringComparison.Ordinal)
+            || sql.Contains("\nINSERT INTO", StringComparison.Ordinal)
             || !sql.Contains("Naiad", StringComparison.Ordinal)
             || Directory.Exists(Path.Combine(clientRoot, "DBFilesClient")))
         {
-            Fail("playable SQL was not written from Human without a client DBC: " + applied.Message);
+            Fail("optional extra-race SQL must stay commented and Human is used without a client DBC: " + applied.Message);
+            return false;
+        }
+        var chr = new WdbcFile(ChrRacesDbc.ColumnCount);
+        chr.Records.Add(new byte[ChrRacesDbc.RowBytes]);
+        chr.SetInt(0, 0, 1);
+        chr.SetInt(0, 4, 49);
+        chr.SetInt(0, 5, 50);
+        var models = new WdbcFile(28);
+        models.Records.Add(new byte[112]);
+        models.SetInt(0, 0, 7);
+        models.SetString(0, 2, "Character\\Human\\Male\\HumanMale.mdx");
+        var displays = new WdbcFile(16);
+        displays.Records.Add(new byte[64]);
+        displays.SetInt(0, 0, 49);
+        displays.SetInt(0, 1, 7);
+        displays.Records.Add(new byte[64]);
+        displays.SetInt(1, 0, 50);
+        displays.SetInt(1, 1, 7);
+        if (!PlayablePatch.RetargetTwin(chr, models, displays, 1, @"Creature\NaiadMale\NaiadMale.mdx", out var maleDisplay, out var femaleDisplay, out var retargetError)
+            || chr.GetInt(0, 4) != maleDisplay || chr.GetInt(0, 5) != femaleDisplay || maleDisplay == 49
+            || models.GetString(models.IndexOfId(displays.GetInt(displays.IndexOfId(maleDisplay), 1)), 2) != @"Creature\NaiadMale\NaiadMale.mdx"
+            || retargetError.Length > 0)
+        {
+            Fail("Human was not pointed at the exported body: " + retargetError);
             return false;
         }
         var server = Path.Combine(root, "fake-server");
         Directory.CreateDirectory(Path.Combine(server, "data", "sql", "custom", "db_world"));
         File.WriteAllText(Path.Combine(server, "worldserver.exe"), "");
         var copied = PlayablePatch.CopySql(applied.SqlPath, server, applied.RaceId);
-        if (!copied.Ok || !File.Exists(Path.Combine(server, "data", "sql", "custom", "db_world", "raceforge_race_50.sql")))
+        if (!copied.Ok || !File.Exists(Path.Combine(server, "data", "sql", "custom", "db_world", "raceforge-optional-extra-race.sql")))
         {
-            Fail("server SQL was not copied next to worldserver: " + copied.Message);
+            Fail("optional SQL was not copied next to worldserver: " + copied.Message);
             return false;
         }
-        Console.WriteLine("Playable patch SQL: Ok");
+        Console.WriteLine("Playable patch any-server: Ok");
         return true;
     }
 
