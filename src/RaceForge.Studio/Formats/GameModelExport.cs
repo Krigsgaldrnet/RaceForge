@@ -22,6 +22,8 @@ public sealed class ExportPart
     public required string Texture { get; init; }
     /// <summary>Drawn as added light (spell effects).</summary>
     public bool Glow { get; init; }
+    /// <summary>The geoset the part belongs to: 0 always shows; a hair or beard id makes it a character-creation choice.</summary>
+    public ushort GeosetId { get; init; }
 }
 
 /// <summary>
@@ -252,6 +254,7 @@ public static class GameModelExport
             for (var v = 0; v < count; v++)
                 radius = MathF.Max(radius, Vector3.Distance(center, new Vector3(part.Positions[v * 3], part.Positions[v * 3 + 1], part.Positions[v * 3 + 2])));
             var submesh = new byte[SubmeshStride];
+            BinaryPrimitives.WriteUInt16LittleEndian(submesh.AsSpan(0), part.GeosetId);
             BinaryPrimitives.WriteUInt16LittleEndian(submesh.AsSpan(4), (ushort)vertexStart);
             BinaryPrimitives.WriteUInt16LittleEndian(submesh.AsSpan(6), (ushort)count);
             SetStart(submesh, indexStart, part.Indices.Length);

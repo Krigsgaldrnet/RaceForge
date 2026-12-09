@@ -28,8 +28,11 @@ public sealed partial class ViewportViewModel
     private IRelayCommand? _restoreTexture;
 
     /// <summary>The body the taken parts were last added to, so a new size or offset rebuilds from it.</summary>
+    /// <param name="KeepGeosets">The added parts keep their geoset ids (hair styles stay choices), as the region swap does.</param>
+    /// <param name="Weld">The added part's open edge is snapped to the hole it fills.</param>
     private sealed record CombineState(string BasePath, ModelMesh Base, IReadOnlySet<TriangleKey> Erased,
-        Dictionary<int, string> Names, Dictionary<int, uint> Kinds, string OutDirectory, string Stem);
+        Dictionary<int, string> Names, Dictionary<int, uint> Kinds, string OutDirectory, string Stem,
+        bool KeepGeosets = false, bool Weld = false, RigidPlacement? Rigid = null);
 
     /// <summary>One texture of the open model, as the Use texture list shows it.</summary>
     public sealed record TextureSlot(int Index, string Label)
@@ -105,13 +108,17 @@ public sealed partial class ViewportViewModel
     }
 
     /// <summary>Takes the parts shown in the Parts list, with their textures (paint included) and the model's skeleton.</summary>
-    public string TakeParts(IReadOnlyCollection<int>? submeshIndices = null)
+    /// <param name="triangles">Only these triangles (first index in Indices), from whichever parts hold them, shown or not.</param>
+    public string TakeParts(IReadOnlyCollection<int>? submeshIndices = null, IReadOnlySet<int>? triangles = null)
     {
         if (_mesh is null || string.IsNullOrWhiteSpace(_path))
             return SwapStatus = "Open the model to take parts from first.";
         if (_mesh.Bones.Count == 0)
             return SwapStatus = "This model has no bones, so its parts could not follow another skeleton. Nothing was taken.";
-        var chosen = submeshIndices ?? _geosets.Where(row => row.Visible).Select(row => row.Index).ToList();
+        var chosen = submeshIndices
+            ?? (triangles is not null
+                ? _mesh.Submeshes.Where(part => triangles.Any(t => t >= part.IndexStart && t < part.IndexStart + part.IndexCount)).Select(part => part.Index).ToList()
+                : _geosets.Where(row => row.Visible).Select(row => row.Index).ToList());
         if (chosen.Count == 0)
             return SwapStatus = "No part is shown. Check the parts to take in the Parts list. Nothing was taken.";
         var images = new Dictionary<int, DecodedTexture>();
@@ -133,7 +140,7 @@ public sealed partial class ViewportViewModel
         {
             var texture = submesh.Index < mesh.SubmeshMaterials.Count ? mesh.SubmeshMaterials[submesh.Index].TextureIndex : -1;
             return images.GetValueOrDefault(texture);
-        }, textures);
+        }, textures, triangles);
         _combine = null;
         OnPropertyChanged(nameof(TakenSummary));
         OnPropertyChanged(nameof(HasTaken));
@@ -149,7 +156,10 @@ public sealed partial class ViewportViewModel
     /// Adds the taken parts to the body on screen. The result is a new model in the project (Models/Swapped), which opens
     /// in the view: the parts you hid are left out, and the body keeps its textures, skins and animations.
     /// </summary>
-    public string AddTakenParts(bool fresh)
+    public string AddTakenParts(bool fresh) => AddTakenParts(fresh, null);
+
+    /// <param name="start">How to start a fresh combine (the region swap removes a region and keeps every geoset).</param>
+    private string AddTakenParts(bool fresh, Func<CombineState?>? start)
     {
         var taken = _session.TakenParts;
         if (taken is null || taken.Parts.Count == 0)
@@ -160,7 +170,7 @@ public sealed partial class ViewportViewModel
                 return SwapStatus = "Open the body to add the parts to.";
             if (_mesh.Bones.Count == 0)
                 return SwapStatus = "This body has no bones, so the parts could not follow it. Borrow a skeleton first. Nothing was added.";
-            var started = StartCombine();
+            var started = start is null ? StartCombine() : start();
             if (started is null)
                 return SwapStatus;
             _combine = started;
@@ -183,7 +193,20 @@ public sealed partial class ViewportViewModel
                     at = images.Count - 1;
                 }
                 var textureName = $"{combine.Stem}.txid{textureCount + at}.blp";
-                parts.Add(PartGraft.Fit(part, taken, combine.Base, match, scales, (float)_swapScale, offset, textureName));
+                parts.Add(combine.Rigid is { } rigid
+                    ? PartGraft.FitRigid(part, rigid, combine.Base.Bones.Count, (float)_swapScale, offset, textureName, combine.KeepGeosets)
+                    : PartGraft.Fit(part, taken, combine.Base, match, scales, (float)_swapScale, offset, textureName, combine.KeepGeosets));
+            }
+            var welded = 0;
+            if (combine.Weld)
+            {
+                var reach = (combine.Base.BoundsMax.Z - combine.Base.BoundsMin.Z) * 0.08f;
+                // Skin is cut; hair, beards and ears sit on top and keep their own edges.
+                for (var i = 0; i < parts.Count; i++)
+                {
+                    if (!BodyRegions.IsHeadChoice(taken.Parts[i].GeosetId))
+                        welded += BodyRegions.Weld(parts[i], combine.Base, combine.Erased, reach);
+                }
             }
             var written = GameModelExport.Write(combine.BasePath, FileData, combine.Names, combine.Erased, parts,
                 combine.OutDirectory, combine.Stem, combine.Kinds);
@@ -199,9 +222,10 @@ public sealed partial class ViewportViewModel
                 _session.RequestReloadModel();
             else
                 _session.Selection.Select(new SelectionState { Kind = SelectionKind.Path, Title = Path.GetFileName(model), FullPath = model });
-            var mapped = match.Map.Distinct().Count();
+            var mapped = (combine.Rigid?.Map ?? match.Map).Distinct().Count();
             _session.Log.Info($"Added {parts.Count} part(s) from {taken.Source} to {Path.GetFileName(combine.BasePath)}: {model}.");
             return SwapStatus = $"Added {parts.Count} part(s) from {taken.Source} to {Path.GetFileName(combine.BasePath)}. Their {taken.Bones.Count} bones follow {mapped} of this body's bones. "
+                + (combine.Weld ? $"{welded} corners of the new part were joined to the body's edge. " : "")
                 + $"The new body is {model}; the source models were not changed. Change Size or Move and press Apply to refit, or Use as male body to make it the race's body.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -211,7 +235,9 @@ public sealed partial class ViewportViewModel
     }
 
     /// <summary>Records the body before anything is added: its hidden parts and its textures, written beside the new model.</summary>
-    private CombineState? StartCombine()
+    /// <param name="dropHidden">Leave out the parts hidden in the Parts list (the old swap). The region swap keeps them, so every customization choice stays.</param>
+    /// <param name="remove">Triangles of this body to leave out (a region being replaced), by first index in Indices.</param>
+    private CombineState? StartCombine(bool dropHidden = true, IEnumerable<int>? remove = null, bool keepGeosets = false, bool weld = false, RigidPlacement? rigid = null)
     {
         var mesh = _mesh!;
         var path = _path!;
@@ -227,7 +253,12 @@ public sealed partial class ViewportViewModel
 
         // The parts hidden in the Parts list, and the triangles erased by hand, are left out of the new body.
         var erased = new HashSet<TriangleKey>(_erased);
-        foreach (var row in _geosets.Where(row => !row.Visible))
+        foreach (var triangle in remove ?? [])
+        {
+            if (triangle + 2 < mesh.Indices.Length)
+                erased.Add(TriangleKey.From(mesh.Indices[triangle], mesh.Indices[triangle + 1], mesh.Indices[triangle + 2]));
+        }
+        foreach (var row in dropHidden ? _geosets.Where(row => !row.Visible) : [])
         {
             if (mesh.Submeshes.FirstOrDefault(part => part.Index == row.Index) is not { } submesh)
                 continue;
@@ -264,7 +295,7 @@ public sealed partial class ViewportViewModel
                 continue;
             names[texture.Index] = Path.GetFileName(file);
         }
-        return new CombineState(path, mesh, erased, names, kinds, outDirectory, stem);
+        return new CombineState(path, mesh, erased, names, kinds, outDirectory, stem, keepGeosets, weld, rigid);
     }
 
     private byte[]? FileData(uint id)

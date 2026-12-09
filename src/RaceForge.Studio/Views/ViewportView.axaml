@@ -23,7 +23,15 @@
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,*,Auto,Auto">
     <Border Grid.Row="0" Classes="bar" Padding="10,4">
-      <WrapPanel Classes="shelf" Orientation="Horizontal">
+      <DockPanel>
+      <ToggleButton x:Name="FoldToolbar" DockPanel.Dock="Right" VerticalAlignment="Top" Classes="chip"
+                    Padding="6,2" ToolTip.Tip="Fold the toolbar away, or bring it back">
+        <Panel>
+          <TextBlock Classes="icon" Text="&#xE70E;" IsVisible="{Binding !#FoldToolbar.IsChecked}" />
+          <TextBlock Classes="icon" Text="&#xE70D;" IsVisible="{Binding #FoldToolbar.IsChecked}" />
+        </Panel>
+      </ToggleButton>
+      <WrapPanel Classes="shelf" Orientation="Horizontal" IsVisible="{Binding !#FoldToolbar.IsChecked}">
         <StackPanel>
           <TextBlock Classes="group" Text="RACE BODY" />
           <Button Content="Use as male body" Classes="accent small" Command="{Binding UseMaleCommand}" ToolTip.Tip="Store this model as the male body of the open race" />
@@ -60,6 +68,7 @@
           <Button Content="Install in my WoW client" Classes="accent small" Command="{Binding InstallToClientCommand}" ToolTip.Tip="Copies the patch into the client's Data folder and the SQL next to worldserver. Does not replace Human or Orc. The server must allow race ids 12+. A dialog says why if a copy cannot run. Close World of Warcraft first" />
         </StackPanel>
       </WrapPanel>
+      </DockPanel>
     </Border>
 
     <Grid Grid.Row="1" ClipToBounds="True">

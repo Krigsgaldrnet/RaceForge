@@ -44,7 +44,6 @@ public sealed partial class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableB
         ExportProjectCommand = new AsyncRelayCommand(ExportProjectAsync);
         ExportClientCommand = new AsyncRelayCommand(ExportClientAsync);
         ExportServerCommand = new AsyncRelayCommand(ExportServerAsync);
-        CreateFromRaceCommand = new AsyncRelayCommand(CreateFromRaceAsync);
         PlayableRaceCommand = new AsyncRelayCommand(PlayableRaceAsync);
         BuyCoffeeCommand = new RelayCommand(BuyCoffee);
         JoinDiscordCommand = new RelayCommand(() => OpenPage("https://discord.gg/CkV2EYxfMj", "the RaceForge Discord"));
@@ -128,7 +127,6 @@ public sealed partial class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableB
     public IAsyncRelayCommand ExportProjectCommand { get; }
     public IAsyncRelayCommand ExportClientCommand { get; }
     public IAsyncRelayCommand ExportServerCommand { get; }
-    public IAsyncRelayCommand CreateFromRaceCommand { get; }
     public IAsyncRelayCommand PlayableRaceCommand { get; }
     public IRelayCommand BuyCoffeeCommand { get; }
     public IRelayCommand JoinDiscordCommand { get; }
@@ -182,16 +180,6 @@ public sealed partial class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableB
     }
 
     private async Task NewProjectAsync() => await CreateProjectAsync(null);
-
-    private async Task CreateFromRaceAsync()
-    {
-        if (_session.Selection.Current.CustomRace is not CustomRaceRecord race)
-        {
-            await NoticeAsync("No race selected", "Select a row in My Custom Races first. This button creates a project using that row's name and ChrRaces id.");
-            return;
-        }
-        await CreateProjectAsync(race);
-    }
 
     private async Task PlayableRaceAsync()
     {
@@ -428,14 +416,14 @@ public sealed partial class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableB
         var project = _session.Projects.Current;
         if (project is null || _session.Projects.DirectoryPath is null)
         {
-            Status = "No project open";
-            ShowProject("No project open", "", false, false);
+            Status = Translations.T("No project open");
+            ShowProject(Translations.T("No project open"), "", false, false);
             return;
         }
         var dirty = _session.Projects.IsDirty ? "unsaved" : "saved";
         var race = project.ChrRacesId?.ToString() ?? "unknown id";
         Status = $"{project.Name}  ·  ChrRaces {race}  ·  {dirty}  ·  {_session.Projects.DirectoryPath}";
-        ShowProject(project.Name, _session.Projects.IsDirty ? "Unsaved changes" : "Saved", true, _session.Projects.IsDirty);
+        ShowProject(project.Name, Translations.T(_session.Projects.IsDirty ? "Unsaved changes" : "Saved"), true, _session.Projects.IsDirty);
     }
 
     private string _projectName = "No project open";

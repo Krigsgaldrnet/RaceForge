@@ -34,7 +34,7 @@ public static class RaceReadiness
         }
         if (!race.IsLoaded)
         {
-            lines.Add(new RaceCheck("Race file", "No race is stored yet. Create a playable race, or open one from My Custom Races.", false));
+            lines.Add(new RaceCheck("Race file", "No race is stored yet. Create a playable race.", false));
             AddProjectPieces(lines, projectDirectory, maleSequences: null, sequenceLabel: "male model");
             return lines;
         }

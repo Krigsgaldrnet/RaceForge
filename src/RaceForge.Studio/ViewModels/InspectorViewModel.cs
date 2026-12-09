@@ -12,7 +12,7 @@ public sealed class InspectorViewModel : Tool
     {
         Viewport = viewport;
         Id = "Inspector";
-        Title = "Inspector";
+        Title = RaceForge.Studio.Services.Translations.T("Inspector");
         CanClose = false;
     }
 

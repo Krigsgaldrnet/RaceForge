@@ -42,6 +42,8 @@ public partial class ViewportView : UserControl
             _model.SceneChanged -= PushScene;
             _model.FrameRequested -= FrameAll;
             _model.LookAtRequested -= LookAtPoint;
+            _model.ViewRequested -= NamedView;
+            _model.CloseUpRequested -= CloseUp;
             _model.PaintChanged -= PushPaint;
             _model.BrushRingChanged -= PushRing;
         }
@@ -51,6 +53,8 @@ public partial class ViewportView : UserControl
         _model.SceneChanged += PushScene;
         _model.FrameRequested += FrameAll;
         _model.LookAtRequested += LookAtPoint;
+        _model.ViewRequested += NamedView;
+        _model.CloseUpRequested += CloseUp;
         _model.PaintChanged += PushPaint;
         _model.BrushRingChanged += PushRing;
         PushScene();
@@ -82,6 +86,21 @@ public partial class ViewportView : UserControl
         PushGizmo();
         Surface.SetMesh(_model.Mesh, _model.Wireframe, _model.ModelMatrix, _model.MeshVisible, _model.SlotDraws, _model.Texture, _model.DrawPositions, _model.DrawNormals, _model.PoseStamp, _model.DrawIndices, _model.GeosetStamp, _model.ShowTriangles, _model.SkeletonLines, _model.SkeletonStamp, _model.PartTextures, _model.VertexSlots, _model.TextureStamp);
         PushPaint();
+    }
+
+    private void CloseUp(System.Numerics.Vector3 point, float distance) => Surface.LookAt(point, distance);
+
+    /// <summary>A view asked for by name (front, side, back, above), as the VIEW buttons give.</summary>
+    private void NamedView(string name)
+    {
+        var (yaw, pitch) = name switch
+        {
+            "side" => ModelViewport.SideView,
+            "back" => ModelViewport.BackView,
+            "above" => ModelViewport.AboveView,
+            _ => ModelViewport.FrontView
+        };
+        Surface.Look(yaw, pitch);
     }
 
     private void LookFront(object? sender, RoutedEventArgs e) => Surface.Look(ModelViewport.FrontView.Yaw, ModelViewport.FrontView.Pitch);

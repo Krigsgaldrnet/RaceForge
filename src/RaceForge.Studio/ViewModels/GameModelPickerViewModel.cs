@@ -48,6 +48,9 @@ public sealed class GameModelPickerViewModel : ObservableObject
     public IReadOnlyList<string> Results { get => _results; private set => SetProperty(ref _results, value); }
     public string UseLabel { get; }
 
+    /// <summary>False when the caller shows the model in its own view (the swap donor), so the small preview and Use button are hidden.</summary>
+    public bool ShowPreview { get; init; } = true;
+
     /// <summary>The model on show in the preview and its texture; null until one is clicked.</summary>
     public ModelMesh? PreviewMesh { get; private set; }
     public DecodedTexture? PreviewTexture { get; private set; }

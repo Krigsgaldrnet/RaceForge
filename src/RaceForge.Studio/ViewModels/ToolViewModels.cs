@@ -23,7 +23,7 @@ public sealed class ProjectExplorerViewModel : Tool
     {
         _session = session;
         Id = "ProjectExplorer";
-        Title = "Project Explorer";
+        Title = RaceForge.Studio.Services.Translations.T("Project Explorer");
         CanClose = false;
         RefreshCommand = new RelayCommand(Reload);
         RevealCommand = new RelayCommand(Reveal);
@@ -121,263 +121,6 @@ public sealed class ProjectExplorerViewModel : Tool
     }
 }
 
-public sealed class RaceLibraryViewModel : Tool
-{
-    private readonly StudioSession _session;
-    private readonly List<CustomRaceRecord> _all = [];
-    private string _filter = "";
-    private string _detailTitle = "Select a race";
-    private string _snapshotText = "";
-    private bool _snapshotOpen;
-    private IReadOnlyList<PropertyField> _detailFields = [];
-    private CustomRaceRecord? _selected;
-
-    public RaceLibraryViewModel(StudioSession session)
-    {
-        _session = session;
-        Id = "RaceLibrary";
-        Title = "My Custom Races";
-        CanClose = false;
-        ReloadCommand = new RelayCommand(Load);
-        CreateFromSelectionCommand = new AsyncRelayCommand(CreateFromSelectionAsync);
-        OpenInProjectCommand = new RelayCommand(OpenInProject);
-        ShowSnapshotCommand = new RelayCommand(ShowSnapshot);
-        ShowMaleCommand = new RelayCommand(() => _ = ShowModelAsync(female: false));
-        ShowFemaleCommand = new RelayCommand(() => _ = ShowModelAsync(female: true));
-        Load();
-    }
-
-    public IRelayCommand ShowMaleCommand { get; }
-    public IRelayCommand ShowFemaleCommand { get; }
-
-    private string _modelStatus = "Select a race to see its body in the 3D view.";
-    private int _modelTicket;
-
-    public string ModelStatus
-    {
-        get => _modelStatus;
-        private set => SetProperty(ref _modelStatus, value);
-    }
-
-    /// <summary>Opens the race's body from the WoW client in the 3D view, where every tool works on it like any other model.</summary>
-    private async Task ShowModelAsync(bool female)
-    {
-        var race = _selected;
-        if (race is null)
-        {
-            ModelStatus = "Select a race first.";
-            return;
-        }
-        var name = female ? race.FemaleModel : race.MaleModel;
-        if (string.IsNullOrWhiteSpace(name) || name.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
-        {
-            ModelStatus = $"{race.Name} has no {(female ? "female" : "male")} model path stored.";
-            return;
-        }
-        var path = ModelFiles.RetailModelPath(name);
-        var ticket = ++_modelTicket;
-        ModelStatus = $"Opening {path} from the WoW client.";
-        var result = await Task.Run(() =>
-        {
-            var ready = ModelFiles.EnsureCasc(_session);
-            return ready.Ok ? ModelFiles.OpenCasc(_session.Casc, path) : (false, ready.Message, (string?)null);
-        });
-        if (ticket != _modelTicket)
-            return;
-        if (result.Item3 is null)
-        {
-            ModelStatus = $"{path} is not in this WoW client, so it cannot be shown. {result.Item2} "
-                + "A race that only exists in its own archive needs that model added as a project body first.";
-            _session.Log.Info(ModelStatus);
-            return;
-        }
-        _session.Selection.Select(new SelectionState
-        {
-            Kind = SelectionKind.Path,
-            Title = Path.GetFileName(result.Item3),
-            FullPath = result.Item3
-        });
-        ModelStatus = $"Showing {race.Name} {(female ? "female" : "male")} ({path}). Paint, armor, skeleton, and animation tools work on it. Use as male or female body copies it into the open project.";
-        _session.Log.Info(ModelStatus);
-    }
-
-    public ObservableCollection<CustomRaceRecord> Visible { get; } = [];
-    public IRelayCommand ReloadCommand { get; }
-    public IAsyncRelayCommand CreateFromSelectionCommand { get; }
-    public IRelayCommand OpenInProjectCommand { get; }
-    public IRelayCommand ShowSnapshotCommand { get; }
-
-    public string Filter
-    {
-        get => _filter;
-        set
-        {
-            if (SetProperty(ref _filter, value))
-                ApplyFilter();
-        }
-    }
-
-    public string DetailTitle
-    {
-        get => _detailTitle;
-        private set => SetProperty(ref _detailTitle, value);
-    }
-
-    public IReadOnlyList<PropertyField> DetailFields
-    {
-        get => _detailFields;
-        private set => SetProperty(ref _detailFields, value);
-    }
-
-    public string SnapshotText
-    {
-        get => _snapshotText;
-        private set => SetProperty(ref _snapshotText, value);
-    }
-
-    public bool SnapshotOpen
-    {
-        get => _snapshotOpen;
-        private set => SetProperty(ref _snapshotOpen, value);
-    }
-
-    public CustomRaceRecord? Selected
-    {
-        get => _selected;
-        set
-        {
-            if (!SetProperty(ref _selected, value))
-                return;
-            SnapshotOpen = false;
-            SnapshotText = "";
-            if (value is null)
-            {
-                DetailTitle = "Select a race";
-                DetailFields = [];
-                return;
-            }
-            DetailTitle = value.Summary;
-            DetailFields = RaceFields(value);
-            _ = ShowModelAsync(female: false);
-        }
-    }
-
-    public static IReadOnlyList<PropertyField> RaceFields(CustomRaceRecord race) =>
-    [
-        new("Name", race.Name),
-        new("Race id", race.IdLabel),
-        new("Faction", race.Faction),
-        new("Male model", race.MaleModel),
-        new("Female model", race.FemaleModel),
-        new("Model references", race.ModelReferences),
-        new("Animations", race.Animations),
-        new("Customization", race.Customization),
-        new("Armor", race.Armor),
-        new("Armor fit", race.ArmorFit),
-        new("Voice", race.Voice),
-        new("Racial abilities", race.RacialAbilities),
-        new("Client dependencies", race.ClientDependencies),
-        new("Server dependencies", race.ServerDependencies),
-        new("Source files", race.SourceFiles),
-        new("Compatibility", race.Compatibility),
-        new("Notes", string.IsNullOrWhiteSpace(race.Notes) ? "Unknown" : race.Notes)
-    ];
-
-    private async Task CreateFromSelectionAsync()
-    {
-        if (Selected is null)
-        {
-            await NotifyAsync("No race selected", "Select a race first. This creates a project folder from that row's name and original ChrRaces id.");
-            return;
-        }
-        if (_session.CreateProject is null)
-            return;
-        await _session.CreateProject(Selected);
-    }
-
-    private void ShowSnapshot()
-    {
-        if (Selected is null)
-        {
-            _ = NotifyAsync("No race selected", "Select a race first. The original snapshot is the read-only JSON stored for that package key.");
-            return;
-        }
-        if (SnapshotOpen)
-        {
-            SnapshotOpen = false;
-            return;
-        }
-        var snapshot = _session.Database.LoadCustomRaceSnapshot(Selected.PackageKey);
-        SnapshotText = snapshot ?? "No original snapshot is stored for this package key.";
-        SnapshotOpen = true;
-        _session.Log.Info($"Opened the original snapshot for {Selected.PackageKey}.");
-    }
-
-    private void OpenInProject()
-    {
-        if (Selected is null)
-        {
-            _ = NotifyAsync("No race selected", "Select a race first. This copies that race's stored snapshot into the open project.");
-            return;
-        }
-        if (string.IsNullOrWhiteSpace(_session.Projects.DirectoryPath))
-        {
-            _ = NotifyAsync(
-                "No project is open",
-                "Open or create a project first. This copies the stored snapshot into that project's Metadata/race.json. It does not download the archive.");
-            return;
-        }
-        var snapshot = _session.Database.LoadCustomRaceSnapshot(Selected.PackageKey);
-        if (snapshot is null)
-        {
-            _ = NotifyAsync("No original snapshot", "No original snapshot is stored for this package key.");
-            return;
-        }
-        var race = ProjectRace.Import(_session.Projects.DirectoryPath, snapshot);
-        if (!race.IsLoaded || race.LastError is not null)
-        {
-            _ = NotifyAsync("Race was not copied", race.LastError ?? "The stored snapshot was not copied.");
-            return;
-        }
-        _session.Log.Info($"Copied {Selected.PackageKey} into {race.StorePath}. The library snapshot was not changed.");
-        _session.NotifyRaceFileChanged();
-        _ = NotifyAsync(
-            "Race copied into the project",
-            $"{Selected.Name} is now in Metadata/race.json. The library snapshot row was not changed.");
-    }
-
-    private Task NotifyAsync(string title, string message)
-    {
-        _session.Log.Info($"{title}: {message}");
-        return _session.Notify?.Invoke(title, message) ?? Task.CompletedTask;
-    }
-
-    private void Load()
-    {
-        _all.Clear();
-        _all.AddRange(_session.Database.LoadCustomRaces());
-        ApplyFilter();
-        _session.Log.Info($"My Custom Races loaded {_all.Count} rows from SQLite.");
-    }
-
-    private void ApplyFilter()
-    {
-        Visible.Clear();
-        var filter = _filter.Trim();
-        foreach (var race in _all)
-        {
-            if (filter.Length == 0
-                || race.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
-                || race.ArchiveName.Contains(filter, StringComparison.OrdinalIgnoreCase)
-                || race.Faction.Contains(filter, StringComparison.OrdinalIgnoreCase)
-                || race.IdLabel.Contains(filter, StringComparison.Ordinal))
-            {
-                Visible.Add(race);
-            }
-        }
-    }
-}
-
 public sealed class AssetBrowserViewModel : Tool
 {
     private readonly StudioSession _session;
@@ -415,7 +158,7 @@ public sealed class AssetBrowserViewModel : Tool
     {
         _session = session;
         Id = "AssetBrowser";
-        Title = "Models";
+        Title = RaceForge.Studio.Services.Translations.T("Models");
         CanClose = false;
         Modes = ["WoW models", "Local library", "Project files", "CDN", "MPQ"];
         Categories = ["All", "model", "texture", "animation", "sound", "dbc", "sql", "lua", "archive"];
@@ -1507,11 +1250,13 @@ public sealed partial class ViewportViewModel : Document
     private SoundEvent _selectedSoundEvent = SoundEvent.Attack;
     private string _soundStatus = "Open a project to store sound assignments.";
 
-    public ViewportViewModel(StudioSession session)
+    /// <param name="donor">The swap panel's second view: it shows a model to take parts from and follows no selection or project.</param>
+    public ViewportViewModel(StudioSession session, bool donor = false)
     {
         _session = session;
+        IsDonor = donor;
         Id = "Viewport";
-        Title = "Viewport";
+        Title = RaceForge.Studio.Services.Translations.T("Viewport");
         CanClose = false;
         ReloadCommand = new RelayCommand(() => Load(_path));
         ExportObjCommand = new RelayCommand(ExportObj, () => HasMesh);
@@ -1530,6 +1275,15 @@ public sealed partial class ViewportViewModel : Document
         UseMaleCommand = new RelayCommand(() => UseBody(false), () => _path is not null);
         UseFemaleCommand = new RelayCommand(() => UseBody(true), () => _path is not null);
         ResetBoneCommand = new RelayCommand(ResetSelectedBone, () => _selectedBone is not null && _mesh is { Bones.Count: > 0 });
+        _session.Casc.RootReady += OnCascRootReady;
+        GameTextures.Ready += OnCascRootReady;
+        if (donor)
+        {
+            BindArmor();
+            BindSequences();
+            BindSounds();
+            return;
+        }
         _session.Selection.Changed += () =>
         {
             _selectionSerial++;
@@ -1543,8 +1297,6 @@ public sealed partial class ViewportViewModel : Document
             Dispatcher.UIThread.Post(() => OnProjectChanged(serial));
         };
         _session.RaceFileChanged += () => Dispatcher.UIThread.Post(RefreshModelDetail);
-        _session.Casc.RootReady += OnCascRootReady;
-        GameTextures.Ready += OnCascRootReady;
         GameTextures.Ready += () => Avalonia.Threading.Dispatcher.UIThread.Post(RefreshPieceTextures);
         ItemTextures.Ready += OnItemTexturesReady;
         BindArmor();
@@ -1642,6 +1394,22 @@ public sealed partial class ViewportViewModel : Document
 
     public void RequestView(string name) => ViewRequested?.Invoke(name);
 
+    /// <summary>Asks the view to aim at a point, from <paramref name="distance"/> away.</summary>
+    public event Action<Vector3, float>? CloseUpRequested;
+
+    /// <summary>Aims the camera close at a key bone (Head, Waist...), or frames the whole model when there is none.</summary>
+    public string CloseUpOn(string keyBone)
+    {
+        var bone = _mesh?.Bones.FirstOrDefault(item => string.Equals(item.KeyName, keyBone, StringComparison.OrdinalIgnoreCase));
+        if (_mesh is null || bone is null)
+        {
+            FrameRequested?.Invoke();
+            return $"This model has no {keyBone} bone, so the whole model is framed.";
+        }
+        CloseUpRequested?.Invoke(Vector3.Transform(bone.Pivot, ModelMatrix), Math.Max(0.4f, (_mesh.BoundsMax.Z - _mesh.BoundsMin.Z) * 0.7f));
+        return $"The camera is on the {bone.KeyName} bone.";
+    }
+
     public ModelMesh? Mesh
     {
         get => _mesh;
@@ -1662,6 +1430,7 @@ public sealed partial class ViewportViewModel : Document
                 ResetLook();
                 RefreshGeosets();
                 RefreshSwap();
+                RefreshArmorShapes();
                 LoadPaint();
                 LoadAssets();
                 RefreshLookChoices();
@@ -3786,7 +3555,7 @@ public sealed class PropertiesViewModel : Tool
     {
         _session = session;
         Id = "Properties";
-        Title = "Properties";
+        Title = RaceForge.Studio.Services.Translations.T("Properties");
         CanClose = false;
         ApplyCommand = new RelayCommand(Apply);
         UndoRaceCommand = new RelayCommand(UndoRace, () => _race?.CanUndo == true);
@@ -4039,11 +3808,11 @@ public sealed class PropertiesViewModel : Tool
     {
         HasRace = _race is { IsLoaded: true };
         if (_session.Projects.DirectoryPath is null)
-            RaceStatus = "Open a project, then open a race from My Custom Races.";
+            RaceStatus = "Open a project, or create a playable race.";
         else if (_race?.LastError is not null)
             RaceStatus = _race.LastError;
         else if (!HasRace)
-            RaceStatus = "No race is imported. Use Open in project on My Custom Races.";
+            RaceStatus = "No race is stored yet. Use Create a playable race.";
         else
             RaceStatus = $"{_race!.PackageKey} is stored in Metadata/race.json. The library snapshot is unchanged.";
 
@@ -4110,7 +3879,7 @@ public sealed class ConsoleViewModel : Tool
     {
         _log = log;
         Id = "Console";
-        Title = "Console";
+        Title = RaceForge.Studio.Services.Translations.T("Console");
         CanClose = false;
         ClearCommand = new RelayCommand(log.ClearView);
         OpenLogCommand = new RelayCommand(OpenLog);
@@ -4141,7 +3910,7 @@ public sealed class LogsViewModel : Tool
     {
         _session = session;
         Id = "Logs";
-        Title = "Logs";
+        Title = RaceForge.Studio.Services.Translations.T("Logs");
         CanClose = false;
         RefreshCommand = new RelayCommand(Reload);
         OpenFolderCommand = new RelayCommand(OpenFolder);

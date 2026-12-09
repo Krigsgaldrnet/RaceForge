@@ -23,7 +23,6 @@ public sealed class StudioDockFactory : Factory
     public IRootDock Build()
     {
         var explorer = new ProjectExplorerViewModel(_session);
-        var library = new RaceLibraryViewModel(_session);
         var assets = new AssetBrowserViewModel(_session);
         var viewport = new ViewportViewModel(_session);
         _session.Viewport = viewport;
@@ -31,7 +30,7 @@ public sealed class StudioDockFactory : Factory
         var inspector = new InspectorViewModel(viewport);
         var console = new ConsoleViewModel(_session.Log);
         var logs = new LogsViewModel(_session);
-        foreach (var panel in new IDockable[] { explorer, library, assets, viewport, properties, inspector, console, logs })
+        foreach (var panel in new IDockable[] { explorer, assets, viewport, properties, inspector, console, logs })
             panel.CanClose = true;
 
         var left = new ToolDock
@@ -44,7 +43,7 @@ public sealed class StudioDockFactory : Factory
             IsExpanded = true,
             GripMode = GripMode.Visible,
             ActiveDockable = assets,
-            VisibleDockables = CreateList<IDockable>(assets, library, explorer)
+            VisibleDockables = CreateList<IDockable>(assets, explorer)
         };
 
         var documents = new DocumentDock

@@ -289,7 +289,7 @@ public sealed partial class MainWindowViewModel
     }
 
     private static string PanelTitle(string id) =>
-        StudioDockDefaults.MenuPanels.FirstOrDefault(item => item.Panel == id).Title ?? id;
+        Services.Translations.T(StudioDockDefaults.MenuPanels.FirstOrDefault(item => item.Panel == id).Title ?? id);
 
     private async Task SaveLayoutAsAsync()
     {
@@ -350,7 +350,7 @@ public sealed partial class MainWindowViewModel
         if (_owner is null)
             return;
         var panels = StudioDockDefaults.MenuPanels
-            .Select(item => (item.Panel, item.Title, IsPanelOpen(item.Panel)))
+            .Select(item => (item.Panel, Services.Translations.T(item.Title), IsPanelOpen(item.Panel)))
             .ToList();
         var dialog = new QuickOpenWindow(panels, OpenFromQuickOpen);
         _ = dialog.ShowDialog(_owner);

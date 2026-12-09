@@ -668,9 +668,11 @@ public sealed partial class ModelViewport : OpenGlControlBase
     public static readonly (float Yaw, float Pitch) BackView = (0.7f + MathF.PI, 0.35f);
     public static readonly (float Yaw, float Pitch) AboveView = (0.7f, 1.2f);
 
-    public void LookAt(Vector3 target)
+    public void LookAt(Vector3 target, float? distance = null)
     {
         _target = target;
+        if (distance is { } d && float.IsFinite(d))
+            _distance = Math.Clamp(d, 0.2f, 400f);
         RequestNextFrameRendering();
     }
 

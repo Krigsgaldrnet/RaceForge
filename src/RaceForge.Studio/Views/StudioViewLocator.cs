@@ -15,7 +15,7 @@ public sealed class StudioViewLocator : IDataTemplate
     private readonly ConditionalWeakTable<object, Control> _views = new();
 
     public bool Match(object? data) => data is
-        ProjectExplorerViewModel or RaceLibraryViewModel or AssetBrowserViewModel or ViewportViewModel
+        ProjectExplorerViewModel or AssetBrowserViewModel or ViewportViewModel
         or InspectorViewModel or PropertiesViewModel or ConsoleViewModel or LogsViewModel;
 
     public Control? Build(object? data)
@@ -42,7 +42,6 @@ public sealed class StudioViewLocator : IDataTemplate
     private static Control? Create(object data) => data switch
     {
         ProjectExplorerViewModel => new ProjectExplorerView { DataContext = data },
-        RaceLibraryViewModel => new RaceLibraryView { DataContext = data },
         AssetBrowserViewModel => new AssetBrowserView { DataContext = data },
         ViewportViewModel => new ViewportView { DataContext = data },
         InspectorViewModel inspector => new InspectorView { DataContext = inspector.Viewport },

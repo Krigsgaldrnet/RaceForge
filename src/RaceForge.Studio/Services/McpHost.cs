@@ -18,7 +18,15 @@ public static class McpHost
 {
     public const string ProtocolVersion = "2025-06-18";
 
-    public static string PipeName => "RaceForge.Studio.Mcp." + Environment.UserName;
+    /// <summary>One pipe per user; a copy run on its own data folder (RACEFORGE_APPDATA, as tests do) gets its own, so it never answers for the real app.</summary>
+    public static string PipeName => "RaceForge.Studio.Mcp." + Environment.UserName
+        + (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("RACEFORGE_APPDATA"))
+            ? ""
+            : "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(AppPaths.Root).ToLowerInvariant())))[..12]);
+
+    private const string ImagePrefix = "png;base64,";
+
+    private static readonly string[] TabNames = ["Model", "Paint", "Armor", "Assets", "Skeleton", "Animation", "Racial", "Sound", "Swap", "Help"];
 
     private sealed record Tool(string Name, string Description, JsonObject Schema, Func<StudioSession, JsonObject, Task<string>> Run);
 
@@ -141,9 +149,19 @@ public static class McpHost
                     failed = true;
                 }
                 session.Log.Info($"MCP: {name}: {Short(text)}");
+                // A tool that answers with a picture (screenshot) starts its text with the PNG as base64 and a new line.
+                var content = new JsonArray();
+                if (text.StartsWith(ImagePrefix, StringComparison.Ordinal))
+                {
+                    var end = text.IndexOf('\n');
+                    var data = end < 0 ? text[ImagePrefix.Length..] : text[ImagePrefix.Length..end];
+                    content.Add(new JsonObject { ["type"] = "image", ["data"] = data, ["mimeType"] = "image/png" });
+                    text = end < 0 ? "" : text[(end + 1)..];
+                }
+                content.Add(new JsonObject { ["type"] = "text", ["text"] = text });
                 return Result(id, new JsonObject
                 {
-                    ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }),
+                    ["content"] = content,
                     ["isError"] = failed
                 });
             default:
@@ -155,8 +173,8 @@ public static class McpHost
         "RaceForge Studio makes playable custom races for World of Warcraft 3.3.5a (AzerothCore, TrinityCore). The tools act in the "
         + "app the person has open, so they see each change and can touch it up between your calls; call status or model_info "
         + "again before relying on what you saw earlier. A race from A to Z: project_create, models_search and model_open a body, "
-        + "parts_show / parts_take / parts_add to swap parts from other models (open the donor, show only the wanted parts, take; "
-        + "open the body, show only the body parts to keep, add), texture_use to wear a taken texture, body_use to make the "
+        + "swap_donor / swap_select / swap_replace to replace a body part (Full head, an arm, hair...) with another model's, "
+        + "parts_show / parts_take / parts_add for the older whole-part swap, texture_use to wear a taken texture, body_use to make the "
         + "model on screen the race's body, race_set for name, faction, bodyGender, startZone and raceIcon, readiness, export_game, "
         + "then install (the person confirms in the app). Files of the WoW client are never rewritten.";
 
@@ -233,6 +251,169 @@ public static class McpHost
                 var said = view.AddTakenParts(fresh: args["refit"]?.GetValue<bool>() != true);
                 await Task.Delay(1500);
                 return said;
+            }),
+        new("swap_donor", "Shows the model to take a body part from in the Swap tab's own view (any race, creature or retail model). "
+            + "Give race (an original race's name, such as Night Elf Female) or path (a client path from models_search, or a file).",
+            Schema(("race", "string", "Original race, as the Swap tab lists them", false), ("path", "string", "Client path or file path", false)),
+            async (session, args) =>
+            {
+                var view = View(session);
+                var race = Str(args, "race");
+                var path = Str(args, "path");
+                if (race.Length > 0)
+                {
+                    var match = SkeletonDonor.VanillaRaces.FirstOrDefault(item => item.Label.Equals(race, StringComparison.OrdinalIgnoreCase));
+                    if (match is null)
+                        return "No race is called that. Choose one of: " + string.Join(", ", SkeletonDonor.VanillaRaces.Select(item => item.Label));
+                    path = match.ClientPath;
+                }
+                if (path.Length == 0)
+                    return "Give race or path.";
+                if (File.Exists(path))
+                    return view.OpenDonor(Path.GetFullPath(path));
+                var opened = await Task.Run(() =>
+                {
+                    var ready = ModelFiles.EnsureCasc(session);
+                    return ready.Ok ? ModelFiles.OpenCasc(session.Casc, path) : (false, ready.Message, (string?)null);
+                });
+                return opened.Item3 is null ? opened.Item2 : view.OpenDonor(opened.Item3);
+            }),
+        new("swap_select", "Selects a part of the donor model by preset: " + string.Join(", ", BodyRegions.All.Select(item => item.Label))
+            + ". Hair and Beard take every style; Full head is the head with every face, hair, beard and ear choice. clear true selects nothing.",
+            Schema(("region", "string", "Preset name", false), ("clear", "boolean", "Select nothing", false)),
+            (session, args) =>
+            {
+                var view = View(session);
+                if (args["clear"]?.GetValue<bool>() == true)
+                    return Task.FromResult(view.SelectSwapRegion(null));
+                var name = Str(args, "region");
+                var match = BodyRegions.All.FirstOrDefault(item => item.Label.Equals(name, StringComparison.OrdinalIgnoreCase)
+                    || item.Region.ToString().Equals(name.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
+                return Task.FromResult(match.Label is null
+                    ? "No preset is called that. Choose one of: " + string.Join(", ", BodyRegions.All.Select(item => item.Label))
+                    : view.SelectSwapRegion(match.Region));
+            }),
+        new("swap_replace", "Puts the selected part of the donor on the body in the main view: the same part of the body is taken out first "
+            + "(remove false keeps it) and the new part's edge is joined to the gap. Makes a new model in the project and opens it.",
+            Schema(("remove", "boolean", "Take the same part off the body first (default true)", false),
+                ("scale", "number", "Size on top of the automatic fit (default 1)", false)),
+            (session, args) =>
+            {
+                var view = View(session);
+                view.SwapRemoveRegion = args["remove"]?.GetValue<bool>() != false;
+                view.McpSwapFit(Num(args, "scale") ?? 1, 0, 0, 0);
+                return Task.FromResult(view.ReplaceOnBody());
+            }),
+        new("screenshot", "A picture of the app window as the person sees it, 3D view included, to check your work.", Schema(),
+            (session, _) =>
+            {
+                var window = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+                var png = window is null ? null : WindowShot.Png(window);
+                return Task.FromResult(png is null ? "The window could not be captured (it may be minimized)." : ImagePrefix + Convert.ToBase64String(png) + "\nThe RaceForge Studio window.");
+            }),
+        new("view_set", "Sets the main 3D view so the person (and screenshot) sees what matters: look (front, side, back, above), "
+            + "focus (a key bone to get close to: Head, Waist, ArmL...; whole frames the model), and what shows (skeleton, wireframe, texture).",
+            Schema(("look", "string", "front, side, back or above", false), ("focus", "string", "Key bone name, or whole", false),
+                ("skeleton", "boolean", "Show bone lines", false), ("wireframe", "boolean", "Show triangle edges", false), ("texture", "boolean", "Show textures", false)),
+            (session, args) =>
+            {
+                var view = View(session);
+                var said = new List<string>();
+                if (args["skeleton"] is JsonValue skeleton)
+                    view.ShowSkeleton = skeleton.GetValue<bool>();
+                if (args["wireframe"] is JsonValue wireframe)
+                    view.Wireframe = wireframe.GetValue<bool>();
+                if (args["texture"] is JsonValue texture)
+                    view.ShowWithTexture = texture.GetValue<bool>();
+                if (Str(args, "look") is { Length: > 0 } look)
+                {
+                    view.RequestView(look.ToLowerInvariant());
+                    said.Add($"Looking from the {look.ToLowerInvariant()}.");
+                }
+                if (Str(args, "focus") is { Length: > 0 } focus)
+                    said.Add(focus.Equals("whole", StringComparison.OrdinalIgnoreCase) ? Framed(view) : view.CloseUpOn(focus));
+                return Task.FromResult(said.Count == 0 ? "The view is set." : string.Join(" ", said));
+            }),
+        new("inspector_tab", "Shows a tab of the Inspector panel, so the person sees what you are working on: " + string.Join(", ", TabNames) + ".",
+            Schema(("tab", "string", "Tab name", true)),
+            (session, args) =>
+            {
+                var at = Array.FindIndex(TabNames, tab => tab.Equals(Str(args, "tab"), StringComparison.OrdinalIgnoreCase));
+                if (at < 0)
+                    return Task.FromResult("No tab is called that. Choose one of: " + string.Join(", ", TabNames));
+                View(session).InspectorTab = at;
+                return Task.FromResult($"The {TabNames[at]} tab is shown.");
+            }),
+        new("armor_shapes", "The armor shapes of the body on screen (glove cuffs, sleeves, boots, robes: geoset variants armor switches to) and the fits waiting to be written.",
+            Schema(), (session, _) =>
+            {
+                var view = View(session);
+                var shapes = view.ArmorShapes.Select(shape => shape.Label).ToList();
+                return Task.FromResult((shapes.Count == 0 ? "This body has no armor shapes to choose between." : string.Join("\n", shapes)) + "\n" + view.ArmorFitSummary);
+            }),
+        new("armor_shape_fit", "Makes an armor shape (geoset id from armor_shapes) use another shape when armor of that kind is worn: shape_of (default the bare one), "
+            + "or keep true to undo. Shows it on the body. Then armor_shapes_write.",
+            Schema(("variant", "integer", "Geoset id, such as 402", true), ("shape_of", "integer", "Geoset id whose shape it takes (default the group's bare one)", false),
+                ("keep", "boolean", "Keep its own shape", false)),
+            (session, args) =>
+            {
+                var view = View(session);
+                var id = (ushort)(Int(args, "variant") ?? 0);
+                if (view.ArmorShapes.FirstOrDefault(shape => shape.Id == id) is { } shape)
+                    view.SelectedArmorShape = shape;
+                return Task.FromResult(args["keep"]?.GetValue<bool>() == true
+                    ? view.KeepArmorShape(id)
+                    : view.FitArmorShape(id, Int(args, "shape_of") is int source ? (ushort)source : null));
+            }),
+        new("armor_shapes_write", "Writes a copy of the body on screen with the armor shapes chosen by armor_shape_fit, into the project, and opens it.",
+            Schema(), (session, _) => Task.FromResult(View(session).WriteFittedBody())),
+        new("animation_list", "The animation sequences of the model on screen: index, id and name, length.",
+            Schema(), (session, _) => Task.FromResult(View(session).Mesh is { } mesh
+                ? string.Join("\n", mesh.Sequences.Select(sequence => $"{sequence.Index}: {sequence.Label}, {sequence.DurationMs} ms"))
+                : "Open a model first.")),
+        new("animation_play", "Plays a sequence in the view: sequence is its index or part of its name (such as Stand or Run). stop true stops.",
+            Schema(("sequence", "string", "Index, or part of the name", false), ("stop", "boolean", "Stop playing", false)),
+            (session, args) => Task.FromResult(View(session).McpAnimation(Str(args, "sequence"), args["stop"]?.GetValue<bool>() == true))),
+        new("animations_auto", "Makes the automatic animations (stand, walk, run, attack...) for the model on screen, as the Animation tab's button does.",
+            Schema(), (session, _) =>
+            {
+                var view = View(session);
+                view.CreateAutoAnimationsCommand.Execute(null);
+                return Task.FromResult(view.AutoAnimationStatus);
+            }),
+        new("skeleton_borrow", "Writes a new model: the body on screen rigged on the skeleton of another model (race, as swap_donor lists them, or a file path).",
+            Schema(("race", "string", "Original race to take the skeleton from", false), ("path", "string", "Model file path", false)),
+            async (session, args) =>
+            {
+                var view = View(session);
+                var path = Str(args, "path");
+                if (Str(args, "race") is { Length: > 0 } race)
+                {
+                    var match = SkeletonDonor.VanillaRaces.FirstOrDefault(item => item.Label.Equals(race, StringComparison.OrdinalIgnoreCase));
+                    if (match is null)
+                        return "No race is called that. Choose one of: " + string.Join(", ", SkeletonDonor.VanillaRaces.Select(item => item.Label));
+                    var opened = await Task.Run(() =>
+                    {
+                        var ready = ModelFiles.EnsureCasc(session);
+                        return ready.Ok ? ModelFiles.OpenCasc(session.Casc, match.ClientPath) : (false, ready.Message, (string?)null);
+                    });
+                    if (opened.Item3 is null)
+                        return opened.Item2;
+                    path = opened.Item3;
+                }
+                if (!File.Exists(path))
+                    return "Give race, or path to a model file.";
+                view.BorrowSkeletonFrom(Path.GetFullPath(path));
+                return view.DonorStatus;
+            }),
+        new("paint_dab", "Paints one dab on the body by a key bone (Head, ShoulderL, ArmR, Waist...), with color (#rrggbb) and size. Adds a skin paint layer when there is none.",
+            Schema(("bone", "string", "Key bone name", true), ("color", "string", "#rrggbb", false), ("size", "number", "Brush size", false)),
+            (session, args) => Task.FromResult(View(session).McpPaintDab(Str(args, "bone"), Str(args, "color"), args["size"]?.GetValue<double>()))),
+        new("paint_layers", "The paint layers of the model on screen, and the paint status.",
+            Schema(), (session, _) =>
+            {
+                var view = View(session);
+                return Task.FromResult((view.PaintLayers.Count == 0 ? "No paint layers." : string.Join("\n", view.PaintLayers.Select(layer => layer.ToString()))) + "\n" + view.PaintStatus);
             }),
         new("texture_use", "The model on screen wears a taken texture (takenTextures index from model_info) in one of its texture slots. The person can paint over it.",
             Schema(("taken", "integer", "takenTextures index", true), ("slot", "integer", "textureSlots slot", true)),
@@ -343,6 +524,12 @@ public static class McpHost
             ["properties"] = props,
             ["required"] = new JsonArray(properties.Where(p => p.Required).Select(p => (JsonNode)JsonValue.Create(p.Name)!).ToArray())
         };
+    }
+
+    private static string Framed(ViewModels.ViewportViewModel view)
+    {
+        view.ResetCameraCommand.Execute(null);
+        return "The whole model is framed.";
     }
 
     private static string Str(JsonObject args, string name) => args[name]?.ToString() ?? "";

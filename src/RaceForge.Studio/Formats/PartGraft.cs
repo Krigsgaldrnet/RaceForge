@@ -22,6 +22,12 @@ public sealed class TakenPart
 /// <summary>Donor bone to body bone (Map), and the donor bone whose joint stands for that body joint (Ref).</summary>
 public sealed record BoneMatch(int[] Map, int[] Ref);
 
+/// <summary>
+/// A part moved as one piece: the donor's anchor joint (its head, shoulder or hip) goes onto the body's, scaled by
+/// Scale, so its shape stays exactly as it was. Map sends each donor bone to the body bone that carries it.
+/// </summary>
+public sealed record RigidPlacement(Vector3 DonorAnchor, Vector3 BodyAnchor, float Scale, int[] Map);
+
 /// <summary>A texture taken from a model, to wear on another body and paint over.</summary>
 public sealed record TakenTexture(string Label, DecodedTexture Image);
 
@@ -53,7 +59,8 @@ public static class PartGraft
         ModelMesh mesh,
         IEnumerable<int> submeshIndices,
         Func<ModelSubmesh, DecodedTexture?> textureOf,
-        IReadOnlyList<TakenTexture>? textures = null)
+        IReadOnlyList<TakenTexture>? textures = null,
+        IReadOnlySet<int>? triangles = null)
     {
         var source = Path.GetFileName(mesh.SourcePath);
         var parts = new List<TakenPart>();
@@ -63,18 +70,27 @@ public static class PartGraft
                 continue;
             var local = new Dictionary<uint, uint>();
             var order = new List<uint>();
-            var indices = new uint[submesh.IndexCount - submesh.IndexCount % 3];
-            for (var i = 0; i < indices.Length; i++)
+            var kept = new List<uint>();
+            // Only the chosen triangles, by their first index in mesh.Indices, when a selection is given.
+            for (var i = 0; i + 2 < submesh.IndexCount; i += 3)
             {
-                var global = mesh.Indices[submesh.IndexStart + i];
-                if (!local.TryGetValue(global, out var at))
+                if (triangles is not null && !triangles.Contains(submesh.IndexStart + i))
+                    continue;
+                for (var k = 0; k < 3; k++)
                 {
-                    at = (uint)order.Count;
-                    local[global] = at;
-                    order.Add(global);
+                    var global = mesh.Indices[submesh.IndexStart + i + k];
+                    if (!local.TryGetValue(global, out var at))
+                    {
+                        at = (uint)order.Count;
+                        local[global] = at;
+                        order.Add(global);
+                    }
+                    kept.Add(at);
                 }
-                indices[i] = at;
             }
+            if (kept.Count == 0)
+                continue;
+            var indices = kept.ToArray();
             var count = order.Count;
             var positions = new float[count * 3];
             var normals = new float[count * 3];
@@ -208,7 +224,8 @@ public static class PartGraft
     /// the body, scaled per region, then by <paramref name="scale"/> and moved by <paramref name="offset"/>. Its weights
     /// point at the body's bones, merged when two donor bones follow the same body bone.
     /// </summary>
-    public static ExportPart Fit(TakenPart part, TakenParts donor, ModelMesh body, BoneMatch match, float[] scales, float scale, Vector3 offset, string textureName)
+    /// <param name="keepGeoset">Keep the part's geoset id, so a hair style or beard stays a character-creation choice; otherwise it always shows.</param>
+    public static ExportPart Fit(TakenPart part, TakenParts donor, ModelMesh body, BoneMatch match, float[] scales, float scale, Vector3 offset, string textureName, bool keepGeoset = false)
     {
         var map = match.Map;
         var count = part.VertexCount;
@@ -257,7 +274,81 @@ public static class PartGraft
             Uvs = (float[])part.Uvs.Clone(),
             Indices = (uint[])part.Indices.Clone(),
             Skinning = skinning,
-            Texture = textureName
+            Texture = textureName,
+            GeosetId = keepGeoset ? part.GeosetId : (ushort)0
+        };
+    }
+
+    /// <summary>
+    /// For a rigidly placed part: each donor bone follows the body bone with the same key bone id, else the body bone
+    /// (among <paramref name="allowed"/>) nearest to where that donor joint lands. Works across skeletons of different
+    /// make, such as a retail head on a 3.3.5 body.
+    /// </summary>
+    public static int[] MapNearest(IReadOnlyList<ModelBone> donor, IReadOnlyList<ModelBone> body, Vector3 donorAnchor, Vector3 bodyAnchor, float scale, IReadOnlySet<int> allowed)
+    {
+        var map = new int[donor.Count];
+        var byKey = new Dictionary<int, int>();
+        foreach (var bone in body)
+        {
+            if (bone.KeyBoneId >= 0)
+                byKey.TryAdd(bone.KeyBoneId, bone.Index);
+        }
+        var pool = allowed.Count > 0 ? allowed.Where(b => b >= 0 && b < body.Count).ToList() : Enumerable.Range(0, body.Count).ToList();
+        for (var b = 0; b < donor.Count; b++)
+        {
+            if (donor[b].KeyBoneId >= 0 && byKey.TryGetValue(donor[b].KeyBoneId, out var keyed) && (allowed.Count == 0 || allowed.Contains(keyed)))
+            {
+                map[b] = keyed;
+                continue;
+            }
+            var landed = bodyAnchor + (donor[b].Pivot - donorAnchor) * scale;
+            map[b] = pool.Count == 0 ? 0 : pool.MinBy(candidate => Vector3.DistanceSquared(body[candidate].Pivot, landed));
+        }
+        return map;
+    }
+
+    /// <summary>The part moved as one piece (see <see cref="RigidPlacement"/>), then sized by <paramref name="scale"/> around its middle and moved by <paramref name="offset"/>.</summary>
+    public static ExportPart FitRigid(TakenPart part, RigidPlacement place, int bodyBones, float scale, Vector3 offset, string textureName, bool keepGeoset)
+    {
+        var count = part.VertexCount;
+        var placed = new Vector3[count];
+        var skinning = new byte[count * 8];
+        var center = Vector3.Zero;
+        for (var v = 0; v < count; v++)
+        {
+            var p = new Vector3(part.Positions[v * 3], part.Positions[v * 3 + 1], part.Positions[v * 3 + 2]);
+            placed[v] = place.BodyAnchor + (p - place.DonorAnchor) * place.Scale;
+            center += placed[v];
+            var merged = new Dictionary<int, int>();
+            for (var k = 0; k < 4; k++)
+            {
+                int weight = part.Skinning[v * 8 + k];
+                int b = part.Skinning[v * 8 + 4 + k];
+                if (weight == 0 || b >= place.Map.Length)
+                    continue;
+                var target = Math.Clamp(place.Map[b], 0, Math.Max(0, bodyBones - 1));
+                merged[target] = merged.GetValueOrDefault(target) + weight;
+            }
+            WriteWeights(skinning, v, merged, bodyBones);
+        }
+        center /= Math.Max(1, count);
+        var positions = new float[count * 3];
+        for (var v = 0; v < count; v++)
+        {
+            var q = center + (placed[v] - center) * scale + offset;
+            positions[v * 3] = q.X;
+            positions[v * 3 + 1] = q.Y;
+            positions[v * 3 + 2] = q.Z;
+        }
+        return new ExportPart
+        {
+            Positions = positions,
+            Normals = (float[])part.Normals.Clone(),
+            Uvs = (float[])part.Uvs.Clone(),
+            Indices = (uint[])part.Indices.Clone(),
+            Skinning = skinning,
+            Texture = textureName,
+            GeosetId = keepGeoset ? part.GeosetId : (ushort)0
         };
     }
 

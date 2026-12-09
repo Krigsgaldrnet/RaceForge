@@ -81,6 +81,16 @@ internal static class Program
         var desktopArgs = new List<string>();
         for (var i = 0; i < args.Length; i++)
         {
+            if (args[i] == "--after" && i + 1 < args.Length)
+            {
+                // A restart (a new language): let the old copy exit first so its window, settings and MCP pipe are gone.
+                if (int.TryParse(args[++i], out var pid))
+                {
+                    try { System.Diagnostics.Process.GetProcessById(pid).WaitForExit(15000); }
+                    catch (ArgumentException) { }
+                }
+                continue;
+            }
             if (args[i] == "--open" && i + 1 < args.Length)
             {
                 App.OpenModelPath = args[++i];

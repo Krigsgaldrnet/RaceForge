@@ -24,6 +24,8 @@ public partial class SettingsWindow : Window
         AssetsBox.Text = current.AssetDirectory ?? "";
         TooltipsBox.IsChecked = current.ShowTooltips;
         DiscordBox.IsChecked = current.DiscordStatus;
+        LanguageBox.ItemsSource = Translations.Languages;
+        LanguageBox.SelectedItem = Translations.Languages.First(language => language.Code == Translations.Resolve(current.Language));
     }
 
     private async void OnBrowseClient(object? sender, RoutedEventArgs e) =>
@@ -64,7 +66,8 @@ public partial class SettingsWindow : Window
             ProjectsDirectory = BlankToNull(ProjectsBox.Text),
             AssetDirectory = BlankToNull(AssetsBox.Text),
             ShowTooltips = TooltipsBox.IsChecked != false,
-            DiscordStatus = DiscordBox.IsChecked != false
+            DiscordStatus = DiscordBox.IsChecked != false,
+            Language = (LanguageBox.SelectedItem as Translations.Language)?.Code
         };
         Close();
     }

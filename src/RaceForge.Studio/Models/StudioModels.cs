@@ -19,6 +19,9 @@ public sealed class AppSettings
 
     /// <summary>Show "RaceForge Studio" on the user's Discord profile while the app runs. On unless turned off.</summary>
     public bool DiscordStatus { get; set; } = true;
+
+    /// <summary>Interface language code (en, fr, ...). Empty follows Windows.</summary>
+    public string? Language { get; set; }
 }
 
 public sealed class RaceProjectDocument

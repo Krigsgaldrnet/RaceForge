@@ -11,12 +11,12 @@
     </Grid>
     <TextBox Classes="search" Watermark="Words in the name, for example plate or fire" Text="{Binding Query}" KeyDown="QueryKey" />
     <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" MinHeight="60" MaxHeight="200" ToolTip.Tip="Click a model to see it in the preview" />
-    <Border Height="190" CornerRadius="6" ClipToBounds="True" Background="#0B0E14"
+    <Border Height="190" CornerRadius="6" IsVisible="{Binding ShowPreview}" ClipToBounds="True" Background="#0B0E14"
             PointerPressed="PreviewPressed" PointerMoved="PreviewMoved" PointerReleased="PreviewReleased" PointerWheelChanged="PreviewWheel"
             ToolTip.Tip="Drag to turn the model, roll the wheel to zoom">
       <views:ModelViewport x:Name="Preview" IsHitTestVisible="False" />
     </Border>
-    <Button Content="{Binding UseLabel}" Classes="accent" HorizontalAlignment="Left" Command="{Binding UseCommand}" />
+    <Button Content="{Binding UseLabel}" Classes="accent" HorizontalAlignment="Left" Command="{Binding UseCommand}" IsVisible="{Binding ShowPreview}" />
     <TextBlock Classes="status" Text="{Binding Status}" TextWrapping="Wrap" />
   </StackPanel>
 </UserControl>

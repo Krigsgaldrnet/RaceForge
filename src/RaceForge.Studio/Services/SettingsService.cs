@@ -49,6 +49,7 @@ public sealed class SettingsService
     /// </summary>
     public void TakeInstallerChoice()
     {
+        TakeInstallerLanguage();
         var file = Path.Combine(AppPaths.Root, "installer-wow-folder.txt");
         if (!File.Exists(file) || _loadFailed)
             return;
@@ -66,6 +67,29 @@ public sealed class SettingsService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _log.Error($"The WoW folder chosen in the installer could not be read ({file}): {ex.Message}");
+        }
+    }
+
+    /// <summary>The language picked in the installer (installer-language.txt holds its code), taken once like the WoW folder.</summary>
+    private void TakeInstallerLanguage()
+    {
+        var file = Path.Combine(AppPaths.Root, "installer-language.txt");
+        if (!File.Exists(file) || _loadFailed)
+            return;
+        try
+        {
+            var code = File.ReadAllText(file).Trim();
+            if (Translations.Languages.Any(language => language.Code == code))
+            {
+                Current.Language = code;
+                Save(Current);
+                _log.Info($"Language from the installer: {code}.");
+            }
+            File.Delete(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Error($"The language chosen in the installer could not be read ({file}): {ex.Message}");
         }
     }
 

@@ -75,7 +75,7 @@ public static class StudioDockDefaults
     /// <summary>Every panel in the factory default, in the order its dock shows them.</summary>
     public static readonly IReadOnlyList<(string Panel, string Dock)> Placements =
     [
-        ("AssetBrowser", "Left"), ("RaceLibrary", "Left"), ("ProjectExplorer", "Left"),
+        ("AssetBrowser", "Left"), ("ProjectExplorer", "Left"),
         ("Viewport", "Documents"),
         ("Inspector", "Right"), ("Properties", "Right"),
         ("Console", "Bottom"), ("Logs", "Bottom")
@@ -93,7 +93,7 @@ public static class StudioDockDefaults
     /// <summary>The panels the View menu lists, in menu order, with the label it shows for each.</summary>
     public static readonly IReadOnlyList<(string Panel, string Title)> MenuPanels =
     [
-        ("AssetBrowser", "Models"), ("RaceLibrary", "My Custom Races"), ("ProjectExplorer", "Project Explorer"),
+        ("AssetBrowser", "Models"), ("ProjectExplorer", "Project Explorer"),
         ("Viewport", "Viewport"), ("Inspector", "Inspector"), ("Properties", "Properties"),
         ("Console", "Console"), ("Logs", "Logs")
     ];

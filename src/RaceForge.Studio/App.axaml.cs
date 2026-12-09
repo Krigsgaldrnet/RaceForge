@@ -30,6 +30,7 @@ public partial class App : Application
             throw;
         }
 
+        RaceForge.Studio.Services.Translations.Use(RaceForge.Studio.Services.Translations.Resolve(Session.Settings.Current.Language));
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow

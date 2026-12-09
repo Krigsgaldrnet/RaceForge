@@ -63,7 +63,7 @@ public static class SmokeTest
             var quiet = McpHost.Handle("""{"jsonrpc":"2.0","method":"notifications/initialized"}""", mcpSession).GetAwaiter().GetResult();
             if (hello?["result"]?["serverInfo"]?["name"]?.ToString() != "raceforge-studio" || quiet is not null
                 || listed?["result"]?["tools"] is not System.Text.Json.Nodes.JsonArray { Count: > 15 } tools
-                || !tools.Any(tool => tool?["name"]?.ToString() == "parts_add"))
+                || !tools.Any(tool => tool?["name"]?.ToString() == "parts_add") || !tools.Any(tool => tool?["name"]?.ToString() == "swap_replace"))
                 return Fail("the MCP handshake or tool list was wrong");
             // Swap parts: hair on a tall donor's head lands on a body half as tall, riding the body's head bone.
             ModelBone[] tall = [new(0, -1, new(0, 0, 0)), new(1, 0, new(0, 0, 2), 6), new(2, 1, new(0, 0, 2.05f))];
@@ -83,6 +83,63 @@ public static class SmokeTest
             var fitted = PartGraft.Fit(hair, donor, smallBody, match, PartGraft.RegionScales(donor, smallBody, match), 1, System.Numerics.Vector3.Zero, "t.blp");
             if (match.Map[2] != 1 || match.Ref[2] != 1 || fitted.Skinning![4] != 1 || MathF.Abs(fitted.Positions[2] - (1 + 0.1f / 2.05f)) > 1e-3f || MathF.Abs(fitted.Positions[0] - 0.1f) > 1e-3f)
                 return Fail($"taken hair did not land on the body's head (bone {match.Map[2]}, at {fitted.Positions[0]},{fitted.Positions[2]})");
+            // Body regions: legs and feet are found by where their joints are, hands by the fingers, hair by its geosets.
+            ModelBone[] rig =
+            [
+                new(0, -1, new(0, 0, 1)), new(1, 0, new(0, 0, 1.9f), 6), new(2, 0, new(0, 0.3f, 1.5f), 2), new(3, 2, new(0, 0.6f, 1.5f)),
+                new(4, 3, new(0, 0.7f, 1.5f), 13), new(5, 0, new(0, 0.2f, 0.9f)), new(6, 5, new(0, 0.2f, 0.5f)), new(7, 6, new(0, 0.2f, 0.08f)),
+                new(8, 0, new(0, -0.2f, 0.9f)), new(9, 8, new(0, -0.2f, 0.5f)), new(10, 9, new(0, -0.2f, 0.08f))
+            ];
+            var footL = BodyRegions.Bones(rig, BodyRegion.FootL, 0, 2);
+            var legR = BodyRegions.Bones(rig, BodyRegion.LegR, 0, 2);
+            var handL = BodyRegions.Bones(rig, BodyRegion.HandL, 0, 2);
+            var torso = BodyRegions.Bones(rig, BodyRegion.Torso, 0, 2);
+            if (!footL.SetEquals([7]) || !legR.SetEquals([8, 9, 10]) || !handL.SetEquals([3, 4]) || !BodyRegions.Bones(rig, BodyRegion.ArmL, 0, 2).SetEquals([2, 3, 4]) || !torso.SetEquals([0]))
+                return Fail($"body regions were wrong (left foot {string.Join(",", footL)}, right leg {string.Join(",", legR)}, left hand {string.Join(",", handL)}, torso {string.Join(",", torso)})");
+            var rigMesh = new ModelMesh
+            {
+                SourcePath = "rig.m2", SkinPath = "rig00.skin", Name = "rig", Version = 264,
+                Positions = [0, 0, 1.9f, 0, 0.1f, 1.9f, 0, 0, 2, 0, 0, 2, 0, 0.1f, 2, 0, 0, 2.1f], Normals = new float[18], Uvs = new float[12],
+                Indices = [0, 1, 2, 3, 4, 5], BoundsMin = new(0, 0, 0), BoundsMax = new(0, 1, 2), Sequences = [], Bones = rig,
+                BoneWeights = [255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0], BoneIndices = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+                Notes = [], Submeshes = [new ModelSubmesh(0, 0, 0, 3), new ModelSubmesh(1, 5, 3, 3)]
+            };
+            if (!BodyRegions.Triangles(rigMesh, BodyRegion.Head).SetEquals([0]) || !BodyRegions.Triangles(rigMesh, BodyRegion.Hair).SetEquals([3])
+                || !BodyRegions.Triangles(rigMesh, BodyRegion.FullHead).SetEquals([0, 3]))
+                return Fail("head, hair or full head picked the wrong triangles");
+            // Welding: the new part's open edge snaps onto the edge of the gap, taking the body's skinning there.
+            var gapBody = new ModelMesh
+            {
+                SourcePath = "gap.m2", SkinPath = "gap00.skin", Name = "gap", Version = 264,
+                Positions = [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], Normals = new float[12], Uvs = new float[8], Indices = [0, 1, 2, 1, 3, 2],
+                BoundsMin = new(0, 0, 0), BoundsMax = new(1, 1, 1), Sequences = [], Bones = rig, Notes = [],
+                BoneWeights = [255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0], BoneIndices = [0, 0, 0, 0, 5, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0],
+                Submeshes = [new ModelSubmesh(0, 0, 0, 6)]
+            };
+            var patch = new ExportPart
+            {
+                Positions = [1.01f, 0, 0, 0, 1.02f, 0, 1, 1, 0.5f], Normals = new float[9], Uvs = new float[6], Indices = [0, 1, 2],
+                Skinning = new byte[24], Texture = "t.blp"
+            };
+            var joined = BodyRegions.Weld(patch, gapBody, new HashSet<TriangleKey> { TriangleKey.From(1, 3, 2) }, 0.1f);
+            if (joined != 2 || patch.Positions[0] != 1 || patch.Positions[4] != 1 || patch.Skinning![4] != 5 || patch.Skinning[12] != 6 || patch.Positions[8] != 0.5f)
+                return Fail($"the part's edge was not joined to the gap ({joined} corners)");
+            // Armor fit: geoset 403's skin record takes 401's triangles, in a copy beside the model's own files.
+            var fitDir = Path.Combine(root, "fit");
+            Directory.CreateDirectory(fitDir);
+            File.WriteAllBytes(Path.Combine(fitDir, "body.m2"), [1, 2, 3]);
+            var skinBytes = new byte[48 + 2 * 48];
+            "SKIN"u8.CopyTo(skinBytes);
+            BitConverter.GetBytes(2).CopyTo(skinBytes, 28);
+            BitConverter.GetBytes(48).CopyTo(skinBytes, 32);
+            BitConverter.GetBytes((ushort)401).CopyTo(skinBytes, 48);
+            BitConverter.GetBytes((ushort)403).CopyTo(skinBytes, 96);
+            for (var i = 2; i < 48; i++) { skinBytes[48 + i] = 7; skinBytes[96 + i] = 9; }
+            File.WriteAllBytes(Path.Combine(fitDir, "body00.skin"), skinBytes);
+            var fit = GeosetFit.Write(Path.Combine(fitDir, "body.m2"), new Dictionary<ushort, ushort> { [403] = 401 }, Path.Combine(fitDir, "out"), "body");
+            var fitSkin = fit.ModelPath is null ? [] : File.ReadAllBytes(Path.Combine(fitDir, "out", "body00.skin"));
+            if (!fit.Ok || !File.Exists(fit.ModelPath) || fitSkin.Length != skinBytes.Length || BitConverter.ToUInt16(fitSkin, 96) != 403 || fitSkin[96 + 10] != 7)
+                return Fail("the armor fit did not give geoset 403 the shape of 401: " + fit.Message);
             var installData = Path.Combine(root, "install-client", "Data");
             Directory.CreateDirectory(installData);
             File.WriteAllBytes(Path.Combine(installData, "common.MPQ"), []);

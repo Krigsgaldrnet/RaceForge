@@ -161,6 +161,12 @@ public static class M2Parser
                 bones = [];
                 layoutNote = layoutNote.Length == 0 ? boneError : layoutNote + " " + boneError;
             }
+            // Retail character models keep their bones in a .skel file (SKID chunk), extracted beside the model.
+            if (bones.Count == 0 && SkelBones(path) is { Count: > 0 } skel)
+            {
+                bones = skel;
+                layoutNote = (layoutNote.Length == 0 ? "" : layoutNote + " ") + $"{skel.Count} bones were read from the .skel file beside the model.";
+            }
         }
         else
         {
@@ -720,16 +726,75 @@ public static class M2Parser
         return true;
     }
 
-    private static bool TryReadBones(byte[] file, out IReadOnlyList<ModelBone> bones, out string error)
+    /// <summary>
+    /// Bones from the .skel file beside a retail model (its SKB1 chunk, whose offsets count from the chunk's start), or
+    /// from the parent .skel (.parent.skel) a race shares. Empty when there is none.
+    /// </summary>
+    public static IReadOnlyList<ModelBone> SkelBones(string modelPath)
+    {
+        foreach (var skel in new[] { Path.ChangeExtension(modelPath, ".skel"), Path.ChangeExtension(modelPath, ".parent.skel") })
+        {
+            try
+            {
+                if (File.Exists(skel) && ChunkData(File.ReadAllBytes(skel), 0, "SKB1") is { } data
+                    && TryReadBones(data, out var bones, out _, field: 0) && bones.Count > 0)
+                    return bones;
+            }
+            catch (IOException)
+            {
+            }
+        }
+        return [];
+    }
+
+    /// <summary>The first uint of a chunk after the MD21 header (SKID gives the .skel file id), or null.</summary>
+    public static uint? ChunkId(string modelPath, string magic)
+    {
+        try
+        {
+            var file = File.ReadAllBytes(modelPath);
+            if (file.Length < 8 || Encoding.ASCII.GetString(file, 0, 4) != "MD21")
+                return null;
+            var data = ChunkData(file, 8 + BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(4)), magic);
+            return data is { Length: >= 4 } ? BinaryPrimitives.ReadUInt32LittleEndian(data) : null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The parent .skel id a .skel names in its SKPD chunk (after 8 reserved bytes), or null.</summary>
+    public static uint? SkelParentId(byte[] skel) =>
+        ChunkData(skel, 0, "SKPD") is { Length: >= 12 } data ? BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(8)) : null;
+
+    public static bool SkelHasBones(byte[] skel) => ChunkData(skel, 0, "SKB1") is not null;
+
+    private static byte[]? ChunkData(byte[] file, int cursor, string magic)
+    {
+        while (cursor >= 0 && cursor + 8 <= file.Length)
+        {
+            var chunkMagic = Encoding.ASCII.GetString(file, cursor, 4);
+            var size = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(cursor + 4));
+            if (size < 0 || cursor + 8L + size > file.Length)
+                return null;
+            if (chunkMagic == magic)
+                return file.AsSpan(cursor + 8, size).ToArray();
+            cursor += 8 + size;
+        }
+        return null;
+    }
+
+    private static bool TryReadBones(byte[] file, out IReadOnlyList<ModelBone> bones, out string error, int field = BoneArrayField)
     {
         bones = [];
-        if (!TryArray(file, BoneArrayField, out var count, out var offset, out error))
+        if (!TryArray(file, field, out var count, out var offset, out error))
             return false;
         if (count == 0)
             return true;
         if (offset > file.Length || count > (file.Length - offset) / BoneStride)
         {
-            error = $"The bone array at 0x{BoneArrayField:X2} has {count} records at offset {offset}. Each Wrath M2CompBone is {BoneStride} bytes, and that range does not fit in the {file.Length}-byte file.";
+            error = $"The bone array at 0x{field:X2} has {count} records at offset {offset}. Each Wrath M2CompBone is {BoneStride} bytes, and that range does not fit in the {file.Length}-byte file.";
             return false;
         }
 

@@ -32,6 +32,11 @@ public partial class MainWindow : Window
             Dispatcher.UIThread.Post(OpenRequestedModel, DispatcherPriority.Background);
         };
         Closing += OnClosing;
+        Closed += (_, _) =>
+        {
+            if (DataContext is MainWindowViewModel { RestartOnClose: true })
+                MainWindowViewModel.StartNewCopy();
+        };
         PanelsMenu.SubmenuOpened += (_, _) => RebuildPanelsMenu();
         LayoutsMenu.SubmenuOpened += (_, _) => RebuildLayoutsMenu();
     }
@@ -140,6 +145,8 @@ public partial class MainWindow : Window
                 _allowClose = true;
                 Close();
             }
+            else
+                viewModel.RestartOnClose = false;
         }
         finally
         {

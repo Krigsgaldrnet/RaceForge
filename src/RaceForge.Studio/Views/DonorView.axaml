@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RaceForge.Studio.ViewModels"
+             xmlns:views="using:RaceForge.Studio.Views"
+             x:Class="RaceForge.Studio.Views.DonorView"
+             x:DataType="vm:ViewportViewModel">
+  <Border Height="340" CornerRadius="6" ClipToBounds="True" Background="#0B0E14"
+          PointerPressed="Pressed" PointerMoved="Moved" PointerReleased="Released" PointerWheelChanged="Wheel"
+          ToolTip.Tip="Drag to turn the model, roll the wheel to zoom. With Select by hand on, the left button selects and the right button turns">
+    <views:ModelViewport x:Name="Surface" IsHitTestVisible="False" />
+  </Border>
+</UserControl>

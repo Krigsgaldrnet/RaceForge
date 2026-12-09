@@ -78,6 +78,11 @@ public static class ModelFiles
     public static (bool Ok, string Message, string? ModelPath) OpenCasc(CascLocalService casc, string name)
     {
         var extracted = casc.Extract(name);
+        // A retail root holds no names: when the name table was not filled (or the storage was reopened since), the
+        // listfile gives the file id.
+        if ((!extracted.Ok || extracted.CachePath is null) && !casc.IsMpqClient && WoWListfile.Find() is { } listfile
+            && WoWListfile.FileDataId(listfile, name) is uint fileId)
+            extracted = casc.ExtractFileData(fileId, name);
         if (!extracted.Ok || extracted.CachePath is null)
             return (false, extracted.Message, null);
         var skin = casc.Extract(SkinName(name));
@@ -90,6 +95,7 @@ public static class ModelFiles
         var skinNote = skin.Ok
             ? $" Skin extracted to {skin.CachePath}."
             : " The sibling 00.skin was not in this client.";
+        skinNote += ExtractSkel(casc, name, extracted.CachePath);
         var blpName = Path.ChangeExtension(name, ".blp");
         var textureNote = "";
         if (!string.Equals(blpName, name, StringComparison.OrdinalIgnoreCase))
@@ -106,6 +112,39 @@ public static class ModelFiles
                 : " No texture from this model was in the local archives.";
         }
         return (true, extracted.Message + skinNote + textureNote, extracted.CachePath);
+    }
+
+    /// <summary>
+    /// A retail model's bones live in a .skel file the model names by id (SKID); some races share a parent .skel (SKPD).
+    /// Both are put beside the model, where M2Parser looks for them.
+    /// </summary>
+    private static string ExtractSkel(CascLocalService casc, string name, string modelPath)
+    {
+        if (M2Parser.ChunkId(modelPath, "SKID") is not uint id)
+            return "";
+        var skel = casc.ExtractFileData(id, Path.ChangeExtension(name, ".skel"));
+        if (!skel.Ok || skel.CachePath is null)
+            return " Its .skel file (bones) was not in this client.";
+        try
+        {
+            var target = Path.ChangeExtension(modelPath, ".skel");
+            if (!string.Equals(Path.GetFullPath(skel.CachePath), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
+                File.Copy(skel.CachePath, target, overwrite: true);
+            var bytes = File.ReadAllBytes(target);
+            if (!M2Parser.SkelHasBones(bytes) && M2Parser.SkelParentId(bytes) is uint parent)
+            {
+                var shared = casc.ExtractFileData(parent, Path.ChangeExtension(name, ".parent.skel"));
+                var parentTarget = Path.ChangeExtension(modelPath, ".parent.skel");
+                if (shared.Ok && shared.CachePath is not null
+                    && !string.Equals(Path.GetFullPath(shared.CachePath), Path.GetFullPath(parentTarget), StringComparison.OrdinalIgnoreCase))
+                    File.Copy(shared.CachePath, parentTarget, overwrite: true);
+            }
+        }
+        catch (IOException ex)
+        {
+            return " Its .skel file could not be copied beside the model: " + ex.Message;
+        }
+        return " Its .skel file (bones) was extracted too.";
     }
 
     public static (bool Ok, string Message, string? ModelPath) OpenMpq(string archivePath, string name)

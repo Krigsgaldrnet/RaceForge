@@ -86,7 +86,6 @@
           <MenuItem Header="Project">
             <MenuItem Header="Index files" Command="{Binding IndexCommand}" />
             <MenuItem Header="Create a playable race" Command="{Binding PlayableRaceCommand}" />
-            <MenuItem Header="Create from selected race" Command="{Binding CreateFromRaceCommand}" />
             <Separator />
             <MenuItem Header="Export project files" Command="{Binding ExportProjectCommand}" />
             <MenuItem Header="Export client package" Command="{Binding ExportClientCommand}" />
@@ -127,7 +126,11 @@
           <Image Source="avares://RaceForge.Studio/Assets/discord-emblem.png" Height="26" RenderTransformOrigin="50%,50%" />
         </Button>
         </StackPanel>
-        <Border Grid.Column="4" VerticalAlignment="Center" Padding="12,6" CornerRadius="8"
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <ComboBox VerticalAlignment="Center" MinWidth="130" ItemsSource="{Binding Languages}"
+                  SelectedItem="{Binding SelectedLanguage}"
+                  ToolTip.Tip="Language (applies the next time the app starts)" />
+        <Border VerticalAlignment="Center" Padding="12,6" CornerRadius="8"
                 Background="{StaticResource Ink0}" BorderBrush="{StaticResource Line1}" BorderThickness="1"
                 ToolTip.Tip="{Binding Status}">
           <StackPanel Orientation="Horizontal" Spacing="10">
@@ -144,6 +147,7 @@
             </Border>
           </StackPanel>
         </Border>
+        </StackPanel>
       </Grid>
     </Border>
     <Border DockPanel.Dock="Top" Height="2" Background="{StaticResource GoldRule}" />

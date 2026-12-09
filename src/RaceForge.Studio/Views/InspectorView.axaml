@@ -92,46 +92,6 @@
             </StackPanel>
           </Border>
 
-          <Border Classes="card">
-            <StackPanel Classes="body">
-              <TextBlock Classes="section" Text="SWAP PARTS" />
-              <TextBlock Classes="hint" Text="On the model to take from: show only the parts you want (hair, beard, ears, head...) and press Take. Then open the body, hide its own parts they replace, and press Add to this body. The parts follow this body's bones. A new model is made in the project; the source models are not changed." />
-              <WrapPanel Classes="flow">
-                <Button Content="Take shown parts" Classes="quiet small" Command="{Binding TakePartsCommand}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Take the parts shown in the Parts list, with their textures and the model's skeleton" />
-                <Button Content="Add to this body" Classes="quiet small" Command="{Binding AddTakenPartsCommand}" IsEnabled="{Binding HasTaken}" ToolTip.Tip="Make a new body: this one, without its hidden parts, plus the taken parts" />
-              </WrapPanel>
-              <TextBlock Classes="status" Text="{Binding TakenSummary}" />
-              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Size of the added parts on top of the automatic fit">
-                <TextBlock Text="Size" />
-                <Slider Grid.Column="1" Minimum="0.1" Maximum="5" SmallChange="0.01" LargeChange="0.1" Value="{Binding SwapScale}" />
-                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapScale, StringFormat={}{0:0.##}}" />
-              </Grid>
-              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Move the added parts forward or back">
-                <TextBlock Text="Move X" />
-                <Slider Grid.Column="1" Minimum="-1" Maximum="1" SmallChange="0.005" LargeChange="0.05" Value="{Binding SwapOffsetX}" />
-                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapOffsetX, StringFormat={}{0:0.###}}" />
-              </Grid>
-              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Move the added parts left or right">
-                <TextBlock Text="Move Y" />
-                <Slider Grid.Column="1" Minimum="-1" Maximum="1" SmallChange="0.005" LargeChange="0.05" Value="{Binding SwapOffsetY}" />
-                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapOffsetY, StringFormat={}{0:0.###}}" />
-              </Grid>
-              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Move the added parts up or down">
-                <TextBlock Text="Move Z" />
-                <Slider Grid.Column="1" Minimum="-1" Maximum="1" SmallChange="0.005" LargeChange="0.05" Value="{Binding SwapOffsetZ}" />
-                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapOffsetZ, StringFormat={}{0:0.###}}" />
-              </Grid>
-              <Button Content="Apply size and move" Classes="quiet small" Command="{Binding ApplySwapFitCommand}" IsEnabled="{Binding CanRefit}" ToolTip.Tip="Rebuild the last combined body with this size and offset" />
-              <TextBlock Classes="hint" Text="Use a taken texture on this model (a troll's skin as this body's skin), then paint over it on the Paint tab." />
-              <ComboBox ItemsSource="{Binding TakenTextures}" SelectedItem="{Binding SelectedTakenTexture}" PlaceholderText="No taken texture" HorizontalAlignment="Stretch" DisplayMemberBinding="{Binding Label}" />
-              <ComboBox ItemsSource="{Binding TextureSlots}" SelectedItem="{Binding SelectedTextureSlot}" PlaceholderText="Texture of this model" HorizontalAlignment="Stretch" />
-              <WrapPanel Classes="flow">
-                <Button Content="Use texture" Classes="quiet small" Command="{Binding UseTakenTextureCommand}" IsEnabled="{Binding HasMesh}" />
-                <Button Content="Restore" Classes="quiet small" Command="{Binding RestoreTextureCommand}" IsEnabled="{Binding HasMesh}" />
-              </WrapPanel>
-              <TextBlock Classes="status" Text="{Binding SwapStatus}" TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
 
           <Border Classes="card">
             <StackPanel Classes="body">
@@ -414,6 +374,22 @@
     <TabItem Header="Armor">
       <ScrollViewer Classes="pane">
         <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="FIT THE BODY TO ARMOR" />
+              <TextBlock Classes="hint" Text="Gloves, bracers, sleeves, boots, robes and other armor switch parts of the body to an armor shape (a flared glove cuff, a wide sleeve), then paint the item on it. Pick a shape to see it. Use the bare shape makes armor of that kind keep the body's own outline; the item's texture is still painted on. A copy of the body is written; this model is not changed." />
+              <ComboBox ItemsSource="{Binding ArmorShapes}" SelectedItem="{Binding SelectedArmorShape}" PlaceholderText="Armor shape" HorizontalAlignment="Stretch"
+                        ToolTip.Tip="The armor shapes this body has. Picking one shows it" />
+              <WrapPanel Classes="flow">
+                <Button Content="Use the bare shape" Classes="quiet small" Command="{Binding UseBareShapeCommand}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Armor of this kind leaves the body's outline as it is bare" />
+                <Button Content="Keep its own shape" Classes="quiet small" Command="{Binding KeepOwnShapeCommand}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Undo the change for this shape" />
+                <Button Content="Write the fitted body" Classes="accent small" Command="{Binding WriteFittedBodyCommand}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Write a copy of this body with the chosen shapes into the project and open it" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding ArmorFitSummary}" TextWrapping="Wrap" />
+              <TextBlock Classes="status" Text="{Binding ArmorFitStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
           <Border Classes="card">
             <StackPanel Classes="body">
               <TextBlock Classes="section" Text="ARMOR PIECE" />
@@ -1224,6 +1200,98 @@
     </TabItem>
 
     <!-- GUIDE -->
+    <!-- SWAP -->
+    <TabItem Header="Swap">
+      <ScrollViewer Classes="pane">
+        <StackPanel Classes="page">
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="TAKE A BODY PART FROM" />
+              <TextBlock Classes="hint" Text="Any race, creature or retail model. It opens in the view below; the body in the main view gets the part." />
+              <Grid ColumnDefinitions="*,6,Auto">
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding SwapRaces}" SelectedItem="{Binding SelectedSwapRace}" ToolTip.Tip="The original races. Their models are fetched from the open WoW client" />
+                <Button Grid.Column="2" Content="Show this race" Classes="accent" Command="{Binding LoadSwapRaceCommand}" ToolTip.Tip="Fetch this race's model and show it in the view below" />
+              </Grid>
+              <views:GameModelPickerView DataContext="{Binding DonorPicker}" />
+              <views:DonorView />
+              <TextBlock Classes="status" Text="{Binding BodySwapStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="WHICH PART" />
+              <TextBlock Classes="hint" Text="A preset picks the part by its bones; Hair and Beard take every style, so the character-creation choices come along. Full head is the head with its hair, beard, ears and every face choice." />
+              <ItemsControl ItemsSource="{Binding SwapRegions}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel Classes="flow" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ViewportViewModel+RegionChoice">
+                    <Button Classes="quiet small" Margin="0,0,6,6" Content="{Binding Label}"
+                            Command="{Binding $parent[ItemsControl].((vm:ViewportViewModel)DataContext).SwapRegionCommand}" CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <WrapPanel Classes="flow">
+                <ToggleButton Classes="chip" Content="Select by hand" IsChecked="{Binding SwapBrush}" ToolTip.Tip="Drag over the model in the view above to add the triangles under the brush. The right button turns the view" />
+                <ToggleButton Classes="chip" Content="Brush removes" IsChecked="{Binding SwapBrushRemove}" ToolTip.Tip="The brush takes triangles out of the selection instead" />
+                <Button Classes="quiet small" Content="Clear" Command="{Binding ClearSwapSelectionCommand}" ToolTip.Tip="Select nothing" />
+              </WrapPanel>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="How wide the selection brush is">
+                <TextBlock Text="Brush" />
+                <Slider Grid.Column="1" Minimum="0.005" Maximum="0.3" SmallChange="0.005" LargeChange="0.02" Value="{Binding SwapBrushSize}" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapBrushSize, StringFormat={}{0:0.###}}" />
+              </Grid>
+              <TextBlock Classes="status" Text="{Binding SwapSelectionSummary}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="PUT IT ON THE BODY" />
+              <CheckBox Content="Take the same part off the body first" IsChecked="{Binding SwapRemoveRegion}" ToolTip.Tip="With a preset: the body's own head, arm or hair is left out, and the new part's edge is joined to the gap" />
+              <Button Content="Replace on this body" Classes="accent" Command="{Binding ReplaceOnBodyCommand}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Make a new body: the one in the main view with the selected part of the model above. The part follows this body's bones. The source models are not changed" />
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Size of the added parts on top of the automatic fit">
+                <TextBlock Text="Size" />
+                <Slider Grid.Column="1" Minimum="0.1" Maximum="5" SmallChange="0.01" LargeChange="0.1" Value="{Binding SwapScale}" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapScale, StringFormat={}{0:0.##}}" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Move the added parts forward or back">
+                <TextBlock Text="Move X" />
+                <Slider Grid.Column="1" Minimum="-1" Maximum="1" SmallChange="0.005" LargeChange="0.05" Value="{Binding SwapOffsetX}" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapOffsetX, StringFormat={}{0:0.###}}" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Move the added parts left or right">
+                <TextBlock Text="Move Y" />
+                <Slider Grid.Column="1" Minimum="-1" Maximum="1" SmallChange="0.005" LargeChange="0.05" Value="{Binding SwapOffsetY}" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapOffsetY, StringFormat={}{0:0.###}}" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Move the added parts up or down">
+                <TextBlock Text="Move Z" />
+                <Slider Grid.Column="1" Minimum="-1" Maximum="1" SmallChange="0.005" LargeChange="0.05" Value="{Binding SwapOffsetZ}" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapOffsetZ, StringFormat={}{0:0.###}}" />
+              </Grid>
+              <Button Content="Apply size and move" Classes="quiet small" Command="{Binding ApplySwapFitCommand}" IsEnabled="{Binding CanRefit}" ToolTip.Tip="Rebuild the last combined body with this size and offset" />
+              <Button Content="Apply size and move" Classes="quiet small" Command="{Binding ApplySwapFitCommand}" IsEnabled="{Binding CanRefit}" ToolTip.Tip="Rebuild the last combined body with this size and offset" />
+              <TextBlock Classes="status" Text="{Binding SwapStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="TEXTURES FROM THE DONOR" />
+              <TextBlock Classes="hint" Text="Use a taken texture on this model (a troll's skin as this body's skin), then paint over it on the Paint tab." />
+              <ComboBox ItemsSource="{Binding TakenTextures}" SelectedItem="{Binding SelectedTakenTexture}" PlaceholderText="No taken texture" HorizontalAlignment="Stretch" DisplayMemberBinding="{Binding Label}" />
+              <ComboBox ItemsSource="{Binding TextureSlots}" SelectedItem="{Binding SelectedTextureSlot}" PlaceholderText="Texture of this model" HorizontalAlignment="Stretch" />
+              <WrapPanel Classes="flow">
+                <Button Content="Use texture" Classes="quiet small" Command="{Binding UseTakenTextureCommand}" IsEnabled="{Binding HasMesh}" />
+                <Button Content="Restore" Classes="quiet small" Command="{Binding RestoreTextureCommand}" IsEnabled="{Binding HasMesh}" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- HELP -->
     <TabItem Header="Help">
       <TabControl SelectedIndex="{Binding HelpPage}" Margin="6,6,6,0">
         <TabItem Header="How it works">
