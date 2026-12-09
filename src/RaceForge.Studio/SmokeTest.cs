@@ -56,6 +56,15 @@ public static class SmokeTest
             if (Docking.StudioLayoutStore.Read(layoutFile) is not { } readBack || !readBack.Panels[0].Closed
                 || Docking.StudioLayoutStore.CleanPresetName("../evil") is not null || Docking.StudioLayoutStore.CleanPresetName("Painting") != "Painting")
                 return Fail("the window layout did not read back what it wrote");
+            // MCP: the handshake and the tool list answer without a window; a notification gets no answer.
+            var mcpSession = session;
+            var hello = McpHost.Handle("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""", mcpSession).GetAwaiter().GetResult();
+            var listed = McpHost.Handle("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""", mcpSession).GetAwaiter().GetResult();
+            var quiet = McpHost.Handle("""{"jsonrpc":"2.0","method":"notifications/initialized"}""", mcpSession).GetAwaiter().GetResult();
+            if (hello?["result"]?["serverInfo"]?["name"]?.ToString() != "raceforge-studio" || quiet is not null
+                || listed?["result"]?["tools"] is not System.Text.Json.Nodes.JsonArray { Count: > 15 } tools
+                || !tools.Any(tool => tool?["name"]?.ToString() == "parts_add"))
+                return Fail("the MCP handshake or tool list was wrong");
             // Swap parts: hair on a tall donor's head lands on a body half as tall, riding the body's head bone.
             ModelBone[] tall = [new(0, -1, new(0, 0, 0)), new(1, 0, new(0, 0, 2), 6), new(2, 1, new(0, 0, 2.05f))];
             ModelBone[] small = [new(0, -1, new(0, 0, 0)), new(1, 0, new(0.1f, 0, 1), 6)];

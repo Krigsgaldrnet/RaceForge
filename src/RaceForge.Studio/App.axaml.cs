@@ -37,6 +37,7 @@ public partial class App : Application
                 DataContext = new MainWindowViewModel(Session)
             };
             Session.Log.Info("Main window created.");
+            RaceForge.Studio.Services.McpHost.Start(Session);
             RaceForge.Studio.Services.DiscordPresence.Enable(Session.Settings.Current.DiscordStatus, Session.Log.Info);
         }
 

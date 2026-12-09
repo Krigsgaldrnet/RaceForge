@@ -39,7 +39,11 @@ Click a preview to open the full video.
 - Remembers your window layout (panel sizes, floating and closed panels, window size) between launches. Save named layouts under File > Layouts, close and reopen panels from View > Panels, find one with Ctrl+P, and float, dock or close the panel in front from the keyboard.
 - Works with any client: for an MPQ client (3.3.5a, Ascension, CoA, other private-server clients) it reads every archive in the client's own order, patches included, and writes that client's own listfile of models and textures. The [community listfile](https://github.com/wowdev/wow-listfile) is downloaded with one click to name retail files and custom archives that have no list.
 - 3D view with turn, slide, zoom, WASD flying, Front / Side / Back / Above views, wireframe, skeleton, and a T-pose button.
-- Plays the animations stored in the model, with loop and speed.
+- Plays the model's animations, with loop and speed, including 3.3.5 sequences kept in `.anim` files.
+
+### Swap parts
+- Take any parts of any model (hair, beard, ears, a head, arms, any customization geoset) and add them to another body: a gnome with night elf hair and ears, a dwarf head on a draenei. The taken parts keep their skinning, matched to the new body's skeleton, so they move with its head, jaw and arms in every animation. Size and position are fitted automatically and can be fine-tuned.
+- Wear a texture taken from another model on the open one, then paint over it.
 - Character look: hair, facial hair, ears and the other customization groups, skin and hair color, like the character creation screen.
 
 ### Paint
@@ -75,10 +79,30 @@ Click a preview to open the full video.
 - Export GLB (with skeleton and animations), OBJ and posed OBJ.
 - Create playable race: a guided path through the race name, bodies, death sound and export. Export client package and server SQL write the race's files once its data is complete.
 
+### AI assistants (MCP)
+- Any MCP-capable AI (Claude Desktop, Claude Code, Cursor and others) can build a race with you: create the project, search and open models, swap parts, set the race's name, faction and start zone, check what is missing, export, and install. It works in the app you have open, so you see each change and can touch it up between its steps. Installing into your game still asks you first. See [MCP setup](#mcp-setup).
+
 ### App
 - Projects that remember everything per model, undo and redo, keybinds (F1), and hover tips.
 - **Update** button that installs the newest version from this repository, then restarts the app.
 - Optional Discord status that shows RaceForge Studio on your profile (turn it off in Settings).
+
+## MCP setup
+
+Add RaceForge Studio as a stdio MCP server in your AI app. The command is the installed program with `--mcp`; it opens RaceForge Studio if it is not open yet.
+
+```json
+{
+  "mcpServers": {
+    "raceforge": {
+      "command": "C:\Users\YOU\AppData\Local\Programs\RaceForge Studio\RaceForge.Studio.exe",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+Claude Desktop: Settings > Developer > Edit Config. Cursor: Settings > MCP > Add new server. Claude Code: `claude mcp add raceforge -- "<path to RaceForge.Studio.exe>" --mcp`. Replace the path with where you installed it. Every tool call is written to the Console panel.
 
 ## Install
 

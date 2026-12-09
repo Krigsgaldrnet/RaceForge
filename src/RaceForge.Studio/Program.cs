@@ -31,6 +31,12 @@ internal static class Program
             Environment.ExitCode = error is null ? 0 : 1;
             return;
         }
+        if (args.Any(arg => arg == "--mcp"))
+        {
+            // An AI client starts this with stdio; the tools run in the open app, which is started when it is not.
+            Environment.ExitCode = McpBridge.Run();
+            return;
+        }
         if (args.Any(arg => arg == "--cdn-smoke"))
         {
             Environment.ExitCode = SmokeTest.RunCdn();

@@ -26,6 +26,7 @@ public sealed class StudioDockFactory : Factory
         var library = new RaceLibraryViewModel(_session);
         var assets = new AssetBrowserViewModel(_session);
         var viewport = new ViewportViewModel(_session);
+        _session.Viewport = viewport;
         var properties = new PropertiesViewModel(_session);
         var inspector = new InspectorViewModel(viewport);
         var console = new ConsoleViewModel(_session.Log);

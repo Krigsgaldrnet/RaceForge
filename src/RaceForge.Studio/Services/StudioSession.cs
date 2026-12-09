@@ -31,6 +31,9 @@ public sealed class StudioSession
 
     /// <summary>Parts and textures taken from a model (Swap parts), kept while other models are opened.</summary>
     public Formats.TakenParts? TakenParts { get; set; }
+
+    /// <summary>The 3D view, for the MCP tools.</summary>
+    public ViewModels.ViewportViewModel? Viewport { get; set; }
     public Func<string, string, Task>? Notify { get; set; }
 
     /// <summary>Asks a yes/no question in a dialog (title, message, yes text, no text). Null when no window is up.</summary>

@@ -39,6 +39,16 @@ public static class RaceBody
             var blpSource = Path.ChangeExtension(sourcePath, ".blp");
             if (File.Exists(blpSource))
                 CopyInto(blpSource, folder);
+            // Textures kept beside the model (name.txid3.blp, from Swap parts) and its .anim files go with it.
+            var stem = Path.GetFileNameWithoutExtension(sourcePath);
+            var companions = Directory.EnumerateFiles(Path.GetDirectoryName(Path.GetFullPath(sourcePath))!, stem + "*")
+                .Where(file => Path.GetFileName(file).StartsWith(stem + ".txid", StringComparison.OrdinalIgnoreCase)
+                    || file.EndsWith(".anim", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            foreach (var file in companions)
+                CopyInto(file, folder);
+            if (companions.Count > 0)
+                skinNote += $" {companions.Count} texture and animation file(s) beside it went too.";
         }
         else if (extension.Equals(".obj", StringComparison.OrdinalIgnoreCase) || extension.Equals(".stl", StringComparison.OrdinalIgnoreCase))
         {
