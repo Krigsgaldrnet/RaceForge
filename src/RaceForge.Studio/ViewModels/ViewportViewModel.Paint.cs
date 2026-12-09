@@ -302,7 +302,7 @@ public sealed partial class ViewportViewModel
     }
     public bool ToolPlaceAsset { get => _tool == ViewTool.PlaceAsset; set => SetTool(ViewTool.PlaceAsset, value); }
 
-    public bool ToolWantsPointer => _tool != ViewTool.None || _drawOnModel || _eraseOnModel;
+    public bool ToolWantsPointer => _tool != ViewTool.None || _drawOnModel || _eraseOnModel || _seamPicking;
 
     public bool ToolShowsBrush => _tool is ViewTool.Paint or ViewTool.Erase or ViewTool.Line3D or ViewTool.Spike3D || _drawOnModel || _eraseOnModel;
 
@@ -419,6 +419,8 @@ public sealed partial class ViewportViewModel
             DrawOnModel = false;
         if (_eraseOnModel)
             EraseOnModel = false;
+        if (_seamPicking)
+            SeamPicking = false;
         ClearViewTool();
     }
 
@@ -475,6 +477,12 @@ public sealed partial class ViewportViewModel
 
     public void PointerDown(bool hit, Vector3 point, Vector3 normal, float distance, float viewHeight)
     {
+        if (_seamPicking)
+        {
+            if (hit)
+                SeamPickAt(point);
+            return;
+        }
         if (_drawOnModel || _eraseOnModel)
         {
             if (hit)

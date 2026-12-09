@@ -309,7 +309,13 @@ public sealed partial class CascLocalService : IDisposable
         lock (_gate)
         {
             var present = new HashSet<uint>();
-            if (_mpq is not null || _storage is null || _rootBytes is null)
+            // An MPQ client names its files and has no data ids: its own listing is the answer, so every file counts as present.
+            if (_mpq is not null)
+            {
+                present.Add(0);
+                return present;
+            }
+            if (_storage is null || _rootBytes is null)
                 return present;
             var read = WoWRoot.Read(_rootBytes, files.Select(file => file.Id).ToHashSet());
             foreach (var pair in read.ContentKeys)

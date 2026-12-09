@@ -1277,6 +1277,27 @@
           </Border>
           <Border Classes="card">
             <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="MEND THE SEAM" />
+              <TextBlock Classes="hint" Text="Where the new part does not meet the body there can be a gap. Close the gaps fills them with triangles in the body's skin. By hand: turn on Pick points, click along the gap's edge, then Connect puts the first point onto the second, or Add triangle joins three. Every step makes a new body; Undo opens the one before." />
+              <CheckBox Content="Show the gaps" IsChecked="{Binding SeamShowGaps}" ToolTip.Tip="Small markers on every open edge of the skin" />
+              <Grid ColumnDefinitions="Auto,*" Margin="0,2">
+                <TextBlock Text="Reach" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Slider Grid.Column="1" Minimum="0.005" Maximum="0.2" Value="{Binding SeamReach}" ToolTip.Tip="How wide a gap can be and still be closed" />
+              </Grid>
+              <Button Content="Close the gaps" Classes="accent" Command="{Binding SeamCloseCommand}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Fill the gaps between the new part and the body with new triangles" />
+              <CheckBox Content="Pick points" IsChecked="{Binding SeamPicking}" ToolTip.Tip="Click on the body to pick a point on a gap's edge. Alt-drag turns the view" />
+              <CheckBox Content="Click deletes a triangle" IsChecked="{Binding SeamDelete}" ToolTip.Tip="With Pick points on, a click removes the triangle under it instead" />
+              <WrapPanel Classes="flow">
+                <Button Content="Connect" Classes="quiet small" Command="{Binding SeamConnectCommand}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Move the first picked point onto the second, so the two meet with no gap" />
+                <Button Content="Add triangle" Classes="quiet small" Command="{Binding SeamTriangleCommand}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Join the three picked points with a triangle" />
+                <Button Content="Clear points" Classes="quiet small" Command="{Binding SeamClearCommand}" ToolTip.Tip="Forget the picked points" />
+                <Button Content="Undo" Classes="quiet small" Command="{Binding SeamUndoCommand}" ToolTip.Tip="Open the body from before the last step" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding SeamStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Classes="body">
               <TextBlock Classes="section" Text="TEXTURES FROM THE DONOR" />
               <TextBlock Classes="hint" Text="Use a taken texture on this model (a troll's skin as this body's skin), then paint over it on the Paint tab." />
               <ComboBox ItemsSource="{Binding TakenTextures}" SelectedItem="{Binding SelectedTakenTexture}" PlaceholderText="No taken texture" HorizontalAlignment="Stretch" DisplayMemberBinding="{Binding Label}" />

@@ -218,6 +218,7 @@ public sealed partial class ViewportViewModel
                 BlpImage.WriteBgra(Path.Combine(combine.OutDirectory, $"{combine.Stem}.txid{textureCount + i}.blp"), image.Width, image.Height, image.Rgba);
             }
             var model = Path.Combine(combine.OutDirectory, combine.Stem + ".m2");
+            RememberAddedParts(model, parts.Count);
             if (string.Equals(model, _path, StringComparison.OrdinalIgnoreCase))
                 _session.RequestReloadModel();
             else

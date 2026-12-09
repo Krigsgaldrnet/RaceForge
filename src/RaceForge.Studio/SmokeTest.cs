@@ -124,6 +124,13 @@ public static class SmokeTest
             var joined = BodyRegions.Weld(patch, gapBody, new HashSet<TriangleKey> { TriangleKey.From(1, 3, 2) }, 0.1f);
             if (joined != 2 || patch.Positions[0] != 1 || patch.Positions[4] != 1 || patch.Skinning![4] != 5 || patch.Skinning[12] != 6 || patch.Positions[8] != 0.5f)
                 return Fail($"the part's edge was not joined to the gap ({joined} corners)");
+            // Seam: two square rims facing each other 0.1 apart zip together into triangles with no open edge left.
+            var seamPositions = new float[] { 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0.1f, 1, 0, 0.1f, 1, 1, 0.1f, 0, 1, 0.1f };
+            uint[] seamIndices = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7];
+            var seamNet = new SeamNet(seamPositions, seamIndices, [0, 3, 6, 9], 1e-5f);
+            var (seamTris, seamLeft) = seamNet.Bridge(1f);
+            if (seamNet.LoopCount != 2 || seamTris.Count < 6 || seamLeft != 0)
+                return Fail($"the seam bridge left {seamLeft} open edges ({seamTris.Count} triangles, {seamNet.LoopCount} rims)");
             // Armor fit: geoset 403's skin record takes 401's triangles, in a copy beside the model's own files.
             var fitDir = Path.Combine(root, "fit");
             Directory.CreateDirectory(fitDir);

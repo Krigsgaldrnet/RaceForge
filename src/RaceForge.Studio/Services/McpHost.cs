@@ -344,6 +344,54 @@ public static class McpHost
                 View(session).InspectorTab = at;
                 return Task.FromResult($"The {TabNames[at]} tab is shown.");
             }),
+        new("armor_pieces", "Searches the client's armor pieces for the Armor tab: folder is Helms, Shoulders, Belts, Capes, Shields, Weapons, Armor sets, Chests (drawn armor), Legs (drawn armor), Boots (drawn armor), Bracers (drawn armor), Gloves (drawn armor), Belts (drawn armor) or Every item part. "
+            + "query holds words the name must have. wear picks one result (its name from the list) and puts it on the body.",
+            Schema(("folder", "string", "Folder label", true), ("query", "string", "Words in the name", false), ("wear", "string", "A result to wear", false)),
+            async (session, args) =>
+            {
+                var view = View(session);
+                var picker = view.ArmorPicker;
+                var folder = ViewModels.ViewportViewModel.ArmorFolders.FirstOrDefault(item => item.Label.Equals(Str(args, "folder"), StringComparison.OrdinalIgnoreCase));
+                if (folder is null)
+                    return "No folder is called that. Choose one of: " + string.Join(", ", ViewModels.ViewportViewModel.ArmorFolders.Select(item => item.Label));
+                picker.SetFolder(folder.Prefix);
+                picker.Query = Str(args, "query");
+                await picker.SearchCommand.ExecuteAsync(null);
+                if (Str(args, "wear") is { Length: > 0 } wear)
+                {
+                    var found = picker.Results.FirstOrDefault(name => name.Equals(wear, StringComparison.OrdinalIgnoreCase));
+                    if (found is null)
+                        return $"{wear} is not in the results.";
+                    picker.Selected = found;
+                    await Task.Delay(1500);
+                    return picker.Status + " " + view.SlotStatus;
+                }
+                return picker.Status + "\n" + string.Join("\n", picker.Results.Take(25));
+            }),
+        new("seam_gaps", "Lists the open rims of the body's skin (where a swapped part leaves a gap), with their points and centers in model space.",
+            Schema(), (session, _) => Task.FromResult(View(session).SeamDescribe())),
+        new("seam_close", "Closes the gaps between a swapped part and the body with new triangles in the body's skin. reach is how wide a gap may be, as a part of the body's height (default 0.05). Writes a new body and opens it.",
+            Schema(("reach", "number", "Widest gap, as a part of the body's height", false)),
+            (session, args) => Task.FromResult(View(session).SeamClose(args["reach"]?.GetValue<double>()))),
+        new("seam_connect", "By hand: moves the point nearest from=[x,y,z] onto the point nearest to=[x,y,z] (model space, see seam_gaps), so the rims meet.",
+            Schema(("from", "array", "[x,y,z]", true), ("to", "array", "[x,y,z]", true)),
+            (session, args) =>
+            {
+                var view = View(session);
+                var picked = view.SeamPickPoints([Vec(args, "from"), Vec(args, "to")]);
+                return Task.FromResult(picked.StartsWith('2') ? view.SeamConnect() : picked + " The two points are the same one, or none was found.");
+            }),
+        new("seam_triangle", "By hand: adds a triangle between the points nearest a, b and c ([x,y,z], model space, see seam_gaps).",
+            Schema(("a", "array", "[x,y,z]", true), ("b", "array", "[x,y,z]", true), ("c", "array", "[x,y,z]", true)),
+            (session, args) =>
+            {
+                var view = View(session);
+                var picked = view.SeamPickPoints([Vec(args, "a"), Vec(args, "b"), Vec(args, "c")]);
+                return Task.FromResult(picked.StartsWith('3') ? view.SeamAddTriangle() : picked + " Three different points are needed.");
+            }),
+        new("seam_delete_triangle", "By hand: deletes the triangle nearest point=[x,y,z] (model space).",
+            Schema(("point", "array", "[x,y,z]", true)), (session, args) => Task.FromResult(View(session).SeamDeleteAt(Vec(args, "point")))),
+        new("seam_undo", "Opens the body from before the last seam step.", Schema(), (session, _) => Task.FromResult(View(session).SeamUndo())),
         new("armor_shapes", "The armor shapes of the body on screen (glove cuffs, sleeves, boots, robes: geoset variants armor switches to) and the fits waiting to be written.",
             Schema(), (session, _) =>
             {
@@ -515,7 +563,7 @@ public static class McpHost
         {
             var prop = new JsonObject { ["type"] = type, ["description"] = description };
             if (type == "array")
-                prop["items"] = new JsonObject { ["type"] = "integer" };
+                prop["items"] = new JsonObject { ["type"] = name is "from" or "to" or "a" or "b" or "c" or "point" ? "number" : "integer" };
             props[name] = prop;
         }
         return new JsonObject
@@ -531,6 +579,11 @@ public static class McpHost
         view.ResetCameraCommand.Execute(null);
         return "The whole model is framed.";
     }
+
+    private static System.Numerics.Vector3 Vec(JsonObject args, string name) =>
+        args[name] is JsonArray { Count: 3 } list
+            ? new System.Numerics.Vector3((float)list[0]!.GetValue<double>(), (float)list[1]!.GetValue<double>(), (float)list[2]!.GetValue<double>())
+            : System.Numerics.Vector3.Zero;
 
     private static string Str(JsonObject args, string name) => args[name]?.ToString() ?? "";
 

@@ -66,6 +66,17 @@ public sealed partial class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableB
             await ask.ShowDialog(_owner);
             return ask.Accepted;
         };
+        // Install tests (the MCP test script) answer the dialogs themselves, but only in a test data folder.
+        if (Environment.GetEnvironmentVariable("RACEFORGE_TEST_YES") == "1" && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RACEFORGE_APPDATA")))
+        {
+            session.Notify = (title, message) =>
+            {
+                session.Log.Info($"[test] {title}: {message}");
+                return Task.CompletedTask;
+            };
+            session.Confirm = (_, _, _, _) => Task.FromResult(true);
+            session.AskRaceInstall = _ => Task.FromResult(true);
+        }
         session.CreateProject = CreateProjectAsync;
         session.Projects.Changed += UpdateStatus;
         UpdateStatus();

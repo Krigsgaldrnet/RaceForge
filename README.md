@@ -43,6 +43,7 @@ Click a preview to open the full video.
 
 ### Swap parts
 - **Swap tab:** replace any body part with another race's, retail models included. Pick the donor (a race, a creature, or any model from a retail or older client), and it shows in its own 3D view. Choose a preset (Full head with all its face choices, Head, Hair, Beard, Torso, left or right arm, hand, leg or foot) or brush the triangles by hand on its wireframe, then Replace on this body. The body's own part is taken off, the new part is placed at the same joint and sized to fit, and its edge is joined to the gap.
+- **Mend the seam:** Close the gaps fills the void between a swapped part and the body with triangles in the body's skin. By hand, pick points along the gap and connect one onto another, add a triangle between three, or delete a triangle. Every step makes a new body, with undo.
 - Take any parts of any model (hair, beard, ears, a head, arms, any customization geoset) and add them to another body: a gnome with night elf hair and ears, a dwarf head on a draenei. The taken parts keep their skinning, matched to the new body's skeleton, so they move with its head, jaw and arms in every animation. Size and position are fitted automatically and can be fine-tuned.
 - Wear a texture taken from another model on the open one, then paint over it.
 - Character look: hair, facial hair, ears and the other customization groups, skin and hair color, like the character creation screen.
@@ -82,7 +83,7 @@ Click a preview to open the full video.
 - Create playable race: a guided path through the race name, bodies, death sound and export. Export client package and server SQL write the race's files once its data is complete.
 
 ### AI assistants (MCP)
-- Any MCP-capable AI (Claude Desktop, Claude Code, Cursor and others) can build a race with you: create the project, search and open models, swap body parts (retail donors too), fit the body to armor, play animations, borrow a skeleton, paint, take screenshots of the view, set the race's name, faction and start zone, check what is missing, export, and install. It works in the app you have open, so you see each change and can touch it up between its steps. Installing into your game still asks you first. See [MCP setup](#mcp-setup).
+- Any MCP-capable AI (Claude Desktop, Claude Code, Cursor and others) can build a race with you: create the project, search and open models, swap body parts (retail donors too) and mend the seam, fit the body to armor, play animations, borrow a skeleton, paint, take screenshots of the view, set the race's name, faction and start zone, check what is missing, export, and install. It works in the app you have open, so you see each change and can touch it up between its steps. Installing into your game still asks you first. See [MCP setup](#mcp-setup).
 
 ### App
 - In 14 languages: English, French, German, Spanish, Italian, Brazilian Portuguese, Russian, Ukrainian, Swedish, Norwegian, Danish, Chinese, Japanese and Arabic. Pick one in the installer or with the language box at the top right.

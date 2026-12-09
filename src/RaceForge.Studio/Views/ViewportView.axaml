@@ -38,6 +38,7 @@
           <Button Content="Use as female body" Classes="accent small" Command="{Binding UseFemaleCommand}" ToolTip.Tip="Store this model as the female body of the open race" />
           <Button Content="SD" Classes="quiet small" Classes.on="{Binding !EditingHd}" Command="{Binding EditSdCommand}" ToolTip.Tip="The body buttons store the standard detail paths" />
           <Button Content="HD" Classes="quiet small" Classes.on="{Binding EditingHd}" Command="{Binding EditHdCommand}" ToolTip.Tip="The body buttons store the high detail paths. HD is optional" />
+          <Button Content="Swap body part" Classes="accent small" Command="{Binding ShowSwapTabCommand}" ToolTip.Tip="Replace a head, arm, hair or other part with another race's, then mend the seam. Opens the Swap tab" />
         </StackPanel>
         <StackPanel>
           <TextBlock Classes="group" Text="SHOW" />

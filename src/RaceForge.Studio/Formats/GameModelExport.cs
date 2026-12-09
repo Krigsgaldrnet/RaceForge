@@ -24,6 +24,11 @@ public sealed class ExportPart
     public bool Glow { get; init; }
     /// <summary>The geoset the part belongs to: 0 always shows; a hair or beard id makes it a character-creation choice.</summary>
     public ushort GeosetId { get; init; }
+    /// <summary>
+    /// When 0 or more, the part wears this texture record of the body itself (a seam strip wears the skin) and Texture is
+    /// left empty; -1 adds Texture as a new record.
+    /// </summary>
+    public int BodyTexture { get; init; } = -1;
 }
 
 /// <summary>
@@ -104,7 +109,7 @@ public static class GameModelExport
 
         // ---- textures: the body's are named as files; each part adds one
         var (textureCount, textureAt) = ReadArr(md20, M2Materials.TextureArrayField);
-        var partTextures = parts.Select(part => part.Texture).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var partTextures = parts.Where(part => part.BodyTexture < 0).Select(part => part.Texture).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var records = new List<(uint Type, uint Flags, string Name)>();
         for (var i = 0; i < textureCount; i++)
         {
@@ -150,6 +155,12 @@ public static class GameModelExport
         {
             lookupOf[partTextures[i]] = textureLookup.Count;
             textureLookup.Add((ushort)(textureCount + i));
+        }
+        var bodyLookup = new Dictionary<int, int>();
+        foreach (var index in parts.Where(part => part.BodyTexture >= 0).Select(part => part.BodyTexture).Distinct())
+        {
+            bodyLookup[index] = textureLookup.Count;
+            textureLookup.Add((ushort)Math.Min(index, textureCount - 1));
         }
         Arr(m, M2Materials.TextureLookupField, textureLookup.Count, Append(m, U16Bytes(textureLookup)));
         var (materialCount, materialAt) = ReadArr(md20, M2Materials.MaterialArrayField);
@@ -281,7 +292,7 @@ public static class GameModelExport
             BinaryPrimitives.WriteUInt16LittleEndian(batch.AsSpan(10), (ushort)(materialCount + (part.Glow ? 1 : 0)));
             BinaryPrimitives.WriteUInt16LittleEndian(batch.AsSpan(12), 0);
             BinaryPrimitives.WriteUInt16LittleEndian(batch.AsSpan(14), 1);
-            BinaryPrimitives.WriteUInt16LittleEndian(batch.AsSpan(16), (ushort)lookupOf[part.Texture]);
+            BinaryPrimitives.WriteUInt16LittleEndian(batch.AsSpan(16), (ushort)(part.BodyTexture >= 0 ? bodyLookup[part.BodyTexture] : lookupOf[part.Texture]));
             BinaryPrimitives.WriteUInt16LittleEndian(batch.AsSpan(18), 0);
             submeshes.Add(submesh);
             batches.Add(batch);

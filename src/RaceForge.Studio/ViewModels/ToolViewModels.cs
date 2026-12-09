@@ -2241,7 +2241,7 @@ public sealed partial class ViewportViewModel : Document
         get
         {
             if (_armor is null || (_mesh is not null && !MeshVisible))
-                return [];
+                return SeamDraws().ToList();
             var character = _history?.Current ?? MeshEdit.Identity;
             var draws = new List<SlotDraw>();
             foreach (var slot in ArmorSlot.All)
@@ -2255,6 +2255,7 @@ public sealed partial class ViewportViewModel : Document
             // Reading Extras rebuilds the plates for this pose first, textured ones included.
             _ = Extras;
             draws.AddRange(_texturedShells);
+            draws.AddRange(SeamDraws());
             return draws;
         }
     }
