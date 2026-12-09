@@ -13,7 +13,7 @@ using RaceForge.Studio.Views.Dialogs;
 
 namespace RaceForge.Studio.ViewModels;
 
-public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
+public sealed partial class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
 {
     public const string ExportClientReason = "Export client package writes race.sql and one ChrRaces.dbc row only when race.json already has every required column. A missing column fails the export and writes no DBC. It does not write an MPQ or Lua.";
 
@@ -25,8 +25,10 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
     public MainWindowViewModel(StudioSession session)
     {
         _session = session;
-        var factory = new StudioDockFactory(session);
-        Layout = factory.Build();
+        _factory = new StudioDockFactory(session);
+        Factory = _factory;
+        Layout = _factory.Build();
+        InitLayoutCommands();
         NewProjectCommand = new AsyncRelayCommand(NewProjectAsync);
         OpenProjectCommand = new AsyncRelayCommand(OpenProjectAsync);
         SaveCommand = new RelayCommand(Save);
@@ -133,6 +135,9 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
     public IRelayCommand HelpGuideCommand { get; }
     public IRelayCommand HelpKeysCommand { get; }
 
+    /// <summary>The footer's name and version, read from the build so it never goes stale.</summary>
+    public string VersionLabel { get; } = "RaceForge Studio " + RaceForge.Studio.Services.AppUpdater.Current.ToString(3);
+
     public string Status
     {
         get => _status;
@@ -149,6 +154,7 @@ public sealed class MainWindowViewModel : Dock.Model.Mvvm.Core.DockableBase
     public void Attach(Window owner)
     {
         _owner = owner;
+        AttachLayout(owner);
         ApplyTooltips();
         _ = CheckQuietAsync();
     }

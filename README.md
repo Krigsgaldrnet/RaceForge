@@ -35,6 +35,8 @@ Click a preview to open the full video.
 ### Find and view models
 - Search every model in your WoW client by name: races, NPCs and creatures, mounts, armor, weapons, spell effects, world objects. Your own `.m2`, `.obj` and `.stl` files work too.
 - Reads retail (CASC) and older (MPQ) clients, retail `MD21` and 3.3.5 `MD20` models, and BLP textures. Race and creature skins are found by name in the model's folder. Retail CASC also reads Spell, item, and similar DB2 tables. MPQ clients do not: search a Spell.dbc or a server .sql instead, and CharSections face overlays are not applied.
+- Opens a retail-style (CASC) client even when its launcher removed `.build.info`, from the build configuration in `Data\config`, and reads the "classic" root of 9.x-era clients that have no TVFS file tree.
+- Remembers your window layout (panel sizes, floating and closed panels, window size) between launches. Save named layouts under File > Layouts, close and reopen panels from View > Panels, find one with Ctrl+P, and float, dock or close the panel in front from the keyboard.
 - Works with any client: for an MPQ client (3.3.5a, Ascension, CoA, other private-server clients) it reads every archive in the client's own order, patches included, and writes that client's own listfile of models and textures. The [community listfile](https://github.com/wowdev/wow-listfile) is downloaded with one click to name retail files and custom archives that have no list.
 - 3D view with turn, slide, zoom, WASD flying, Front / Side / Back / Above views, wireframe, skeleton, and a T-pose button.
 - Plays the animations stored in the model, with loop and speed.

@@ -14,6 +14,12 @@
         Background="{StaticResource StudioGraphite}">
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+    <KeyBinding Gesture="Ctrl+P" Command="{Binding QuickOpenCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding FloatFocusedPanelCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+D" Command="{Binding DockFocusedPanelCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+W" Command="{Binding CloseFocusedPanelCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+Right" Command="{Binding NextPanelCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+R" Command="{Binding ResetFocusedPaneCommand}" />
     <KeyBinding Gesture="F1" Command="{Binding HelpKeysCommand}" />
   </Window.KeyBindings>
   <Window.Styles>
@@ -70,6 +76,10 @@
             <MenuItem Header="Import texture" Command="{Binding ImportTextureCommand}" />
             <Separator />
             <MenuItem Header="Settings" Command="{Binding SettingsCommand}" />
+            <MenuItem Header="Reset layout" Command="{Binding ResetLayoutCommand}" />
+            <!-- Filled when it opens, so the saved arrangements and the (current) one are read from disk then. -->
+            <MenuItem x:Name="LayoutsMenu" Header="Layouts" />
+            <MenuItem Header="Layout folder" Command="{Binding OpenLayoutFolderCommand}" />
             <Separator />
             <MenuItem Header="Exit" Command="{Binding ExitCommand}" />
           </MenuItem>
@@ -84,6 +94,18 @@
             <Separator />
             <MenuItem Header="Open project folder" Command="{Binding OpenProjectFolderCommand}" />
             <MenuItem Header="Check configured paths" Command="{Binding CheckPathsCommand}" />
+          </MenuItem>
+          <MenuItem Header="View">
+            <MenuItem Header="Quick open panel" Command="{Binding QuickOpenCommand}" InputGesture="Ctrl+P" />
+            <Separator />
+            <MenuItem Header="Float the panel in front" Command="{Binding FloatFocusedPanelCommand}" InputGesture="Ctrl+Shift+F" />
+            <MenuItem Header="Dock the panel in front" Command="{Binding DockFocusedPanelCommand}" InputGesture="Ctrl+Shift+D" />
+            <MenuItem Header="Close the panel in front" Command="{Binding CloseFocusedPanelCommand}" InputGesture="Ctrl+Shift+W" />
+            <MenuItem Header="Focus the next panel" Command="{Binding NextPanelCommand}" InputGesture="Ctrl+Shift+Right" />
+            <MenuItem Header="Reset the pane in front" Command="{Binding ResetFocusedPaneCommand}" InputGesture="Ctrl+Shift+R" />
+            <Separator />
+            <!-- Filled when it opens, so each tick is the panel's state right now rather than at launch. -->
+            <MenuItem x:Name="PanelsMenu" Header="Panels" />
           </MenuItem>
           <MenuItem Header="Help">
             <MenuItem Header="How every feature works" Command="{Binding HelpGuideCommand}" />
@@ -185,7 +207,7 @@
         <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource StudioWarn}" IsVisible="{Binding ProjectDirty}" />
         <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource StudioDim}" IsVisible="{Binding !HasProject}" />
         <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="12" Foreground="{StaticResource StudioMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="3" Text="RaceForge Studio 0.1.4" FontSize="11" Foreground="{StaticResource StudioDim}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="3" Text="{Binding VersionLabel}" FontSize="11" Foreground="{StaticResource StudioDim}" VerticalAlignment="Center" />
       </Grid>
     </Border>
     <dock:DockControl Layout="{Binding Layout}" Margin="0" />

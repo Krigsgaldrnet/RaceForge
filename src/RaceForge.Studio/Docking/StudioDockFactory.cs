@@ -14,6 +14,10 @@ public sealed class StudioDockFactory : Factory
     public StudioDockFactory(StudioSession session)
     {
         _session = session;
+        // Closing a panel hides it instead of destroying it, so View > Panels can bring it back and the layout can
+        // remember it as closed.
+        HideToolsOnClose = true;
+        HideDocumentsOnClose = true;
     }
 
     public IRootDock Build()
@@ -26,12 +30,14 @@ public sealed class StudioDockFactory : Factory
         var inspector = new InspectorViewModel(viewport);
         var console = new ConsoleViewModel(_session.Log);
         var logs = new LogsViewModel(_session);
+        foreach (var panel in new IDockable[] { explorer, library, assets, viewport, properties, inspector, console, logs })
+            panel.CanClose = true;
 
         var left = new ToolDock
         {
             Id = "Left",
             Title = "Library",
-            Proportion = 0.21,
+            Proportion = StudioDockDefaults.LeftProportion,
             Alignment = Alignment.Left,
             AutoHide = false,
             IsExpanded = true,
@@ -44,7 +50,7 @@ public sealed class StudioDockFactory : Factory
         {
             Id = "Documents",
             Title = "Viewport",
-            Proportion = 0.53,
+            Proportion = StudioDockDefaults.DocumentsProportion,
             CanCreateDocument = false,
             ActiveDockable = viewport,
             VisibleDockables = CreateList<IDockable>(viewport)
@@ -54,7 +60,7 @@ public sealed class StudioDockFactory : Factory
         {
             Id = "Right",
             Title = "Inspector",
-            Proportion = 0.26,
+            Proportion = StudioDockDefaults.RightProportion,
             Alignment = Alignment.Right,
             AutoHide = false,
             IsExpanded = true,
@@ -79,7 +85,7 @@ public sealed class StudioDockFactory : Factory
         {
             Id = "Bottom",
             Title = "Output",
-            Proportion = 0.15,
+            Proportion = StudioDockDefaults.BottomProportion,
             Alignment = Alignment.Bottom,
             AutoHide = false,
             IsExpanded = true,

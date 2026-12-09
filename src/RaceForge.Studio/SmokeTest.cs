@@ -41,6 +41,21 @@ public static class SmokeTest
             var order = string.Join(",", CascLocalService.ArchiveOrder(Path.GetDirectoryName(mpqClient)!).Select(Path.GetFileNameWithoutExtension));
             if (order != "common,lichking,locale-enUS,patch,patch-3,patch-A" || !CascLocalService.HasMpqData(Path.GetDirectoryName(mpqClient)))
                 return Fail("MPQ archives are not loaded in the client's order: " + order);
+            // A client whose launcher removed .build.info is opened from Data\config; the window layout reads back what it wrote.
+            var configDir = Path.Combine(root, "casc-client", "Data", "config", "ab", "cd");
+            Directory.CreateDirectory(configDir);
+            Directory.CreateDirectory(Path.Combine(root, "casc-client", "Data", "data"));
+            File.WriteAllText(Path.Combine(configDir, "abcd0123456789abcdef0123456789ab"),
+                "# Build Configuration\nroot = 0123456789abcdef0123456789abcdef\nencoding = fedcba9876543210fedcba9876543210 00112233445566778899aabbccddeeff\nbuild-name = WOW-45745patch9.2.7_Retail\n");
+            var builds = CascBuildInfo.Discover(Path.Combine(root, "casc-client"));
+            if (builds.Count != 1 || builds[0].Version != "9.2.7.45745" || builds[0].EncodingKey != "00112233445566778899aabbccddeeff"
+                || !CascLocalService.HasCascData(Path.Combine(root, "casc-client")))
+                return Fail("a build configuration under Data\\config was not read");
+            var layoutFile = Path.Combine(root, "layout-check.json");
+            Docking.StudioLayoutStore.Write(new Docking.StudioLayout { Panels = [new Docking.PanelPlacement { Id = "Console", Dock = "Bottom", Closed = true }] }, layoutFile);
+            if (Docking.StudioLayoutStore.Read(layoutFile) is not { } readBack || !readBack.Panels[0].Closed
+                || Docking.StudioLayoutStore.CleanPresetName("../evil") is not null || Docking.StudioLayoutStore.CleanPresetName("Painting") != "Painting")
+                return Fail("the window layout did not read back what it wrote");
             var installData = Path.Combine(root, "install-client", "Data");
             Directory.CreateDirectory(installData);
             File.WriteAllBytes(Path.Combine(installData, "common.MPQ"), []);

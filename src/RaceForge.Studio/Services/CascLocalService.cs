@@ -15,7 +15,7 @@ public sealed partial class CascLocalService : IDisposable
 
     public static string? ResolveInstall(string? configured)
     {
-        if (HasBuildInfo(configured) || HasMpqData(configured))
+        if (HasBuildInfo(configured) || HasCascData(configured) || HasMpqData(configured))
             return configured;
         var nestedMpq = ClientInstall.ResolveClientPath(configured);
         if (HasMpqData(nestedMpq))
@@ -31,6 +31,15 @@ public sealed partial class CascLocalService : IDisposable
     public static bool HasBuildInfo(string? installPath) =>
         !string.IsNullOrWhiteSpace(installPath) && File.Exists(Path.Combine(installPath, ".build.info"));
 
+    /// <summary>
+    /// A CASC install laid out as Data\config and Data\data, whether or not .build.info is there. Some launchers
+    /// remove that file and write it back when the game starts.
+    /// </summary>
+    public static bool HasCascData(string? installPath) =>
+        !string.IsNullOrWhiteSpace(installPath)
+        && Directory.Exists(Path.Combine(installPath, "Data", "config"))
+        && Directory.Exists(Path.Combine(installPath, "Data", "data"));
+
     private static IEnumerable<string> StandardInstalls()
     {
         yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "World of Warcraft");
@@ -43,11 +52,16 @@ public sealed partial class CascLocalService : IDisposable
     private string? _dataDir;
     private Dictionary<string, CascFileEntry> _byName = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, CascFileEntry> _byId = new(StringComparer.OrdinalIgnoreCase);
+    private string? _mirror;
 
     public string Describe(string? installPath)
     {
         if (string.IsNullOrWhiteSpace(installPath))
             return NoPathMessage;
+        if (HasCascData(installPath) && !HasBuildInfo(installPath))
+            return CascBuildInfo.Discover(installPath).Count > 0
+                ? $"{installPath} has no .build.info, but its Data\\config build configuration can be read instead. Open local CASC uses that."
+                : $"{installPath} has CASC data but no .build.info, and no build configuration under Data\\config. Nothing is listed.";
         if (!Directory.Exists(installPath) || !File.Exists(Path.Combine(installPath, ".build.info")))
             return NoDataMessage;
         return $"A .build.info file is in {installPath}. Open local CASC to enumerate files. Nothing is listed until that open finishes.";
@@ -59,6 +73,8 @@ public sealed partial class CascLocalService : IDisposable
             Close();
         if (string.IsNullOrWhiteSpace(installPath))
             return new CascOpenResult(false, NoPathMessage, []);
+        if (!HasBuildInfo(installPath) && HasCascData(installPath))
+            return OpenDerived(installPath);
         if (!HasBuildInfo(installPath) && HasMpqData(installPath))
             return OpenMpq(installPath);
         if (!Directory.Exists(installPath) || !File.Exists(Path.Combine(installPath, ".build.info")))
@@ -80,12 +96,12 @@ public sealed partial class CascLocalService : IDisposable
         if (storage.Config.VfsRoot is null)
         {
             Publish(storage, dataDir, [], []);
-            var version = storage.Build.Version;
-            var root = storage.Config.RootContentKey.ToString();
-            var hasRoot = root.Any(ch => ch != '0');
-            var message = hasRoot
-                ? $"Opened {installPath}. Version {version}. The build config has a classic root and no TVFS file tree. This reader does not read that root, so no file names or FileDataIDs are listed."
-                : $"Opened {installPath}. Version {version}. The build config has no TVFS file tree. Nothing is listed.";
+            // Classic root (9.x and other clients without a TVFS tree): the root has no path, so it is read from the
+            // build config's root key; model names come from the community listfile matched against it.
+            var root = RootFromConfig();
+            var message = root.Ok
+                ? $"Opened {installPath}. Version {storage.Build.Version}. The build config has a classic root of {_rootBytes!.Length:N0} bytes and no TVFS file tree: model names come from the listfile, matched against this root."
+                : $"Opened {installPath}. Version {storage.Build.Version}, but its classic root could not be read: {root.Message}";
             return new CascOpenResult(true, message, []);
         }
 
@@ -119,7 +135,7 @@ public sealed partial class CascLocalService : IDisposable
             files);
     }
 
-    private void Publish(CascStorage storage, string dataDir, Dictionary<string, CascFileEntry> byName, Dictionary<string, CascFileEntry> byId)
+    private void Publish(CascStorage storage, string dataDir, Dictionary<string, CascFileEntry> byName, Dictionary<string, CascFileEntry> byId, string? mirror = null)
     {
         lock (_gate)
         {
@@ -127,6 +143,110 @@ public sealed partial class CascLocalService : IDisposable
             _dataDir = dataDir;
             _byName = byName;
             _byId = byId;
+            _mirror = mirror;
+        }
+    }
+
+    /// <summary>
+    /// Opens an install whose launcher removed .build.info by reading its Data\config build configurations. Each
+    /// candidate is opened through a temporary mirror (a junction to the real Data folder and a generated
+    /// .build.info); the first whose encoding table and root are in the local archives wins, newest first.
+    /// Nothing in the game folder is written.
+    /// </summary>
+    private CascOpenResult OpenDerived(string installPath)
+    {
+        var choices = CascBuildInfo.Discover(installPath);
+        if (choices.Count == 0)
+            return new CascOpenResult(false,
+                $"{installPath} has Data\\config and Data\\data but no .build.info, and none of the files under Data\\config is a readable build configuration. Nothing is listed.", []);
+        var notes = new List<string>();
+        foreach (var choice in choices.Take(8))
+        {
+            CascStorage? storage = null;
+            var mirror = "";
+            try
+            {
+                mirror = CascBuildInfo.CreateMirror(installPath, choice);
+                storage = CascStorage.OpenLocal(mirror);
+                if (!storage.Contains(storage.Config.EncodingEncodingKey))
+                {
+                    notes.Add($"{choice.BuildKey} ({choice.Label}): its encoding table is not in the local index");
+                    storage.Dispose();
+                    CascBuildInfo.RemoveMirror(mirror);
+                    continue;
+                }
+                Publish(storage, Path.Combine(installPath, "Data", "data"), [], [], mirror);
+                var root = RootFromConfig();
+                if (!root.Ok)
+                {
+                    notes.Add($"{choice.BuildKey} ({choice.Label}): {root.Message}");
+                    lock (_gate)
+                        Close();
+                    continue;
+                }
+                return new CascOpenResult(true,
+                    $"Opened {installPath} from its build configuration {choice.BuildKey} ({choice.Label}) because .build.info is absent. "
+                    + $"The root is {_rootBytes!.Length:N0} bytes. Model names come from the listfile, matched against this root.", []);
+            }
+            catch (Exception ex)
+            {
+                storage?.Dispose();
+                if (mirror.Length > 0)
+                    CascBuildInfo.RemoveMirror(mirror);
+                notes.Add($"{choice.BuildKey} ({choice.Label}): {ex.Message}");
+            }
+        }
+        lock (_gate)
+            Close();
+        return new CascOpenResult(false,
+            $"None of the {choices.Count} build configuration(s) in {installPath}\\Data\\config matches the files installed there. Nothing is listed. "
+            + string.Join(" ", notes.Take(4)), []);
+    }
+
+    /// <summary>
+    /// The install's classic root, read from the content key its build configuration names. A client without a TVFS
+    /// tree has a root with no path, so it cannot be reached by name; the build config names it directly.
+    /// </summary>
+    private CascExtractResult RootFromConfig()
+    {
+        CascExtractResult result;
+        lock (_gate)
+            result = ReadRootFromConfig();
+        if (result.Ok)
+            RootReady?.Invoke();
+        return result;
+    }
+
+    private CascExtractResult ReadRootFromConfig()
+    {
+        {
+            if (_storage is null)
+                return new CascExtractResult(false, "Open the install first. Nothing was extracted.", null, 0);
+            if (_rootBytes is null)
+            {
+                var text = _storage.Config.RootContentKey.ToString();
+                if (string.IsNullOrWhiteSpace(text) || text.All(ch => ch == '0'))
+                    return new CascExtractResult(false, "This build configuration has no root content key. Nothing was extracted.", null, 0);
+                if (!ContentKey.TryParse(text, out var content))
+                    return new CascExtractResult(false, "The build configuration's root key is not a content key. Nothing was extracted.", null, 0);
+                byte[] bytes;
+                try
+                {
+                    if (!_storage.TryGetEncodingKey(content, out var encoding))
+                        return new CascExtractResult(false, "The root content key is not in this install's encoding table. Nothing was extracted.", null, 0);
+                    if (!_storage.Contains(encoding))
+                        return new CascExtractResult(false, "The root file is not in the local archives. Nothing was extracted.", null, 0);
+                    bytes = _storage.Read(encoding);
+                }
+                catch (Exception ex)
+                {
+                    return new CascExtractResult(false, "The root could not be read. " + ex.Message, null, 0);
+                }
+                if (bytes.Length < 24 || System.Text.Encoding.ASCII.GetString(bytes, 0, 4) != "TSFM")
+                    return new CascExtractResult(false, $"The root key names a {bytes.Length:N0}-byte file that is not a TSFM root. Nothing was extracted.", null, 0);
+                _rootBytes = bytes;
+            }
+            return WriteCache(".root", _rootBytes);
         }
     }
 
@@ -336,6 +456,8 @@ public sealed partial class CascLocalService : IDisposable
             var query = nameOrId.Trim();
             if (query.Length == 0)
                 return new CascExtractResult(false, "Type a name or id from the enumerated files. Nothing was extracted.", null, 0);
+            if (query.Equals(".root", StringComparison.OrdinalIgnoreCase) && !_storage.TryResolvePath(query, out _))
+                return RootFromConfig();
             if (_byName.TryGetValue(query, out var byName))
                 return Write(byName);
             if (_byId.TryGetValue(query, out var byId))
@@ -379,8 +501,12 @@ public sealed partial class CascLocalService : IDisposable
         {
             return new CascExtractResult(false, ex.Message + " Nothing was extracted.", null, 0);
         }
+        return WriteCache(entry.Name, bytes);
+    }
 
-        var dest = CachePath(entry.Name);
+    private static CascExtractResult WriteCache(string name, byte[] bytes)
+    {
+        var dest = CachePath(name);
         var directory = Path.GetDirectoryName(dest);
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
@@ -396,7 +522,7 @@ public sealed partial class CascLocalService : IDisposable
         var finalSize = new FileInfo(dest).Length;
         if (finalSize != bytes.LongLength)
             return new CascExtractResult(false, $"The cache file is {finalSize} bytes and the decoded file is {bytes.LongLength}.", dest, finalSize);
-        return new CascExtractResult(true, $"Extracted {entry.Name}. {finalSize} bytes at {dest}. The file size matches the decoded bytes.", dest, finalSize);
+        return new CascExtractResult(true, $"Extracted {name}. {finalSize} bytes at {dest}. The file size matches the decoded bytes.", dest, finalSize);
     }
 
     private void Close()
@@ -405,6 +531,10 @@ public sealed partial class CascLocalService : IDisposable
         _storage?.Dispose();
         _storage = null;
         _rootBytes = null;
+        _dataDir = null;
+        if (_mirror is not null)
+            CascBuildInfo.RemoveMirror(_mirror);
+        _mirror = null;
         _byName = new Dictionary<string, CascFileEntry>(StringComparer.OrdinalIgnoreCase);
         _byId = new Dictionary<string, CascFileEntry>(StringComparer.OrdinalIgnoreCase);
     }

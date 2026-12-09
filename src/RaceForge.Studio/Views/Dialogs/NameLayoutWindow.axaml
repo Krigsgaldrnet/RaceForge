@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RaceForge.Studio.Views.Dialogs.NameLayoutWindow"
+        Title="Save layout as"
+        Width="460"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Icon="avares://RaceForge.Studio/Assets/raceforge-icon.png"
+        Background="{StaticResource StudioGraphite}">
+  <StackPanel Margin="18" Spacing="10">
+    <TextBlock TextWrapping="Wrap"
+               Foreground="{StaticResource StudioText}"
+               Text="Name this arrangement. It is saved beside the current layout and appears under File &gt; Layouts, so it can be switched back to from the menu." />
+    <TextBox x:Name="LayoutName" Watermark="for example: review" />
+    <TextBlock x:Name="Problem"
+               IsVisible="False"
+               TextWrapping="Wrap"
+               Foreground="#E06C75"
+               Text="Choose a name of 1 to 40 characters without . / \ : * ? &quot; &lt; &gt; or | in it." />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Cancel" Click="OnCancel" />
+      <Button x:Name="Save" Content="Save" Classes="accent" Click="OnSave" />
+    </StackPanel>
+  </StackPanel>
+</Window>

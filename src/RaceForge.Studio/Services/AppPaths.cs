@@ -22,4 +22,5 @@ public static class AppPaths
     public static string CdnCache => Path.Combine(Root, "cdn-cache");
     public static string CascCache => Path.Combine(Root, "casc-cache");
     public static string MpqCache => Path.Combine(Root, "mpq-cache");
+    public static string LayoutFile => Path.Combine(Root, "layout.json");
 }

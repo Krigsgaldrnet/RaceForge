@@ -43,6 +43,7 @@ public sealed partial class ViewportViewModel
         new("Getting started", "File > New project, or pick a race in My custom races, opens a project. A project remembers the model you had open last and puts it back in the view when you open the project again. When nothing was open yet, the race's male body (or female body if that is the only one) is shown. The Inspector on the right holds a tab for each job: Model, Paint, Armor, Assets, Skeleton, Animation, Racial, Sound, and this Help tab."),
         new("Finding models", "The Models panel on the left lists models from your local folders, the open WoW client, and the online catalog. Type in the search box to filter by name. The type list next to the folder picks one kind of model: Races, NPCs and creatures, Mounts, Armor, Weapons, or World objects. The All button next to it shows every folder and every type again. Click a model to open it in the 3D view."),
         new("WoW clients and model names", "Settings names your WoW folder: retail, or your own client such as 3.3.5a, Ascension, or CoA. Open WoW client lists its models. A client that keeps its files in MPQ archives is read archive by archive, patches over the base ones, and RaceForge writes a listfile for that client (the model and texture names it holds) into its data folder, so the next open is quick; it is made again when a patch changes. Archives without a list of their own, and retail clients, are named by the community listfile from github.com/wowdev/wow-listfile: Get model names downloads it once (about 150 MB). Spell, item, and CharSections tables are read from retail CASC. They are not read from MPQ clients: search a Spell.dbc or a server .sql for racials, and face overlays that the game composites from CharSections stay off."),
+        new("Window layout", "The window remembers its panels: their sizes, which tab is in front, which are floating or closed, and the window's own size. It is saved as you change it and comes back the same on the next launch. View > Panels closes and reopens panels, and Ctrl+P finds one by name. File > Layouts saves the current arrangement under a name and switches between saved ones. File > Reset layout puts every panel back where it started, and File > Layout folder opens the folder the layout files are kept in."),
         new("My custom races", "The My custom races list shows every race you made. Click one to open its male body in the 3D view, or use Show male and Show female. Once it is on screen every tab works on it the same as on any other model: paint it, draw armor on it, edit the skeleton, and create animations for it."),
         new("Camera", "Hold the left mouse button on empty space in the 3D view and drag to turn around the model. Hold the right button to slide. Roll the wheel to zoom. Front, Side, Back, and Above jump to that view. Reset frames the mesh again. While a paint, draw, or place tool is on, the left button belongs to the tool and a click that misses the body does nothing; hold Alt with the left button to turn the view (the right button also turns it for the place tools), and the middle button to slide it. With a brush or the image stamp on, hold the right button and drag left or right to make it smaller or larger. Switching to another Inspector tab puts the tool away."),
         new("Display", "Texture keeps the image on the mesh. Wireframe draws gold lines on top. Skeleton draws a line from each bone to its parent and a dot on each joint, and it follows the pose on screen. Mesh hides the body so you can see armor or bones alone. Armor hides every placed piece without deleting it."),
@@ -93,6 +94,15 @@ public sealed partial class ViewportViewModel
             new("Ctrl+Z", "Undo the last paint, 3D shape, or drawn armor stroke"),
             new("Ctrl+Y or Ctrl+Shift+Z", "Redo"),
             new("Space", "Play or pause the animation"),
+        ]),
+        new("Panels and layout", [
+            new("Ctrl+P", "Quick open: type a panel's name and press Enter to open it or bring it to the front"),
+            new("Ctrl+Shift+F", "Float the panel in front in its own window"),
+            new("Ctrl+Shift+D", "Dock it back into its pane"),
+            new("Ctrl+Shift+W", "Close the panel in front (View > Panels brings it back)"),
+            new("Ctrl+Shift+Right", "Focus the next open panel"),
+            new("Ctrl+Shift+R", "Reset the pane in front to its default size"),
+            new("Double-click a splitter", "Give the two panes beside it an equal share"),
         ]),
         new("Camera in the 3D view", [
             new("Left drag on empty space", "Turn around the model"),
