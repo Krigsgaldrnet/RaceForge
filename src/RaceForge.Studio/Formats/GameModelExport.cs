@@ -12,7 +12,12 @@ public sealed class ExportPart
     public required float[] Uvs { get; init; }
     public required uint[] Indices { get; init; }
     /// <summary>Per vertex, the body vertex whose bone weights it copies, so it moves with that spot.</summary>
-    public required int[] WeightFrom { get; init; }
+    public int[] WeightFrom { get; init; } = [];
+    /// <summary>
+    /// Per vertex, its own four bone weights then four bone indices into the body's bones (8 bytes, as an M2 vertex
+    /// keeps them). Used instead of WeightFrom when set: a part taken from another model keeps its skinning.
+    /// </summary>
+    public byte[]? Skinning { get; init; }
     /// <summary>Client path of the part's texture, such as Creature\MyRace\MyRace_chest.blp.</summary>
     public required string Texture { get; init; }
     /// <summary>Drawn as added light (spell effects).</summary>
@@ -79,8 +84,13 @@ public static class GameModelExport
                 F(vertices, at, part.Positions[v * 3]);
                 F(vertices, at + 4, part.Positions[v * 3 + 1]);
                 F(vertices, at + 8, part.Positions[v * 3 + 2]);
-                var from = Math.Clamp(part.WeightFrom[v], 0, Math.Max(0, vertexCount - 1));
-                Buffer.BlockCopy(md20, vertexAt + from * M2Parser.VertexStride + M2Parser.BoneWeightField, vertices, at + M2Parser.BoneWeightField, 8);
+                if (part.Skinning is { } skinning && skinning.Length >= (v + 1) * 8)
+                    Buffer.BlockCopy(skinning, v * 8, vertices, at + M2Parser.BoneWeightField, 8);
+                else
+                {
+                    var from = Math.Clamp(v < part.WeightFrom.Length ? part.WeightFrom[v] : 0, 0, Math.Max(0, vertexCount - 1));
+                    Buffer.BlockCopy(md20, vertexAt + from * M2Parser.VertexStride + M2Parser.BoneWeightField, vertices, at + M2Parser.BoneWeightField, 8);
+                }
                 F(vertices, at + 20, part.Normals[v * 3]);
                 F(vertices, at + 24, part.Normals[v * 3 + 1]);
                 F(vertices, at + 28, part.Normals[v * 3 + 2]);

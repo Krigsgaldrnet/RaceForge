@@ -94,6 +94,47 @@
 
           <Border Classes="card">
             <StackPanel Classes="body">
+              <TextBlock Classes="section" Text="SWAP PARTS" />
+              <TextBlock Classes="hint" Text="On the model to take from: show only the parts you want (hair, beard, ears, head...) and press Take. Then open the body, hide its own parts they replace, and press Add to this body. The parts follow this body's bones. A new model is made in the project; the source models are not changed." />
+              <WrapPanel Classes="flow">
+                <Button Content="Take shown parts" Classes="quiet small" Command="{Binding TakePartsCommand}" IsEnabled="{Binding HasMesh}" ToolTip.Tip="Take the parts shown in the Parts list, with their textures and the model's skeleton" />
+                <Button Content="Add to this body" Classes="quiet small" Command="{Binding AddTakenPartsCommand}" IsEnabled="{Binding HasTaken}" ToolTip.Tip="Make a new body: this one, without its hidden parts, plus the taken parts" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding TakenSummary}" />
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Size of the added parts on top of the automatic fit">
+                <TextBlock Text="Size" />
+                <Slider Grid.Column="1" Minimum="0.1" Maximum="5" SmallChange="0.01" LargeChange="0.1" Value="{Binding SwapScale}" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapScale, StringFormat={}{0:0.##}}" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Move the added parts forward or back">
+                <TextBlock Text="Move X" />
+                <Slider Grid.Column="1" Minimum="-1" Maximum="1" SmallChange="0.005" LargeChange="0.05" Value="{Binding SwapOffsetX}" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapOffsetX, StringFormat={}{0:0.###}}" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Move the added parts left or right">
+                <TextBlock Text="Move Y" />
+                <Slider Grid.Column="1" Minimum="-1" Maximum="1" SmallChange="0.005" LargeChange="0.05" Value="{Binding SwapOffsetY}" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapOffsetY, StringFormat={}{0:0.###}}" />
+              </Grid>
+              <Grid Classes="slide" ColumnDefinitions="96,*,74" ToolTip.Tip="Move the added parts up or down">
+                <TextBlock Text="Move Z" />
+                <Slider Grid.Column="1" Minimum="-1" Maximum="1" SmallChange="0.005" LargeChange="0.05" Value="{Binding SwapOffsetZ}" />
+                <views:SliderValueBox Grid.Column="2" Classes="value" Label="{Binding SwapOffsetZ, StringFormat={}{0:0.###}}" />
+              </Grid>
+              <Button Content="Apply size and move" Classes="quiet small" Command="{Binding ApplySwapFitCommand}" IsEnabled="{Binding CanRefit}" ToolTip.Tip="Rebuild the last combined body with this size and offset" />
+              <TextBlock Classes="hint" Text="Use a taken texture on this model (a troll's skin as this body's skin), then paint over it on the Paint tab." />
+              <ComboBox ItemsSource="{Binding TakenTextures}" SelectedItem="{Binding SelectedTakenTexture}" PlaceholderText="No taken texture" HorizontalAlignment="Stretch" DisplayMemberBinding="{Binding Label}" />
+              <ComboBox ItemsSource="{Binding TextureSlots}" SelectedItem="{Binding SelectedTextureSlot}" PlaceholderText="Texture of this model" HorizontalAlignment="Stretch" />
+              <WrapPanel Classes="flow">
+                <Button Content="Use texture" Classes="quiet small" Command="{Binding UseTakenTextureCommand}" IsEnabled="{Binding HasMesh}" />
+                <Button Content="Restore" Classes="quiet small" Command="{Binding RestoreTextureCommand}" IsEnabled="{Binding HasMesh}" />
+              </WrapPanel>
+              <TextBlock Classes="status" Text="{Binding SwapStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Classes="body">
               <TextBlock Classes="section" Text="PARTS" />
               <TextBlock Classes="hint" Text="Each row is a submesh from the skin. Uncheck one to hide those triangles. Only this leaves that part on and hides the rest. The file is not changed." />
               <Grid ColumnDefinitions="*,6,Auto">

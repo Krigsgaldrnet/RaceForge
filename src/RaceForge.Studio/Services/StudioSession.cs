@@ -28,6 +28,9 @@ public sealed class StudioSession
     public IReadOnlyList<Models.CascFileEntry> CascModels { get; set; } = [];
     /// <summary>The model on screen in the 3D view, or null.</summary>
     public string? CurrentModelPath { get; set; }
+
+    /// <summary>Parts and textures taken from a model (Swap parts), kept while other models are opened.</summary>
+    public Formats.TakenParts? TakenParts { get; set; }
     public Func<string, string, Task>? Notify { get; set; }
 
     /// <summary>Asks a yes/no question in a dialog (title, message, yes text, no text). Null when no window is up.</summary>

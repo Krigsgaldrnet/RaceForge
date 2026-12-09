@@ -60,7 +60,8 @@ public static class BoneTrackPlayback
         int boneCount,
         IReadOnlyList<AnimationSequence> sequences,
         out uint[] globalSequences,
-        out string note)
+        out string note,
+        Func<int, byte[]?>? anims = null)
     {
         globalSequences = ReadGlobals(file);
         var sets = new BoneTrackSet[boneCount];
@@ -79,9 +80,9 @@ public static class BoneTrackPlayback
             var at = offset + i * M2Parser.BoneStride;
             sets[i] = new BoneTrackSet
             {
-                Translation = ReadVec(file, at + 0x10, sequences, globalSequences, ref skippedCurve, ref missingGlobal),
-                Rotation = ReadQuat(file, at + 0x24, sequences, globalSequences, ref skippedCurve, ref missingGlobal),
-                Scale = ReadVec(file, at + 0x38, sequences, globalSequences, ref skippedCurve, ref missingGlobal)
+                Translation = ReadVec(file, at + 0x10, sequences, globalSequences, ref skippedCurve, ref missingGlobal, anims),
+                Rotation = ReadQuat(file, at + 0x24, sequences, globalSequences, ref skippedCurve, ref missingGlobal, anims),
+                Scale = ReadVec(file, at + 0x38, sequences, globalSequences, ref skippedCurve, ref missingGlobal, anims)
             };
         }
 
@@ -116,14 +117,6 @@ public static class BoneTrackPlayback
         if (resolved < 0)
             return new PlaybackDecision(false, sequenceIndex, resolveNote);
         var sequence = mesh.Sequences[resolved];
-        if ((sequence.Flags & InFileFlag) == 0)
-        {
-            return new PlaybackDecision(
-                false,
-                resolved,
-                $"{sequence.MenuLabel}. Those keys are not stored in this M2. An external .anim file is not read. Playback stays stopped so the bind pose is not shown as the animation.");
-        }
-
         var playable = 0;
         var curves = 0;
         for (var bone = 0; bone < mesh.Bones.Count; bone++)
@@ -132,6 +125,13 @@ public static class BoneTrackPlayback
             playable += Count(set.Translation, resolved, ref curves);
             playable += Count(set.Rotation, resolved, ref curves);
             playable += Count(set.Scale, resolved, ref curves);
+        }
+        if ((sequence.Flags & InFileFlag) == 0 && playable == 0)
+        {
+            return new PlaybackDecision(
+                false,
+                resolved,
+                $"{sequence.MenuLabel}. Those keys are in an external .anim file that is not beside the model. Playback stays stopped so the bind pose is not shown as the animation.");
         }
         if (playable == 0 && curves > 0)
         {
@@ -453,9 +453,10 @@ public static class BoneTrackPlayback
         IReadOnlyList<AnimationSequence> sequences,
         uint[] globals,
         ref bool skippedCurve,
-        ref bool missingGlobal)
+        ref bool missingGlobal,
+        Func<int, byte[]?>? anims)
     {
-        return Read(file, track, sequences, globals, 12, ref skippedCurve, ref missingGlobal, ReadVecKey);
+        return Read(file, track, sequences, globals, 12, ref skippedCurve, ref missingGlobal, ReadVecKey, anims);
     }
 
     private static ScalarTrack<QuatKey> ReadQuat(
@@ -464,9 +465,10 @@ public static class BoneTrackPlayback
         IReadOnlyList<AnimationSequence> sequences,
         uint[] globals,
         ref bool skippedCurve,
-        ref bool missingGlobal)
+        ref bool missingGlobal,
+        Func<int, byte[]?>? anims)
     {
-        return Read(file, track, sequences, globals, 8, ref skippedCurve, ref missingGlobal, ReadQuatKey);
+        return Read(file, track, sequences, globals, 8, ref skippedCurve, ref missingGlobal, ReadQuatKey, anims);
     }
 
     private static ScalarTrack<T> Read<T>(
@@ -477,7 +479,8 @@ public static class BoneTrackPlayback
         int valueStride,
         ref bool skippedCurve,
         ref bool missingGlobal,
-        Func<byte[], int, uint, T> readKey)
+        Func<byte[], int, uint, T> readKey,
+        Func<int, byte[]?>? anims = null)
     {
         var empty = new IReadOnlyList<T>[sequences.Count];
         for (var i = 0; i < empty.Length; i++)
@@ -525,7 +528,9 @@ public static class BoneTrackPlayback
 
         for (var sequence = 0; sequence < sequences.Count; sequence++)
         {
-            if ((sequences[sequence].Flags & InFileFlag) == 0)
+            // Keys of a sequence not stored in the M2 sit in its .anim file; the array headers stay in the M2.
+            var data = (sequences[sequence].Flags & InFileFlag) != 0 ? file : anims?.Invoke(sequence);
+            if (data is null)
                 continue;
             if (sequence >= timeLists || sequence >= valueLists)
                 continue;
@@ -535,15 +540,15 @@ public static class BoneTrackPlayback
                 continue;
             if (keyCount == 0 || keyCount != valueCount || keyCount > MaxKeys)
                 continue;
-            if (keyTimes > file.Length || keyCount > (file.Length - keyTimes) / 4)
+            if (keyTimes > data.Length || keyCount > (data.Length - keyTimes) / 4)
                 continue;
-            if (keyValues > file.Length || keyCount > (file.Length - keyValues) / valueStride)
+            if (keyValues > data.Length || keyCount > (data.Length - keyValues) / valueStride)
                 continue;
             var keys = new T[keyCount];
             for (var key = 0; key < keyCount; key++)
             {
-                var time = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(keyTimes + key * 4));
-                keys[key] = readKey(file, keyValues + key * valueStride, time);
+                var time = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(keyTimes + key * 4));
+                keys[key] = readKey(data, keyValues + key * valueStride, time);
             }
             empty[sequence] = keys;
         }

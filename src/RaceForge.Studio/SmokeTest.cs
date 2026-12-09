@@ -56,6 +56,24 @@ public static class SmokeTest
             if (Docking.StudioLayoutStore.Read(layoutFile) is not { } readBack || !readBack.Panels[0].Closed
                 || Docking.StudioLayoutStore.CleanPresetName("../evil") is not null || Docking.StudioLayoutStore.CleanPresetName("Painting") != "Painting")
                 return Fail("the window layout did not read back what it wrote");
+            // Swap parts: hair on a tall donor's head lands on a body half as tall, riding the body's head bone.
+            ModelBone[] tall = [new(0, -1, new(0, 0, 0)), new(1, 0, new(0, 0, 2), 6), new(2, 1, new(0, 0, 2.05f))];
+            ModelBone[] small = [new(0, -1, new(0, 0, 0)), new(1, 0, new(0.1f, 0, 1), 6)];
+            var hair = new TakenPart
+            {
+                Source = "donor.m2", GeosetId = 5, Positions = [0, 0, 2.1f], Normals = [0, 0, 1], Uvs = [0, 0], Indices = [0, 0, 0],
+                Skinning = [255, 0, 0, 0, 2, 0, 0, 0]
+            };
+            var donor = new TakenParts { Source = "donor.m2", Bones = tall, Positions = [], BoneWeights = [], BoneIndices = [], Parts = [hair] };
+            var smallBody = new ModelMesh
+            {
+                SourcePath = "body.m2", SkinPath = "body00.skin", Name = "body", Version = 264, Positions = [], Normals = [], Indices = [],
+                BoundsMin = default, BoundsMax = default, Sequences = [], Bones = small, Uvs = [], BoneWeights = [], BoneIndices = [], Notes = []
+            };
+            var match = PartGraft.MapBones(tall, small);
+            var fitted = PartGraft.Fit(hair, donor, smallBody, match, PartGraft.RegionScales(donor, smallBody, match), 1, System.Numerics.Vector3.Zero, "t.blp");
+            if (match.Map[2] != 1 || match.Ref[2] != 1 || fitted.Skinning![4] != 1 || MathF.Abs(fitted.Positions[2] - (1 + 0.1f / 2.05f)) > 1e-3f || MathF.Abs(fitted.Positions[0] - 0.1f) > 1e-3f)
+                return Fail($"taken hair did not land on the body's head (bone {match.Map[2]}, at {fitted.Positions[0]},{fitted.Positions[2]})");
             var installData = Path.Combine(root, "install-client", "Data");
             Directory.CreateDirectory(installData);
             File.WriteAllBytes(Path.Combine(installData, "common.MPQ"), []);
@@ -1367,7 +1385,7 @@ public static class SmokeTest
             return false;
         }
         var external = BoneTrackPlayback.Decide(PlaybackMesh(264, 0, [BoneTrackSet.Empty]), 0);
-        if (external.Ready || !external.Message.Contains("not stored", StringComparison.Ordinal))
+        if (external.Ready || !external.Message.Contains("not beside the model", StringComparison.Ordinal))
         {
             Fail(external.Message);
             return false;

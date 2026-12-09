@@ -1661,6 +1661,7 @@ public sealed partial class ViewportViewModel : Document
                 RefreshBones();
                 ResetLook();
                 RefreshGeosets();
+                RefreshSwap();
                 LoadPaint();
                 LoadAssets();
                 RefreshLookChoices();
@@ -2117,7 +2118,8 @@ public sealed partial class ViewportViewModel : Document
             if (part.TextureIndex < 0 || part.TextureIndex >= mesh.Textures.Count)
                 continue;
             var texture = mesh.Textures[part.TextureIndex];
-            if ((texture.FileDataId != 0 || IsGameFilled(texture.Type) || NamedInClient(texture)) && !wanted.Contains(texture) && wanted.Count < M2Materials.MaxPartTextures)
+            if ((texture.FileDataId != 0 || IsGameFilled(texture.Type) || NamedInClient(texture) || File.Exists(BesideTexture(texture.Index)))
+                && !wanted.Contains(texture) && wanted.Count < M2Materials.MaxPartTextures)
                 wanted.Add(texture);
         }
         RefreshSkinChoices(mesh);
@@ -2134,7 +2136,10 @@ public sealed partial class ViewportViewModel : Document
             var beside = Path.Combine(folder, $"{stem}.txid{texture.Index}.blp");
             var sibling = Path.ChangeExtension(_path, ".blp");
             string? file = null;
-            if (NamedInClient(texture))
+            // A texture saved beside the model (a swapped part's, or one taken from another model to retouch) wins.
+            if (File.Exists(beside) && (texture.FileDataId == 0 || BesideIsOwn(beside)))
+                file = beside;
+            else if (NamedInClient(texture))
             {
                 // 3.3.5a and other MPQ clients: the model names its own texture file.
                 var named = _session.Casc.Extract(texture.Name);
@@ -2268,6 +2273,13 @@ public sealed partial class ViewportViewModel : Document
     }
 
     /// <summary>The local file for a texture the game fills in, or null. Sets the waiting flag when the index or client is not ready yet.</summary>
+    /// <summary>The file a texture of the open model is kept in beside it: name.txid3.blp for texture 3.</summary>
+    private string BesideTexture(int index) =>
+        string.IsNullOrWhiteSpace(_path) ? "" : Path.Combine(Path.GetDirectoryName(_path) ?? "", $"{Path.GetFileNameWithoutExtension(_path)}.txid{index}.blp");
+
+    /// <summary>A beside file put there on purpose (Use texture), not a cached copy of the game's own file.</summary>
+    private static bool BesideIsOwn(string beside) => File.Exists(beside + ".own");
+
     private bool NamedInClient(ModelTexture texture) => texture.FileDataId == 0 && texture.Type == 0 && texture.Name.Length > 0 && _session.Casc.IsMpqClient;
 
     private string? GameFilledFile(ModelTexture texture)

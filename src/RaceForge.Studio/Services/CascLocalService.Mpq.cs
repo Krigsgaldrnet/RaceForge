@@ -199,22 +199,11 @@ public sealed partial class CascLocalService
     private CascExtractResult ExtractMpq(string name)
     {
         var query = name.Trim().Replace('/', '\\');
-        byte[]? bytes = null;
-        string? from = null;
+        byte[]? bytes;
+        string? from;
         try
         {
-            var hashed = new WowMpq.NameHash(query);
-            for (var i = _mpq!.Count - 1; i >= 0 && bytes is null; i--)
-            {
-                var presence = _mpq[i].Find(hashed);
-                if (presence == WowMpq.Presence.DeletedHere)
-                    break;
-                if (presence == WowMpq.Presence.Present)
-                {
-                    bytes = _mpq[i].Read(query);
-                    from = Path.GetFileName(_mpq[i].Path);
-                }
-            }
+            (bytes, from) = ReadMpq(query);
         }
         catch (InvalidDataException ex)
         {
@@ -223,11 +212,63 @@ public sealed partial class CascLocalService
         if (bytes is null)
             return new CascExtractResult(false, $"{query} is not in this client's archives. Nothing was extracted.", null, 0);
         var dest = CachePath(query, _mpqCache);
+        WriteAtomic(dest, bytes);
+        var anims = query.EndsWith(".m2", StringComparison.OrdinalIgnoreCase) ? ExtractAnims(query, dest) : 0;
+        var note = anims > 0 ? $" {anims} .anim file(s) were extracted beside it, so its other animations play." : "";
+        return new CascExtractResult(true, $"Extracted {query} from {from}. {bytes.LongLength} bytes at {dest}.{note}", dest, bytes.LongLength);
+    }
+
+    /// <summary>The file from the newest archive that holds it, or null when a patch deleted it or no archive has it.</summary>
+    private (byte[]? Bytes, string? From) ReadMpq(string query)
+    {
+        var hashed = new WowMpq.NameHash(query);
+        for (var i = _mpq!.Count - 1; i >= 0; i--)
+        {
+            var presence = _mpq[i].Find(hashed);
+            if (presence == WowMpq.Presence.DeletedHere)
+                break;
+            if (presence == WowMpq.Presence.Present)
+                return (_mpq[i].Read(query), Path.GetFileName(_mpq[i].Path));
+        }
+        return (null, null);
+    }
+
+    /// <summary>
+    /// The .anim files of the model's sequences that are not stored in the M2 (walk, run, attacks on 3.3.5 bodies),
+    /// written beside the extracted model so playback finds them. Returns how many were written.
+    /// </summary>
+    private int ExtractAnims(string query, string dest)
+    {
+        var folder = Path.GetDirectoryName(query) ?? "";
+        var stem = Path.GetFileNameWithoutExtension(query);
+        var written = 0;
+        foreach (var sequence in Formats.M2Parser.Sequences(dest).Where(sequence => !sequence.KeysInFile))
+        {
+            var name = Path.Combine(folder, $"{stem}{sequence.Id:D4}-{sequence.VariationIndex:D2}.anim");
+            var target = CachePath(name, _mpqCache);
+            if (File.Exists(target))
+                continue;
+            try
+            {
+                if (ReadMpq(name).Bytes is { } anim)
+                {
+                    WriteAtomic(target, anim);
+                    written++;
+                }
+            }
+            catch (InvalidDataException)
+            {
+            }
+        }
+        return written;
+    }
+
+    private static void WriteAtomic(string dest, byte[] bytes)
+    {
         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
         var partial = dest + ".partial";
         File.WriteAllBytes(partial, bytes);
         File.Move(partial, dest, overwrite: true);
-        return new CascExtractResult(true, $"Extracted {query} from {from}. {bytes.LongLength} bytes at {dest}.", dest, bytes.LongLength);
     }
 
     private void CloseMpq()

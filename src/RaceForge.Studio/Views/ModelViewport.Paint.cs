@@ -7,8 +7,9 @@ namespace RaceForge.Studio.Views;
 /// <summary>Paint drawn on the model, shapes drawn in 3D, and the brush ring under the pointer.</summary>
 public sealed partial class ModelViewport
 {
-    private const int PaintColorUnit = 7;
-    private const int PaintMaterialUnit = 8;
+    // Above the part textures (units 1 to 10); OpenGL 3.3 gives a fragment shader at least 16 units.
+    private const int PaintColorUnit = 14;
+    private const int PaintMaterialUnit = 15;
 
     private PaintSurface? _paint;
     private float[]? _pendingCells;

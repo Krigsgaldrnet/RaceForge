@@ -24,7 +24,7 @@ public sealed record SubmeshMaterial(int TextureIndex, int BlendMode, bool TwoSi
 /// </summary>
 public static class M2Materials
 {
-    public const int MaxPartTextures = 6;
+    public const int MaxPartTextures = 10;
     public const int TextureArrayField = 0x50;
     public const int MaterialArrayField = 0x70;
     public const int TextureLookupField = 0x80;

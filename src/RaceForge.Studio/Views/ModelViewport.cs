@@ -239,6 +239,10 @@ public sealed partial class ModelViewport : OpenGlControlBase
             uniform sampler2D uPart3;
             uniform sampler2D uPart4;
             uniform sampler2D uPart5;
+            uniform sampler2D uPart6;
+            uniform sampler2D uPart7;
+            uniform sampler2D uPart8;
+            uniform sampler2D uPart9;
             uniform float uFade;
             uniform vec3 uFadeCenter;
             uniform float uSeeThrough;
@@ -264,9 +268,13 @@ public sealed partial class ModelViewport : OpenGlControlBase
                     vec4 p3 = texture(uPart3, vUv);
                     vec4 p4 = texture(uPart4, vUv);
                     vec4 p5 = texture(uPart5, vUv);
+                    vec4 p6 = texture(uPart6, vUv);
+                    vec4 p7 = texture(uPart7, vUv);
+                    vec4 p8 = texture(uPart8, vUv);
+                    vec4 p9 = texture(uPart9, vUv);
                     if (vPart.x > -0.5) {
                         int slot = int(vPart.x + 0.5);
-                        vec4 sampled = slot == 0 ? p0 : slot == 1 ? p1 : slot == 2 ? p2 : slot == 3 ? p3 : slot == 4 ? p4 : p5;
+                        vec4 sampled = slot == 0 ? p0 : slot == 1 ? p1 : slot == 2 ? p2 : slot == 3 ? p3 : slot == 4 ? p4 : slot == 5 ? p5 : slot == 6 ? p6 : slot == 7 ? p7 : slot == 8 ? p8 : p9;
                         if (vPart.y > 0.5 && sampled.a < 0.5)
                             discard;
                         color = sampled.rgb;

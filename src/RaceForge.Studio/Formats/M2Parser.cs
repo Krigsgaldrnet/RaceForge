@@ -71,6 +71,32 @@ public static class M2Parser
     public const int BoneIndexField = 16;
     public const int Uv0Field = 0x20;
 
+    /// <summary>
+    /// The keys of a sequence kept outside the M2, from the .anim file beside it (name0004-00.anim for id 4,
+    /// variation 0). Retail files wrap the data in an AFM2 chunk, whose offsets count from the chunk's data.
+    /// </summary>
+    public static byte[]? AnimFile(string modelPath, AnimationSequence sequence)
+    {
+        var file = Path.Combine(Path.GetDirectoryName(modelPath) ?? "",
+            $"{Path.GetFileNameWithoutExtension(modelPath)}{sequence.Id:D4}-{sequence.VariationIndex:D2}.anim");
+        if (!File.Exists(file))
+            return null;
+        try
+        {
+            var bytes = File.ReadAllBytes(file);
+            if (bytes.Length >= 8 && Encoding.ASCII.GetString(bytes, 0, 4) == "AFM2")
+            {
+                var size = (int)Math.Min(BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(4)), (uint)(bytes.Length - 8));
+                return bytes.AsSpan(8, size).ToArray();
+            }
+            return bytes;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
     public static ModelLoad Parse(string path)
     {
         byte[] file;
@@ -147,7 +173,7 @@ public static class M2Parser
         uint[] globalSequences = [];
         if (version >= WotlkVersion && bones.Count > 0)
         {
-            tracks = BoneTrackPlayback.Read(file, bones.Count, sequences, out globalSequences, out var trackNote);
+            tracks = BoneTrackPlayback.Read(file, bones.Count, sequences, out globalSequences, out var trackNote, sequence => AnimFile(path, sequences[sequence]));
             if (trackNote.Length > 0)
                 layoutNote = layoutNote.Length == 0 ? trackNote : layoutNote + " " + trackNote;
         }
@@ -655,6 +681,14 @@ public static class M2Parser
             }
             cursor += 8 + chunkSize;
         }
+    }
+
+    /// <summary>The sequence records alone (no skin file needed), or empty when the header cannot be read.</summary>
+    public static IReadOnlyList<AnimationSequence> Sequences(string path)
+    {
+        var md20 = M2Extras.Md20(path, out _);
+        return md20 is not null && md20.Length >= 8 && BinaryPrimitives.ReadUInt32LittleEndian(md20.AsSpan(4)) >= WotlkVersion
+            && TryReadSequences(md20, out var sequences, out _) ? sequences : [];
     }
 
     private static bool TryReadSequences(byte[] file, out IReadOnlyList<AnimationSequence> sequences, out string error)
