@@ -82,6 +82,9 @@ public sealed partial class ModelViewport : OpenGlControlBase
     private bool _texturePending;
     private bool _pending;
     private bool _frameOnUpload = true;
+
+    /// <summary>The next model that replaces this one keeps the camera where it is (a seam step writes a new body of the same size).</summary>
+    public bool KeepViewOnNextMesh { get; set; }
     private Vector3 _target;
     private float _yaw = 0.8f;
     private float _pitch = 0.3f;
@@ -114,6 +117,7 @@ public sealed partial class ModelViewport : OpenGlControlBase
     public void SetMesh(ModelMesh? mesh, bool wireframe, Matrix4x4 model, bool visible, IReadOnlyList<SlotDraw> slots, DecodedTexture? texture, float[]? drawPositions = null, float[]? drawNormals = null, int poseStamp = 0, uint[]? drawIndices = null, int geosetStamp = 0, bool showTriangles = true, float[]? skeletonLines = null, int skeletonStamp = 0, IReadOnlyList<PartTexture>? partTextures = null, float[]? vertexSlots = null, int textureStamp = 0)
     {
         var meshChanged = !ReferenceEquals(_shown, mesh);
+        var shownBefore = _shown is not null;
         var parts = partTextures ?? [];
         var slotsChanged = textureStamp != _textureStamp || !ReferenceEquals(_pendingSlots, vertexSlots);
         if (slotsChanged || parts.Count != _pendingParts.Count)
@@ -163,7 +167,8 @@ public sealed partial class ModelViewport : OpenGlControlBase
                 if (meshChanged)
                 {
                     _pendingUvs = mesh.Uvs;
-                    _frameOnUpload = true;
+                    _frameOnUpload = !(KeepViewOnNextMesh && shownBefore);
+                    KeepViewOnNextMesh = false;
                 }
                 _geosetStamp = geosetStamp;
             }

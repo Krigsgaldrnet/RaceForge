@@ -14,6 +14,9 @@ namespace RaceForge.Studio.ViewModels;
 /// </summary>
 public sealed partial class ViewportViewModel
 {
+    /// <summary>A step that rewrites the body asks the view to keep its camera when the new body appears.</summary>
+    public event Action? KeepCameraRequested;
+
     private SeamNet? _seamNet;
     private ModelMesh? _seamNetMesh;
     private string? _seamAddedPath;
@@ -355,6 +358,7 @@ public sealed partial class ViewportViewModel
             if (string.Equals(_seamAddedPath, _path, StringComparison.OrdinalIgnoreCase))
                 RememberAddedParts(model, _seamAddedCount + parts.Count);
             _seamPicks.Clear();
+            KeepCameraRequested?.Invoke();
             _session.Selection.Select(new SelectionState { Kind = SelectionKind.Path, Title = Path.GetFileName(model), FullPath = model });
             _session.Log.Info(said + " " + model);
             return SeamStatus = said + $" The new body is {model}; Undo opens the one before.";
@@ -371,6 +375,7 @@ public sealed partial class ViewportViewModel
         if (_seamHistory.Count == 0)
             return SeamStatus = "Nothing to undo.";
         var previous = _seamHistory.Pop();
+        KeepCameraRequested?.Invoke();
         _session.Selection.Select(new SelectionState { Kind = SelectionKind.Path, Title = Path.GetFileName(previous), FullPath = previous });
         return SeamStatus = "Opened the body from before: " + previous;
     }

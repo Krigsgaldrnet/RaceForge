@@ -41,6 +41,7 @@ public partial class ViewportView : UserControl
         {
             _model.SceneChanged -= PushScene;
             _model.FrameRequested -= FrameAll;
+            _model.KeepCameraRequested -= KeepCamera;
             _model.LookAtRequested -= LookAtPoint;
             _model.ViewRequested -= NamedView;
             _model.CloseUpRequested -= CloseUp;
@@ -52,6 +53,7 @@ public partial class ViewportView : UserControl
             return;
         _model.SceneChanged += PushScene;
         _model.FrameRequested += FrameAll;
+        _model.KeepCameraRequested += KeepCamera;
         _model.LookAtRequested += LookAtPoint;
         _model.ViewRequested += NamedView;
         _model.CloseUpRequested += CloseUp;
@@ -76,6 +78,8 @@ public partial class ViewportView : UserControl
     private void PushRing(bool show, Vector3 center, Vector3 normal, float radius) => Surface.SetBrushRing(show, center, normal, radius);
 
     private void FrameAll() => Surface.Frame();
+
+    private void KeepCamera() => Surface.KeepViewOnNextMesh = true;
 
     private void LookAtPoint(Vector3 point) => Surface.LookAt(point);
 
