@@ -704,5 +704,9 @@
 "720": "Die gewählten Punkte vergessen",
 "721": "Den Körper von vor dem letzten Schritt öffnen",
 "722": "Körperteil tauschen",
-"723": "Kopf, Arm, Haare oder ein anderes Teil durch das eines anderen Volks ersetzen, dann die Naht ausbessern. Öffnet den Tab Tauschen"
+"723": "Kopf, Arm, Haare oder ein anderes Teil durch das eines anderen Volks ersetzen, dann die Naht ausbessern. Öffnet den Tab Tauschen",
+"724": "Ausblenden rückgängig",
+"725": "Den letzten Strich von Haut ausblenden zurücknehmen. Strg+Z tut dasselbe, solange Haut ausblenden an ist",
+"726": "Ausgeblendete Haut zeigen",
+"727": "Alle von Haut ausblenden entfernten Dreiecke zeigen, für ein versehentlich gemachtes Loch"
 }

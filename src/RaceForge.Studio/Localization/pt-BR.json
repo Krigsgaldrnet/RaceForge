@@ -704,5 +704,9 @@
 "720": "Esquecer os pontos escolhidos",
 "721": "Abrir o corpo de antes do último passo",
 "722": "Trocar parte do corpo",
-"723": "Substitua uma cabeça, braço, cabelo ou outra parte pela de outra raça e conserte a emenda. Abre a aba Trocar"
+"723": "Substitua uma cabeça, braço, cabelo ou outra parte pela de outra raça e conserte a emenda. Abre a aba Trocar",
+"724": "Desfazer ocultar",
+"725": "Desfaz o último traço de Ocultar pele. Ctrl+Z faz o mesmo enquanto Ocultar pele está ligado",
+"726": "Mostrar a pele oculta",
+"727": "Mostra todos os triângulos que Ocultar pele tirou, para um buraco feito por engano"
 }

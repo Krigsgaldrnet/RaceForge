@@ -483,6 +483,8 @@
                     <TextBlock Text="Hide skin" />
                   </StackPanel>
                 </ToggleButton>
+                <Button Content="Undo hide" Classes="quiet small" Command="{Binding UndoHideCommand}" ToolTip.Tip="Take back the last Hide skin stroke. Ctrl+Z does the same while Hide skin is on" />
+                <Button Content="Show hidden skin" Classes="quiet small" Command="{Binding RestoreHiddenSkinCommand}" ToolTip.Tip="Show every triangle that Hide skin took away, for a hole you made by mistake" />
                 <Button Content="Preview armor" Classes="accent" Command="{Binding PreviewArmorCommand}" ToolTip.Tip="Show every drawn and placed piece on the model" />
               </WrapPanel>
               <CheckBox Content="Both sides" IsChecked="{Binding MirrorPaint}" ToolTip.Tip="Also cover the matching spot on the other side of the body. Shared with Mirror on the Paint tab" />

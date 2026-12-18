@@ -368,6 +368,10 @@ public static class McpHost
                 }
                 return picker.Status + "\n" + string.Join("\n", picker.Results.Take(25));
             }),
+        new("skin_show_hidden", "Shows every triangle that Hide skin took away on the Armor tab (a hole made by mistake).", Schema(),
+            (session, _) => Task.FromResult(View(session).RestoreHiddenSkin())),
+        new("skin_undo_hide", "Takes back the last Hide skin stroke, or the last skin_show_hidden.", Schema(),
+            (session, _) => Task.FromResult(View(session).UndoHide())),
         new("seam_gaps", "Lists the open rims of the body's skin (where a swapped part leaves a gap), with their points and centers in model space.",
             Schema(), (session, _) => Task.FromResult(View(session).SeamDescribe())),
         new("seam_close", "Closes the gaps between a swapped part and the body with new triangles in the body's skin. reach is how wide a gap may be, as a part of the body's height (default 0.05). Writes a new body and opens it.",

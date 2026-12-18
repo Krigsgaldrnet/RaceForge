@@ -196,7 +196,11 @@ public partial class ViewportView : UserControl
         }
         if (control && e.Key == Key.Z && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
         {
-            _model.PaintUndo();
+            // Hide skin has its own steps: while it is on, Ctrl+Z takes back the last one.
+            if (_model.EraseOnModel && _model.CanUndoHide)
+                _model.UndoHide();
+            else
+                _model.PaintUndo();
             e.Handled = true;
             return;
         }

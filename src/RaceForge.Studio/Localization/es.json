@@ -704,5 +704,9 @@
 "720": "Olvidar los puntos elegidos",
 "721": "Abrir el cuerpo de antes del último paso",
 "722": "Cambiar una parte",
-"723": "Reemplaza una cabeza, brazo, pelo u otra parte por la de otra raza y arregla la unión. Abre la pestaña Cambiar"
+"723": "Reemplaza una cabeza, brazo, pelo u otra parte por la de otra raza y arregla la unión. Abre la pestaña Cambiar",
+"724": "Deshacer ocultar",
+"725": "Deshace el último trazo de Ocultar piel. Ctrl+Z hace lo mismo mientras Ocultar piel está activo",
+"726": "Mostrar la piel oculta",
+"727": "Muestra todos los triángulos que Ocultar piel quitó, para un agujero hecho por error"
 }

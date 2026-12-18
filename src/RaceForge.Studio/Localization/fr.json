@@ -704,5 +704,9 @@
 "720": "Oublier les points choisis",
 "721": "Ouvrir le corps d'avant la dernière étape",
 "722": "Échanger une partie",
-"723": "Remplacer une tête, un bras, des cheveux ou une autre partie par ceux d'une autre race, puis réparer la jonction. Ouvre l'onglet Échange"
+"723": "Remplacer une tête, un bras, des cheveux ou une autre partie par ceux d'une autre race, puis réparer la jonction. Ouvre l'onglet Échange",
+"724": "Annuler le masquage",
+"725": "Annuler le dernier trait de Masquer la peau. Ctrl+Z fait de même tant que Masquer la peau est actif",
+"726": "Montrer la peau masquée",
+"727": "Montrer tous les triangles masqués par Masquer la peau, pour un trou fait par erreur"
 }

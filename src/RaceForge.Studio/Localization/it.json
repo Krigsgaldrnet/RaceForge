@@ -704,5 +704,9 @@
 "720": "Dimentica i punti scelti",
 "721": "Apri il corpo di prima dell'ultimo passo",
 "722": "Scambia una parte",
-"723": "Sostituisci testa, braccio, capelli o un'altra parte con quella di un'altra razza, poi ripara la giunzione. Apre la scheda Scambia"
+"723": "Sostituisci testa, braccio, capelli o un'altra parte con quella di un'altra razza, poi ripara la giunzione. Apre la scheda Scambia",
+"724": "Annulla nascondi",
+"725": "Annulla l'ultimo tratto di Nascondi pelle. Ctrl+Z fa lo stesso finché Nascondi pelle è attivo",
+"726": "Mostra la pelle nascosta",
+"727": "Mostra tutti i triangoli che Nascondi pelle ha tolto, per un buco fatto per errore"
 }

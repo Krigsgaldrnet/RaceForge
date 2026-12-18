@@ -721,5 +721,9 @@
 "720": "Forget the picked points",
 "721": "Open the body from before the last step",
 "722": "Swap body part",
-"723": "Replace a head, arm, hair or other part with another race's, then mend the seam. Opens the Swap tab"
+"723": "Replace a head, arm, hair or other part with another race's, then mend the seam. Opens the Swap tab",
+"724": "Undo hide",
+"725": "Take back the last Hide skin stroke. Ctrl+Z does the same while Hide skin is on",
+"726": "Show hidden skin",
+"727": "Show every triangle that Hide skin took away, for a hole you made by mistake"
 }

@@ -3032,6 +3032,7 @@ public sealed partial class ViewportViewModel : Document
         LoadClip();
         RefreshAutoAnimations();
         _erased.Clear();
+        _hideUndo.Clear();
         foreach (var key in MeshErase.Load(_session.Projects.DirectoryPath, _path))
             _erased.Add(key);
         ApplyPose(keepCamera: false);
@@ -3241,6 +3242,7 @@ public sealed partial class ViewportViewModel : Document
         var positions = _drawPositions ?? _mesh.Positions;
         var indices = _drawIndices ?? _mesh.Indices;
         var before = _erased.Count;
+        _hideSnapshot ??= new HashSet<TriangleKey>(_erased);
         MeshErase.Collect(_erased, positions, indices, point, radius);
         ApplyGeosets();
         SlotStatus = _erased.Count == before
@@ -3248,8 +3250,55 @@ public sealed partial class ViewportViewModel : Document
             : $"{_erased.Count} triangles are hidden. The source model was not rewritten.";
     }
 
+    private HashSet<TriangleKey>? _hideSnapshot;
+    private readonly Stack<HashSet<TriangleKey>> _hideUndo = new();
+
+    /// <summary>Shows every triangle Hide skin took away (Undo hide brings them back hidden).</summary>
+    public string RestoreHiddenSkin()
+    {
+        if (_erased.Count == 0)
+            return SlotStatus = "No skin is hidden.";
+        var count = _erased.Count;
+        _hideUndo.Push(new HashSet<TriangleKey>(_erased));
+        _erased.Clear();
+        SaveHidden();
+        return SlotStatus = $"{count:N0} hidden triangles are showing again.";
+    }
+
+    /// <summary>Takes back the last Hide skin stroke, or the last Show hidden skin.</summary>
+    public string UndoHide()
+    {
+        if (_hideUndo.Count == 0)
+            return SlotStatus = "No hide step to undo.";
+        _erased.Clear();
+        foreach (var key in _hideUndo.Pop())
+            _erased.Add(key);
+        SaveHidden();
+        return SlotStatus = $"{_erased.Count:N0} triangles are hidden.";
+    }
+
+    public bool CanUndoHide => _hideUndo.Count > 0;
+
+    private void SaveHidden()
+    {
+        ApplyGeosets();
+        if (_session.Projects.DirectoryPath is { } directory && _path is not null)
+            MeshErase.Save(directory, _path, _erased);
+        SceneChanged?.Invoke();
+    }
+
+    private IRelayCommand? _restoreHidden, _undoHide;
+    public IRelayCommand RestoreHiddenSkinCommand => _restoreHidden ??= new RelayCommand(() => RestoreHiddenSkin());
+    public IRelayCommand UndoHideCommand => _undoHide ??= new RelayCommand(() => UndoHide());
+
     public void EndStroke()
     {
+        if (_hideSnapshot is { } snapshot)
+        {
+            if (snapshot.Count != _erased.Count)
+                _hideUndo.Push(snapshot);
+            _hideSnapshot = null;
+        }
         EndArmorStroke();
         var directory = _session.Projects.DirectoryPath;
         if (_slotMeshes.TryGetValue(_selectedSlot.Id, out var painted) && painted.SourcePath == ArmorPaint.PathToken)

@@ -704,5 +704,9 @@
 "720": "Glöm de valda punkterna",
 "721": "Öppna kroppen från före det sista steget",
 "722": "Byt kroppsdel",
-"723": "Ersätt ett huvud, en arm, hår eller en annan del med en annan rass, och laga sedan skarven. Öppnar fliken Byt"
+"723": "Ersätt ett huvud, en arm, hår eller en annan del med en annan rass, och laga sedan skarven. Öppnar fliken Byt",
+"724": "Ångra dölj",
+"725": "Ångra det senaste draget av Dölj hud. Ctrl+Z gör detsamma medan Dölj hud är på",
+"726": "Visa dold hud",
+"727": "Visa alla trianglar som Dölj hud tog bort, för ett hål som gjorts av misstag"
 }

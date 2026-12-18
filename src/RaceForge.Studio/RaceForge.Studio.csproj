@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -10,7 +10,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>RaceForge.Studio</RootNamespace>
     <AssemblyName>RaceForge.Studio</AssemblyName>
-    <Version>0.2.2</Version>
+    <Version>0.2.3</Version>
     <Description>WoW RaceForge Studio, Phase 1</Description>
   </PropertyGroup>
   <ItemGroup>
